@@ -1,0 +1,159 @@
+generator client {
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────
+
+enum ValorVoto {
+  AFIRMATIVO
+  NEGATIVO
+  ABSTENCION
+  AUSENTE
+  PRESIDENTE
+}
+
+enum Rol {
+  USER
+  ADMIN
+}
+
+enum Camara {
+  DIPUTADOS
+  SENADORES
+}
+
+// ─── Entidades ───────────────────────────────────────
+
+model Provincia {
+  id          Int           @id @default(autoincrement())
+  nombre      String        @unique @db.VarChar(100)
+  codigo      String        @unique @db.VarChar(10)
+  legisladores Legislador[]
+
+  @@map("provincias")
+}
+
+model Bloque {
+  id          Int           @id @default(autoincrement())
+  nombre      String        @db.VarChar(200)
+  color       String        @db.VarChar(7)
+  camara      Camara        @default(DIPUTADOS)
+  legisladores Legislador[]
+
+  @@unique([nombre, camara])
+  @@map("bloques")
+}
+
+model Legislador {
+  id          Int        @id @default(autoincrement())
+  nombre      String     @db.VarChar(150)
+  apellido    String     @db.VarChar(150)
+  fotoUrl     String?    @db.VarChar(500)
+  provinciaId Int
+  provincia   Provincia  @relation(fields: [provinciaId], references: [id])
+  bloqueId    Int
+  bloque      Bloque     @relation(fields: [bloqueId], references: [id])
+  camara      Camara     @default(DIPUTADOS)
+  fechaInicio DateTime   @db.Date
+  fechaFin    DateTime?  @db.Date
+  email       String?    @db.VarChar(255)
+  externoId   String?    @unique @db.VarChar(100)
+  votos       Voto[]
+  favoritos   Favorito[]
+
+  @@index([provinciaId])
+  @@index([bloqueId])
+  @@index([apellido, nombre])
+  @@index([camara])
+  @@map("legisladores")
+}
+
+model Ley {
+  id               Int       @id @default(autoincrement())
+  titulo           String    @db.Text
+  fecha            DateTime  @db.Date
+  anio             Int
+  camara           Camara    @default(DIPUTADOS)
+  tipo             String?   @db.VarChar(50)
+  resultado        String?   @db.VarChar(50)
+  expediente       String?   @db.VarChar(100)
+  sesionId         Int?
+  sesion           Sesion?   @relation(fields: [sesionId], references: [id])
+  votosAfirmativos Int       @default(0)
+  votosNegativos   Int       @default(0)
+  abstenciones     Int       @default(0)
+  ausentes         Int       @default(0)
+  externoId        String?   @unique @db.VarChar(100)
+  votos            Voto[]
+  favoritos        Favorito[]
+
+  @@index([anio])
+  @@index([camara])
+  @@index([tipo])
+  @@index([fecha])
+  @@map("leyes")
+}
+
+model Voto {
+  id           Int        @id @default(autoincrement())
+  legisladorId Int
+  legislador   Legislador @relation(fields: [legisladorId], references: [id], onDelete: Cascade)
+  leyId        Int
+  ley          Ley        @relation(fields: [leyId], references: [id], onDelete: Cascade)
+  valor        ValorVoto
+
+  @@unique([legisladorId, leyId])
+  @@index([leyId])
+  @@index([legisladorId])
+  @@map("votos")
+}
+
+model Sesion {
+  id       Int      @id @default(autoincrement())
+  fecha    DateTime @db.Date
+  camara   Camara   @default(DIPUTADOS)
+  tipo     String?  @db.VarChar(50)
+  periodo  Int
+  externoId String? @unique @db.VarChar(100)
+  leyes    Ley[]
+
+  @@index([camara, periodo])
+  @@index([fecha])
+  @@map("sesiones")
+}
+
+model Usuario {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique @db.VarChar(255)
+  passwordHash String     @db.VarChar(255)
+  nombre       String     @db.VarChar(200)
+  rol          Rol        @default(USER)
+  refreshToken String?    @db.VarChar(500)
+  favoritos    Favorito[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@map("usuarios")
+}
+
+model Favorito {
+  id           Int         @id @default(autoincrement())
+  usuarioId    Int
+  usuario      Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  legisladorId Int?
+  legislador   Legislador? @relation(fields: [legisladorId], references: [id], onDelete: Cascade)
+  leyId        Int?
+  ley          Ley?        @relation(fields: [leyId], references: [id], onDelete: Cascade)
+  tipo         String      @db.VarChar(20)
+  createdAt    DateTime    @default(now())
+
+  @@unique([usuarioId, legisladorId, leyId])
+  @@index([usuarioId])
+  @@map("favoritos")
+}
