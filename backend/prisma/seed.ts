@@ -72,16 +72,16 @@ async function main() {
   const bcrypt = require('bcrypt');
   const hash = await bcrypt.hash('admin123', 10);
   await prisma.usuario.upsert({
-    where: { email: 'admin@ojo.local' },
+    where: { email: 'admin@forum.local' },
     update: {},
     create: {
-      email: 'admin@ojo.local',
+      email: 'admin@forum.local',
       passwordHash: hash,
       nombre: 'Admin',
       rol: 'ADMIN',
     },
   });
-  console.log('✅ Admin user (admin@ojo.local / admin123)');
+  console.log('✅ Admin user (admin@forum.local / admin123)');
 
   console.log('🌱 Seed complete!');
 }

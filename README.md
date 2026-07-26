@@ -1,4 +1,4 @@
-# Ojo — Plataforma de Visualización del Congreso Argentino
+# forum — Plataforma de Visualización del Congreso Argentino
 
 MVP de plataforma web para visualizar información de la Cámara de Diputados de Argentina: hemiciclo interactivo, legisladores, leyes, votaciones, comparador, rankings, autenticación y panel de administración.
 
@@ -60,7 +60,7 @@ MVP de plataforma web para visualizar información de la Cámara de Diputados de
 ## Estructura del Proyecto
 
 ```
-ojo repos/
+forum repos/
 ├── docker-compose.dev.yml        # PostgreSQL 16 + pgAdmin
 ├── .env.example                  # Variables de entorno documentadas
 ├── .gitignore
@@ -520,7 +520,7 @@ const y = centerY - radius * Math.sin(angle);
 | Modo | Color |
 |------|-------|
 | Vista por defecto | Color del bloque político |
-| Vista por ley (voto) | Verde (#22c55e) = AFIRMATIVO, Rojo (#ef4444) = NEGATIVO, Amarillo (#eab308) = ABSTENCION, Gris (#9ca3af) = AUSENTE, Azul (#3b82f6) = PRESIDENTE |
+| Vista por ley (voto) | Verde (#22c55e) = AFIRMATIVO, Rforum (#ef4444) = NEGATIVO, Amarillo (#eab308) = ABSTENCION, Gris (#9ca3af) = AUSENTE, Azul (#3b82f6) = PRESIDENTE |
 
 ### Componentes
 
@@ -625,7 +625,7 @@ RolesGuard → verifica @Roles(Rol.ADMIN) contra request.user.rol
 
 ```powershell
 # 1. Clonar y entrar al directorio
-cd "ojo repos"
+cd "forum repos"
 
 # 2. Copiar variables de entorno
 copy .env.example backend\.env
@@ -653,7 +653,7 @@ npm run dev
 
 ### Login
 
-- **Admin**: `admin@ojo.local` / `admin123`
+- **Admin**: `admin@forum.local` / `admin123`
 - **Registro público**: `http://localhost:5173/register`
 
 ### Ejecutar ETL (poblar datos reales)
@@ -662,7 +662,7 @@ npm run dev
 # 1. Login como admin
 $response = Invoke-RestMethod -Uri http://localhost:3001/api/v1/auth/login `
   -Method POST `
-  -Body '{"email":"admin@ojo.local","password":"admin123"}' `
+  -Body '{"email":"admin@forum.local","password":"admin123"}' `
   -ContentType "application/json"
 
 $token = $response.accessToken
@@ -676,7 +676,7 @@ Invoke-RestMethod -Uri http://localhost:3001/api/v1/admin/etl/trigger `
 ### pgAdmin
 
 - URL: `http://localhost:5050`
-- Email: `admin@ojo.local`
+- Email: `admin@forum.local`
 - Password: `admin123`
 
 ---

@@ -1,7 +1,7 @@
 {
-  "name": "ojo-backend",
+  "name": "forum-backend",
   "version": "0.1.0",
-  "description": "Ojo — Plataforma de Visualización del Congreso Argentino (Backend)",
+  "description": "forum — Plataforma de Visualización del Congreso Argentino (Backend)",
   "private": true,
   "scripts": {
     "build": "nest build",

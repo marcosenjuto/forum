@@ -17,7 +17,7 @@ export default function Layout() {
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/" className="text-xl font-bold text-blue-700">
-            Ojo
+            forum
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">
@@ -63,7 +63,7 @@ export default function Layout() {
 
       <footer className="border-t border-gray-200 bg-white mt-12">
         <div className="max-w-7xl mx-auto px-4 py-6 text-center text-sm text-gray-500">
-          Ojo — Datos del Congreso Argentino. Fuente: Cámara de Diputados de la Nación.
+          forum — Datos del Congreso Argentino. Fuente: Cámara de Diputados de la Nación.
         </div>
       </footer>
     </div>
