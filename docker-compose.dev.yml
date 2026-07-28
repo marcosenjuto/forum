@@ -66,17 +66,20 @@ services:
     networks:
       - forum-net
 
-  # ── Frontend (Vite dev server — hot reload, uses host node_modules) ──
+  # ── Frontend (Vite dev server — hot reload) ──
   frontend:
-    image: node:20-alpine
-    working_dir: /app
-    command: sh -c "cd /app && npx --yes vite --host 0.0.0.0"
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
     container_name: forum-frontend
     restart: unless-stopped
     ports:
       - "5173:5173"
     volumes:
-      - ./frontend:/app
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.ts:/app/vite.config.ts
     environment:
       VITE_API_URL: /api/v1
       VITE_PROXY_TARGET: http://backend:3001
