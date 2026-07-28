@@ -77,7 +77,6 @@ services:
       - "5173:5173"
     volumes:
       - ./frontend:/app
-      - /app/node_modules
     environment:
       VITE_API_URL: /api/v1
       VITE_PROXY_TARGET: http://backend:3001
