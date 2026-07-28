@@ -8,10 +8,27 @@ export class LegisladoresService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(query: QueryLegisladoresDto) {
-    const { page = 1, limit = 20, provinciaId, bloqueId, search } = query;
+    const { page = 1, limit = 20, provinciaId, bloqueId, search, incluirHistoricos, anio } = query;
     const skip = (page - 1) * limit;
 
     const where: Prisma.LegisladorWhereInput = { camara: 'DIPUTADOS' };
+
+    if (anio) {
+      // Filter legislators active during that year:
+      // started on or before Dec 31 of that year, and not finished or finished on or after Jan 1
+      where.AND = [
+        { fechaInicio: { lte: new Date(anio, 11, 31) } },
+        {
+          OR: [
+            { fechaFin: null },
+            { fechaFin: { gte: new Date(anio, 0, 1) } },
+          ],
+        },
+      ];
+    } else if (!incluirHistoricos) {
+      where.fechaFin = null;
+    }
+
     if (provinciaId) where.provinciaId = provinciaId;
     if (bloqueId) where.bloqueId = bloqueId;
     if (search) {

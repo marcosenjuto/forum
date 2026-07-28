@@ -94,6 +94,35 @@ export function calculateHemicicloPositions(
 }
 
 /**
+ * Reorder positions for "pie slice" grouping instead of concentric rings.
+ *
+ * By default, positions are generated row-by-row (outer ring first, then inner).
+ * This sorts them by angle (left to right), so contiguous positions form
+ * vertical slices of the semicircle — ideal for grouping by bloque.
+ */
+export function sortPositionsForPieSlices(
+  positions: BancaPosition[],
+  centerX: number,
+  centerY: number,
+): BancaPosition[] {
+  return [...positions].sort((a, b) => {
+    // Calculate angle from center for both positions
+    const angleA = Math.atan2(-(a.y - centerY), a.x - centerX);
+    const angleB = Math.atan2(-(b.y - centerY), b.x - centerX);
+    // Normalize to [0, PI] range
+    const normA = angleA < 0 ? angleA + Math.PI : angleA;
+    const normB = angleB < 0 ? angleB + Math.PI : angleB;
+    // Sort by angle first (left to right), then by distance from center (outer first)
+    const angleDiff = normA - normB;
+    if (Math.abs(angleDiff) > 0.001) return angleDiff;
+    // Same angle: outer rows first (larger radius → further from center)
+    const distA = Math.sqrt((a.x - centerX) ** 2 + (a.y - centerY) ** 2);
+    const distB = Math.sqrt((b.x - centerX) ** 2 + (b.y - centerY) ** 2);
+    return distB - distA;
+  });
+}
+
+/**
  * Color mapping for vote values.
  */
 export const VOTE_COLORS: Record<string, string> = {

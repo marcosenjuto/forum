@@ -36,6 +36,7 @@ export interface RawDiputado {
   fecha_fin: string | null;
   email: string | null;
   foto: string | null;
+  mandato?: string;
 }
 
 export interface RawBloque {
@@ -133,17 +134,27 @@ export class CkanClientService {
       const records = await this.datastoreSearchAll(resource.id);
       this.logger.log(`Fetched ${records.length} diputados (composición actual)`);
 
-      return records.map((r: any) => ({
-        id: `${r.APELLIDO || ''}-${r.NOMBRE || ''}-${r.DISTRITO || ''}`.replace(/\s+/g, '_').toUpperCase(),
-        nombre: (r.NOMBRE || '').trim(),
-        apellido: (r.APELLIDO || '').trim(),
-        provincia: (r.DISTRITO || '').trim(),
-        bloque: (r.BLOQUE || '').trim(),
-        fecha_inicio: r.FECHA_DE_INICIO || r.FECHA_DE_JURA || new Date().toISOString(),
-        fecha_fin: null,
-        email: null,
-        foto: null,
-      }));
+      return records.map((r: any) => {
+        const mandato = (r.MANDATO || '').trim();
+        const anioFin = mandato ? parseInt(mandato.split('-')[1]) : null;
+        const currentYear = new Date().getFullYear();
+        // Only set fechaFin if the mandate has already ended
+        const fechaFin = anioFin && !isNaN(anioFin) && anioFin < currentYear
+          ? `${anioFin}-12-10T00:00:00`
+          : null;
+        return {
+          id: `${r.APELLIDO || ''}-${r.NOMBRE || ''}-${r.DISTRITO || ''}`.replace(/\\s+/g, '_').toUpperCase(),
+          nombre: (r.NOMBRE || '').trim(),
+          apellido: (r.APELLIDO || '').trim(),
+          provincia: (r.DISTRITO || '').trim(),
+          bloque: (r.BLOQUE || '').trim(),
+          fecha_inicio: r.FECHA_DE_INICIO || r.FECHA_DE_JURA || new Date().toISOString(),
+          fecha_fin: fechaFin,
+          email: null,
+          foto: null,
+          mandato,
+        };
+      });
     } catch (error) {
       this.logger.error('Failed to fetch diputados from CKAN', error);
       return [];

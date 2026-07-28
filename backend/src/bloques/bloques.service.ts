@@ -6,10 +6,26 @@ import { Camara } from '@prisma/client';
 export class BloquesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll(camara?: Camara) {
+  findAll(camara?: Camara, anio?: number) {
+    const legisladorWhere: any = { fechaFin: null };
+
+    if (anio) {
+      // Count only legislators active during that year
+      legisladorWhere.AND = [
+        { fechaInicio: { lte: new Date(anio, 11, 31) } },
+        {
+          OR: [
+            { fechaFin: null },
+            { fechaFin: { gte: new Date(anio, 0, 1) } },
+          ],
+        },
+      ];
+      delete legisladorWhere.fechaFin;
+    }
+
     return this.prisma.bloque.findMany({
       where: camara ? { camara } : undefined,
-      include: { _count: { select: { legisladores: true } } },
+      include: { _count: { select: { legisladores: { where: legisladorWhere } } } },
       orderBy: { nombre: 'asc' },
     });
   }
@@ -17,7 +33,7 @@ export class BloquesService {
   findOne(id: number) {
     return this.prisma.bloque.findUnique({
       where: { id },
-      include: { _count: { select: { legisladores: true } } },
+      include: { _count: { select: { legisladores: { where: { fechaFin: null } } } } },
     });
   }
 

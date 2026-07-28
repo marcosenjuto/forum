@@ -6,7 +6,7 @@ import BancaPopover from './BancaPopover';
 import BloqueDetailPanel from './BloqueDetailPanel';
 import Leyenda from './Leyenda';
 import LeySelector from './LeySelector';
-import { calculateHemicicloPositions } from './hemiciclo-utils';
+import { calculateHemicicloPositions, sortPositionsForPieSlices } from './hemiciclo-utils';
 
 interface VotoData {
   leyId: number;
@@ -15,6 +15,7 @@ interface VotoData {
 }
 
 export default function Hemiciclo() {
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [selectedLeyId, setSelectedLeyId] = useState<number | null>(null);
   const [selectedBancaId, setSelectedBancaId] = useState<number | null>(null);
   const [hoveredLegislador, setHoveredLegislador] = useState<{
@@ -84,16 +85,26 @@ export default function Hemiciclo() {
     setHoveredLegislador(null);
   }, []);
 
-  // Fetch bloques
+  // Fetch bloques — filtered by year if selected
   const { data: bloquesData } = useQuery({
-    queryKey: ['bloques'],
-    queryFn: () => api.get('/bloques', { params: { camara: 'DIPUTADOS' } }).then((r) => r.data),
+    queryKey: ['bloques', selectedYear],
+    queryFn: () =>
+      api
+        .get('/bloques', {
+          params: { camara: 'DIPUTADOS', ...(selectedYear ? { anio: selectedYear } : {}) },
+        })
+        .then((r) => r.data),
   });
 
-  // Fetch legisladores
+  // Fetch legisladores — filtered by year if selected
   const { data: legisladoresData } = useQuery({
-    queryKey: ['legisladores', 'all'],
-    queryFn: () => api.get('/legisladores', { params: { limit: 300 } }).then((r) => r.data),
+    queryKey: ['legisladores', 'all', selectedYear],
+    queryFn: () =>
+      api
+        .get('/legisladores', {
+          params: { limit: 300, ...(selectedYear ? { anio: selectedYear } : {}) },
+        })
+        .then((r) => r.data),
   });
 
   // Fetch votes for selected law
@@ -108,26 +119,60 @@ export default function Hemiciclo() {
   const legisladores = legisladoresData?.data || [];
   const votos = votosData?.data || [];
 
-  // Build vote map: legisladorId -> valor
+  // Build vote map: "APELLIDO NOMBRE" -> valor (name-based for historical matching)
   const votoMap = useMemo(() => {
-    const map = new Map<number, string>();
-    votos.forEach((v: VotoData) => {
-      map.set(v.legisladorId, v.valor);
+    const map = new Map<string, string>();
+    votos.forEach((v: any) => {
+      const leg = v.legislador;
+      if (leg) {
+        const key = `${leg.apellido} ${leg.nombre}`.toUpperCase().trim();
+        map.set(key, v.valor);
+      }
     });
     return map;
   }, [votos]);
 
-  // Calculate positions
-  const positions = useMemo(() => calculateHemicicloPositions(900, 520, 30), []);
+  // Calculate positions sorted for pie-slice grouping (by angle, not by row)
+  const positions = useMemo(() => {
+    const raw = calculateHemicicloPositions(900, 520, 30);
+    return sortPositionsForPieSlices(raw, 450, 480);
+  }, []);
 
-  // Match legisladores to positions (by index)
+  // Match legisladores to positions grouped by bloque
   const bancas = useMemo(() => {
+    // Group legislators by bloqueId
+    const byBloque = new Map<number, any[]>();
+    const sinBloque: any[] = [];
+
+    for (const leg of legisladores) {
+      const bid = leg.bloque?.id;
+      if (bid) {
+        if (!byBloque.has(bid)) byBloque.set(bid, []);
+        byBloque.get(bid)!.push(leg);
+      } else {
+        sinBloque.push(leg);
+      }
+    }
+
+    // Sort bloques by size (largest first) for visual grouping
+    const sortedBloques = [...byBloque.entries()].sort((a, b) => b[1].length - a[1].length);
+
+    // Flatten: legislators grouped by bloque, then unaffiliated
+    const groupedLegisladores: any[] = [];
+    for (const [, legs] of sortedBloques) {
+      groupedLegisladores.push(...legs);
+    }
+    groupedLegisladores.push(...sinBloque);
+
     return positions.map((pos, i) => {
-      const legislador = legisladores[i] || null;
+      const legislador = groupedLegisladores[i] || null;
+      const nameKey = legislador
+        ? `${legislador.apellido} ${legislador.nombre}`.toUpperCase().trim()
+        : '';
       return {
         ...pos,
         legislador,
-        voto: legislador ? votoMap.get(legislador.id) : undefined,
+        voto: legislador ? votoMap.get(nameKey) : undefined,
       };
     });
   }, [positions, legisladores, votoMap]);
@@ -156,7 +201,16 @@ export default function Hemiciclo() {
 
   return (
     <div>
-      <LeySelector selectedLeyId={selectedLeyId} onSelectLey={setSelectedLeyId} />
+      <LeySelector
+        selectedLeyId={selectedLeyId}
+        onSelectLey={setSelectedLeyId}
+        selectedYear={selectedYear}
+        onSelectYear={(year) => {
+          setSelectedYear(year);
+          setSelectedBloqueId(null);
+          setSelectedBancaId(null);
+        }}
+      />
 
       <div
         ref={svgContainerRef}

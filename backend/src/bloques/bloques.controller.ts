@@ -7,8 +7,9 @@ export class BloquesController {
   constructor(private readonly bloquesService: BloquesService) {}
 
   @Get()
-  findAll(@Query('camara') camara?: Camara) {
-    return this.bloquesService.findAll(camara);
+  findAll(@Query('camara') camara?: Camara, @Query('anio') anio?: number) {
+    const anioNum = anio ? Number(anio) : undefined;
+    return this.bloquesService.findAll(camara, anioNum);
   }
 
   @Get(':id/stats')

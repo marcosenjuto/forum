@@ -7,7 +7,7 @@ export class ProvinciasService {
 
   findAll() {
     return this.prisma.provincia.findMany({
-      include: { _count: { select: { legisladores: true } } },
+      include: { _count: { select: { legisladores: { where: { fechaFin: null } } } } },
       orderBy: { nombre: 'asc' },
     });
   }
@@ -15,7 +15,7 @@ export class ProvinciasService {
   findOne(id: number) {
     return this.prisma.provincia.findUnique({
       where: { id },
-      include: { _count: { select: { legisladores: true } } },
+      include: { _count: { select: { legisladores: { where: { fechaFin: null } } } } },
     });
   }
 }

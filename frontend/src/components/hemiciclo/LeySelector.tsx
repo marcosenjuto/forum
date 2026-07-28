@@ -4,20 +4,30 @@ import api from '../../lib/api';
 interface LeySelectorProps {
   selectedLeyId: number | null;
   onSelectLey: (leyId: number | null) => void;
+  selectedYear: number | null;
+  onSelectYear: (year: number | null) => void;
 }
 
-export default function LeySelector({ selectedLeyId, onSelectLey }: LeySelectorProps) {
+export default function LeySelector({
+  selectedLeyId,
+  onSelectLey,
+  selectedYear,
+  onSelectYear,
+}: LeySelectorProps) {
   const { data: response, isLoading } = useQuery({
     queryKey: ['leyes', 'selector'],
-    queryFn: () => api.get('/leyes', { params: { limit: 1000 } }).then((r) => r.data),
+    queryFn: () => api.get('/leyes/selector').then((r) => r.data),
   });
 
-  const leyesList: any[] = response?.data || [];
+  const leyes: any[] = response?.data || response || [];
 
-  // Extract unique years
-  const years = [...new Set(leyesList.map((l: any) => l.anio))].sort((a: number, b: number) => b - a);
+  // Extract unique years from all leyes
+  const years = [...new Set(leyes.map((l: any) => l.anio))].sort((a: number, b: number) => b - a);
 
-  const selectedLey = leyesList.find((l: any) => l.id === selectedLeyId);
+  // Filter leyes by selected year
+  const filteredLeyes = selectedYear
+    ? leyes.filter((l: any) => l.anio === selectedYear)
+    : [];
 
   return (
     <div className="flex items-center gap-3 mb-4">
@@ -26,13 +36,13 @@ export default function LeySelector({ selectedLeyId, onSelectLey }: LeySelectorP
         <select
           className="border border-gray-300 rounded-md px-3 py-1.5 text-sm bg-white"
           onChange={(e) => {
-            const year = parseInt(e.target.value);
-            const firstLeyOfYear = leyesList.find((l: any) => l.anio === year);
-            onSelectLey(firstLeyOfYear?.id || null);
+            const year = e.target.value ? parseInt(e.target.value) : null;
+            onSelectYear(year);
+            onSelectLey(null); // Clear selected ley when changing year
           }}
-          value={selectedLey?.anio || ''}
+          value={selectedYear || ''}
         >
-          <option value="">Todos</option>
+          <option value="">Actualidad</option>
           {years.map((y) => (
             <option key={y} value={y}>{y}</option>
           ))}
@@ -45,16 +55,14 @@ export default function LeySelector({ selectedLeyId, onSelectLey }: LeySelectorP
           className="border border-gray-300 rounded-md px-3 py-1.5 text-sm bg-white w-full"
           onChange={(e) => onSelectLey(e.target.value ? parseInt(e.target.value) : null)}
           value={selectedLeyId || ''}
-          disabled={isLoading}
+          disabled={isLoading || !selectedYear}
         >
           <option value="">Vista por bloque</option>
-          {leyesList
-            .filter((l: any) => !selectedLey?.anio || l.anio === selectedLey.anio)
-            .map((l: any) => (
-              <option key={l.id} value={l.id}>
-                {l.titulo.length > 80 ? l.titulo.substring(0, 80) + '...' : l.titulo}
-              </option>
-            ))}
+          {filteredLeyes.map((l: any) => (
+            <option key={l.id} value={l.id}>
+              {l.titulo.length > 80 ? l.titulo.substring(0, 80) + '...' : l.titulo}
+            </option>
+          ))}
         </select>
       </div>
 

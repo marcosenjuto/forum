@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 
@@ -42,37 +42,58 @@ export default function BancaPopover({ legisladorId, svgX, svgY, containerEl, on
     staleTime: 60_000,
   });
 
-  // Calculate position ONCE — same for loading and loaded states (no frame jump)
-  const { left, top } = useMemo(() => {
+  // Calculate horizontal position (doesn't depend on measured height)
+  const left = useMemo(() => {
     const svgEl = containerEl.querySelector('svg');
-    if (!svgEl) return { left: 0, top: 0 };
+    if (!svgEl) return 0;
 
     const svgRect = svgEl.getBoundingClientRect();
     const scaleX = svgRect.width / SVG_VIEWBOX.w;
-    const scaleY = svgRect.height / SVG_VIEWBOX.h;
-
     const anchorX = svgRect.left + svgX * scaleX;
-    const anchorY = svgRect.top + svgY * scaleY;
 
     const popoverWidth = 220;
-    const popoverHeight = 210;
-
-    // Prefer above, fall back to below if not enough room
-    const aboveY = anchorY - popoverHeight - 16;
-    const belowY = anchorY + 20;
-    const useAbove = aboveY >= 8;
-
     let finalLeft = anchorX - popoverWidth / 2;
-    let finalTop = useAbove ? aboveY : belowY;
 
-    // Clamp horizontally to viewport
     if (finalLeft < 8) finalLeft = 8;
     if (finalLeft + popoverWidth > window.innerWidth - 8) {
       finalLeft = window.innerWidth - popoverWidth - 8;
     }
 
-    return { left: finalLeft, top: finalTop };
-  }, [containerEl, svgX, svgY]);
+    return finalLeft;
+  }, [containerEl, svgX]);
+
+  // Measure actual popover height so we don't cover the banca
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [measuredHeight, setMeasuredHeight] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    if (popoverRef.current) {
+      const h = popoverRef.current.getBoundingClientRect().height;
+      if (h > 0 && h !== measuredHeight) {
+        setMeasuredHeight(h);
+      }
+    }
+  });
+
+  // Calculate vertical position using measured height (or fallback)
+  const popoverHeight = measuredHeight ?? 210;
+  const top = useMemo(() => {
+    const svgEl = containerEl.querySelector('svg');
+    if (!svgEl) return 0;
+
+    const svgRect = svgEl.getBoundingClientRect();
+    const scaleY = svgRect.height / SVG_VIEWBOX.h;
+    const anchorY = svgRect.top + svgY * scaleY;
+
+    // Banca circle radius in viewport pixels (6.5 = legislator radius in viewBox units)
+    // Must offset from the circle EDGE, not its center, to avoid covering it
+    const bancaRadiusPx = 6.5 * scaleY;
+    const gap = 12;
+
+    const aboveY = anchorY - popoverHeight - gap - bancaRadiusPx;
+    const belowY = anchorY + gap + bancaRadiusPx;
+    return aboveY >= 8 ? aboveY : belowY;
+  }, [containerEl, svgY, popoverHeight]);
 
   if (isLoading) {
     return (
@@ -92,6 +113,7 @@ export default function BancaPopover({ legisladorId, svgX, svgY, containerEl, on
 
   return (
     <div
+      ref={popoverRef}
       data-popover
       className="fixed z-50 bg-white rounded-xl shadow-xl border border-gray-200 p-4 text-sm"
       style={{ left, top, width: 220 }}

@@ -74,10 +74,17 @@ export class LeyesService {
     };
   }
 
-  /** Lightweight endpoint for dropdown selectors — only id, titulo, anio */
+  /** Lightweight endpoint for dropdown selectors — only leyes with votes */
   async findForSelector() {
+    // Get distinct leyIds that have votes
+    const votedLeyIds = await this.prisma.voto.findMany({
+      select: { leyId: true },
+      distinct: ['leyId'],
+    });
+    const ids = votedLeyIds.map((v) => v.leyId);
+
     const leyes = await this.prisma.ley.findMany({
-      where: { camara: 'DIPUTADOS' },
+      where: { camara: 'DIPUTADOS', id: { in: ids } },
       select: { id: true, titulo: true, anio: true },
       orderBy: { fecha: 'desc' },
     });

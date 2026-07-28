@@ -3,7 +3,7 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci
+RUN npm install --no-package-lock
 
 COPY tsconfig*.json vite.config.ts index.html ./
 COPY public/ ./public/

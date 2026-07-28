@@ -14,6 +14,7 @@ export class SearchService {
       this.prisma.legislador.findMany({
         where: {
           camara: 'DIPUTADOS',
+          fechaFin: null,
           OR: [
             { nombre: { contains: q, mode: 'insensitive' } },
             { apellido: { contains: q, mode: 'insensitive' } },

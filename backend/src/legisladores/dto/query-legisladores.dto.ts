@@ -1,4 +1,4 @@
-import { IsOptional, IsInt, IsString, Min, Max } from 'class-validator';
+import { IsOptional, IsInt, IsString, IsBoolean, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class QueryLegisladoresDto {
@@ -28,4 +28,14 @@ export class QueryLegisladoresDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  @Type(() => Boolean)
+  incluirHistoricos?: boolean = false;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  anio?: number;
 }

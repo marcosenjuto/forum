@@ -38,17 +38,20 @@ services:
     networks:
       - forum-net
 
-  # ── Backend (NestJS) ───────────────────────────────────────
+  # ── Backend (NestJS — hot reload via volume mount) ──────────
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: forum-backend
     restart: unless-stopped
     ports:
       - "3001:3001"
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/prisma:/app/prisma
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
       PORT: 3001
       FRONTEND_URL: http://localhost:5173
       DATABASE_URL: postgresql://${POSTGRES_USER:-forum_user}:${POSTGRES_PASSWORD:-forum_password}@postgres:5432/${POSTGRES_DB:-forum_dev}?schema=public
@@ -63,15 +66,21 @@ services:
     networks:
       - forum-net
 
-  # ── Frontend (React + Vite + nginx) ────────────────────────
+  # ── Frontend (Vite dev server — hot reload, uses host node_modules) ──
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "cd /app && npx --yes vite --host 0.0.0.0"
     container_name: forum-frontend
     restart: unless-stopped
     ports:
-      - "5173:80"
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      VITE_API_URL: /api/v1
+      VITE_PROXY_TARGET: http://backend:3001
     depends_on:
       - backend
     networks:

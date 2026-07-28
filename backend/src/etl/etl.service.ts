@@ -4,6 +4,57 @@ import { CkanClientService, RawDiputado, RawBloque, RawVotacion, RawProyecto, Ra
 import { ScraperService } from './scraper.service';
 import { ValorVoto } from '@prisma/client';
 
+// ─── Mandate inference for ghost legislators ───
+
+interface MandatePeriod {
+  start: Date;
+  end: Date;
+}
+
+/** Generate Argentine deputy mandate periods (Dec 10 → Dec 9, 4-year terms, odd election years) */
+function generateMandatePeriods(fromYear: number, toYear: number): MandatePeriod[] {
+  const periods: MandatePeriod[] = [];
+  for (let year = fromYear; year <= toYear; year++) {
+    if (year % 2 === 0) continue;
+    periods.push({
+      start: new Date(year, 11, 10),       // Dec 10
+      end: new Date(year + 4, 11, 9, 23, 59, 59), // Dec 9, 4 years later
+    });
+  }
+  return periods;
+}
+
+/** Infer fechaInicio/fechaFin from vote dates by mapping to mandate periods */
+function inferMandateFromVoteDates(
+  voteDates: Date[],
+  periods: MandatePeriod[],
+): { fechaInicio: Date; fechaFin: Date | null } {
+  if (voteDates.length === 0) {
+    return { fechaInicio: new Date('2000-01-01'), fechaFin: new Date('2000-01-02') };
+  }
+  const sorted = [...voteDates].sort((a, b) => a.getTime() - b.getTime());
+  const minDate = sorted[0];
+  const maxDate = sorted[sorted.length - 1];
+
+  let fechaInicio = new Date('2000-01-01');
+  for (const p of periods) {
+    if (minDate >= p.start && minDate <= p.end) {
+      fechaInicio = p.start;
+      break;
+    }
+  }
+
+  let fechaFin: Date | null = null;
+  for (const p of periods) {
+    if (maxDate >= p.start && maxDate <= p.end) {
+      fechaFin = p.end;
+      break;
+    }
+  }
+
+  return { fechaInicio, fechaFin };
+}
+
 export interface EtlStats {
   legisladoresCreated: number;
   legisladoresUpdated: number;
@@ -86,8 +137,8 @@ export class EtlService {
       // 5. Upsert votos
       await this.upsertVotos(votaciones);
 
-      // 6. Try scraper for recent years (2021-2026)
-      for (let anio = 2021; anio <= 2026; anio++) {
+      // 6. Try scraper for recent years (2020-2026)
+      for (let anio = 2020; anio <= 2026; anio++) {
         try {
           const scrapedVotos = await this.scraper.scrapeVotaciones(anio);
           if (scrapedVotos.length > 0) {
@@ -405,6 +456,7 @@ export class EtlService {
 
     // Collect unique unmatched names to create legislators
     const unmatchedNames = new Map<string, { nombre: string; apellido: string; bloque: string; distrito: string }>();
+    const unmatchedVoteDates = new Map<string, Date[]>();
     const voteRows: Array<{ legisladorId: number; leyId: number; valor: string }> = [];
     let skipped = 0;
 
@@ -423,6 +475,14 @@ export class EtlService {
         const key = raw.legislador_id.trim().toUpperCase();
         if (!unmatchedNames.has(key)) {
           unmatchedNames.set(key, { nombre, apellido, bloque: raw.bloque || '', distrito: raw.distrito || '' });
+          unmatchedVoteDates.set(key, []);
+        }
+        // Collect vote date for mandate inference
+        if (raw.ley_fecha) {
+          const parsed = new Date(raw.ley_fecha);
+          if (!isNaN(parsed.getTime())) {
+            unmatchedVoteDates.get(key)!.push(parsed);
+          }
         }
         legisladorId = -(unmatchedNames.size); // placeholder
       }
@@ -432,9 +492,12 @@ export class EtlService {
 
     // Bulk create unmatched legislators
     if (unmatchedNames.size > 0) {
+      const currentYear = new Date().getFullYear();
+      const mandatePeriods = generateMandatePeriods(2015, currentYear + 4);
+
       const batch: Array<{
         externoId: string; nombre: string; apellido: string;
-        provinciaId: number; bloqueId: number; camara: 'DIPUTADOS'; fechaInicio: Date;
+        provinciaId: number; bloqueId: number; camara: 'DIPUTADOS'; fechaInicio: Date; fechaFin: Date | null;
       }> = [];
 
       for (const [rawName, info] of unmatchedNames) {
@@ -443,6 +506,9 @@ export class EtlService {
         const provinciaId = provinciaMap.get(provinciaNombre.toUpperCase()) || defaultProvinciaId;
         const bloqueId = bloqueMap.get(bloqueNombre.toUpperCase()) || defaultBloqueId;
 
+        const voteDates = unmatchedVoteDates.get(rawName) || [];
+        const { fechaInicio, fechaFin } = inferMandateFromVoteDates(voteDates, mandatePeriods);
+
         batch.push({
           externoId: `hist-${rawName.replace(/\s+/g, '_')}`,
           nombre: info.nombre,
@@ -450,7 +516,8 @@ export class EtlService {
           provinciaId,
           bloqueId,
           camara: 'DIPUTADOS',
-          fechaInicio: new Date('2000-01-01'),
+          fechaInicio,
+          fechaFin,
         });
       }
 
