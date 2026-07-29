@@ -3,11 +3,12 @@ import { HttpModule } from '@nestjs/axios';
 import { EtlService } from './etl.service';
 import { EtlController } from './etl.controller';
 import { CkanClientService } from './ckan-client.service';
+import { PdfScraperService } from './pdf-scraper.service';
 import { ScraperService } from './scraper.service';
 
 @Module({
   imports: [HttpModule],
-  providers: [EtlService, CkanClientService, ScraperService],
+  providers: [EtlService, CkanClientService, PdfScraperService, ScraperService],
   controllers: [EtlController],
   exports: [EtlService],
 })

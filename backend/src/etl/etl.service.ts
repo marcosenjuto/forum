@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CkanClientService, RawDiputado, RawBloque, RawVotacion, RawProyecto, RawSesion } from './ckan-client.service';
-import { ScraperService } from './scraper.service';
+import { PdfScraperService } from './pdf-scraper.service';
 import { ValorVoto } from '@prisma/client';
 
 // ─── Mandate inference for ghost legislators ───
@@ -83,7 +83,7 @@ export class EtlService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ckan: CkanClientService,
-    private readonly scraper: ScraperService,
+    private readonly pdfScraper: PdfScraperService,
   ) {}
 
   private emptyStats(): EtlStats {
@@ -137,18 +137,14 @@ export class EtlService {
       // 5. Upsert votos
       await this.upsertVotos(votaciones);
 
-      // 6. Try scraper for recent years (2020-2026)
-      for (let anio = 2020; anio <= 2026; anio++) {
-        try {
-          const scrapedVotos = await this.scraper.scrapeVotaciones(anio);
-          if (scrapedVotos.length > 0) {
-            this.logger.log(`Scraper found ${scrapedVotos.length} votos for ${anio}`);
-            await this.upsertLeyesFromVotaciones(scrapedVotos);
-            await this.upsertVotos(scrapedVotos);
-          }
-        } catch {
-          this.logger.warn(`Scraper failed for year ${anio}, skipping`);
-        }
+      // 6. Process PDF diarios de sesiones (2010-2026) — local, no ban risk
+      this.logger.log('Processing PDF diarios de sesiones...');
+      const pdfDir = process.env.PDF_DIR || '../forum-data/pdf';
+      const pdfVotaciones = await this.pdfScraper.scrapeAllPdfs(pdfDir);
+      this.logger.log(`PDF scraper extracted ${pdfVotaciones.length} votos`);
+      if (pdfVotaciones.length > 0) {
+        await this.upsertLeyesFromVotaciones(pdfVotaciones);
+        await this.upsertVotos(pdfVotaciones);
       }
 
       this.currentJob.status = 'COMPLETED';
@@ -235,7 +231,9 @@ export class EtlService {
           provinciaId: provincia.id,
           bloqueId: bloque.id,
           fechaInicio: raw.fecha_inicio ? new Date(raw.fecha_inicio) : new Date(),
-          fechaFin: raw.fecha_fin ? new Date(raw.fecha_fin) : null,
+          // Only overwrite fechaFin if we have a real value (not null).
+          // If raw.fecha_fin is null, keep the existing fechaFin (preserving ghost-scraper dates).
+          ...(raw.fecha_fin != null ? { fechaFin: new Date(raw.fecha_fin) } : {}),
           email: raw.email,
         },
         create: {

@@ -50,6 +50,8 @@ services:
     volumes:
       - ./backend/src:/app/src
       - ./backend/prisma:/app/prisma
+      - ./backend/scripts:/app/scripts
+      - ./forum-data/pdf:/data/pdf:ro
     environment:
       NODE_ENV: development
       PORT: 3001
@@ -60,26 +62,25 @@ services:
       JWT_EXPIRATION: ${JWT_EXPIRATION:-15m}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-7d}
       CKAN_BASE_URL: ${CKAN_BASE_URL:-https://datos.hcdn.gob.ar/api/3/action}
+      PDF_DIR: /data/pdf
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - forum-net
 
-  # ── Frontend (Vite dev server — hot reload) ──
+  # ── Frontend (Vite dev server — hot reload, uses host node_modules) ──
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile.dev
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "cd /app && npx --yes vite --host 0.0.0.0"
     container_name: forum-frontend
     restart: unless-stopped
     ports:
       - "5173:5173"
     volumes:
-      - ./frontend/src:/app/src
-      - ./frontend/public:/app/public
-      - ./frontend/index.html:/app/index.html
-      - ./frontend/vite.config.ts:/app/vite.config.ts
+      - ./frontend:/app
+      - /app/node_modules
     environment:
       VITE_API_URL: /api/v1
       VITE_PROXY_TARGET: http://backend:3001

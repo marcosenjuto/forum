@@ -17,7 +17,7 @@ FROM node:20
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends tini && \
+RUN apt-get update && apt-get install -y --no-install-recommends tini libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 libffi-dev shared-mime-info && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY package*.json ./
