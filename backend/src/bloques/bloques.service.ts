@@ -42,7 +42,7 @@ export class BloquesService {
       where: { id },
       include: {
         legisladores: {
-          select: { id: true, nombre: true, apellido: true, provincia: { select: { nombre: true } } },
+          select: { id: true, nombre: true, apellido: true, fotoUrl: true, provincia: { select: { nombre: true } } },
           orderBy: { apellido: 'asc' },
         },
       },

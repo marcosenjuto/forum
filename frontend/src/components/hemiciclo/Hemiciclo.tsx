@@ -6,6 +6,8 @@ import BancaPopover from './BancaPopover';
 import BloqueDetailPanel from './BloqueDetailPanel';
 import Leyenda from './Leyenda';
 import LeySelector from './LeySelector';
+import SpeechesSection from './SpeechesSection';
+import { SpeechesContext } from '../../contexts/SpeechesContext';
 import { calculateHemicicloPositions, sortPositionsForPieSlices } from './hemiciclo-utils';
 
 interface VotoData {
@@ -25,7 +27,13 @@ export default function Hemiciclo() {
   } | null>(null);
   const [hoveredBloqueId, setHoveredBloqueId] = useState<number | null>(null);
   const [selectedBloqueId, setSelectedBloqueId] = useState<number | null>(null);
+  const [speechHoveredId, setSpeechHoveredId] = useState<number | null>(null);
   const svgContainerRef = useRef<HTMLDivElement>(null);
+
+  const speechesContextValue = useMemo(
+    () => ({ hoveredLegisladorId: speechHoveredId, setHoveredLegisladorId: setSpeechHoveredId }),
+    [speechHoveredId]
+  );
 
   // Event delegation for hover on SVG circles
   useEffect(() => {
@@ -200,8 +208,9 @@ export default function Hemiciclo() {
   }, []);
 
   return (
-    <div>
-      <LeySelector
+    <SpeechesContext.Provider value={speechesContextValue}>
+      <div>
+        <LeySelector
         selectedLeyId={selectedLeyId}
         onSelectLey={setSelectedLeyId}
         selectedYear={selectedYear}
@@ -252,6 +261,7 @@ export default function Hemiciclo() {
                 selected={banca.legislador?.id === selectedBancaId}
                 highlighted={isHighlighted}
                 dimmed={isDimmed}
+                speechHighlighted={speechHoveredId === banca.legislador?.id}
                 onClick={() => setSelectedBancaId(
                   banca.legislador?.id === selectedBancaId ? null : (banca.legislador?.id || null)
                 )}
@@ -305,6 +315,14 @@ export default function Hemiciclo() {
       <p className="text-xs text-gray-400 text-center mt-4">
         * Las ubicaciones son a modo ilustrativo
       </p>
-    </div>
+
+      {/* Speeches section — only show when a ley is selected */}
+      {selectedLeyId && (
+        <div className="mt-6 pt-6 border-t border-gray-200">
+          <SpeechesSection leyId={selectedLeyId} />
+        </div>
+      )}
+      </div>
+    </SpeechesContext.Provider>
   );
 }

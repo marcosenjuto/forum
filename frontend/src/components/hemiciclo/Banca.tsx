@@ -15,6 +15,8 @@ interface BancaProps {
   selected?: boolean;
   highlighted?: boolean;
   dimmed?: boolean;
+  /** Highlighted because hovered from a speech card */
+  speechHighlighted?: boolean;
   onClick?: () => void;
 }
 
@@ -32,6 +34,7 @@ const Banca = memo(function Banca({
   selected = false,
   highlighted = false,
   dimmed = false,
+  speechHighlighted = false,
   onClick,
 }: BancaProps) {
   // Determine fill color: vote color > block color > fallback
@@ -46,10 +49,12 @@ const Banca = memo(function Banca({
   const subtitle = [provinciaNombre, bloqueNombre].filter(Boolean).join(' · ');
   const fullTooltip = [tooltip, subtitle].filter(Boolean).join('\n');
 
-  const r = selected ? radius + 3 : highlighted ? radius + 1.5 : radius;
-  const strokeColor = selected ? '#1e293b' : highlighted ? '#1e293b' : 'white';
-  const strokeW = selected ? 2.5 : highlighted ? 2 : 0.8;
-  const opacity = dimmed ? 0.3 : 1;
+  // Speech highlight takes priority visually (blue ring) but doesn't override bloque hover highlight
+  const isHighlighted = highlighted || speechHighlighted;
+  const r = selected ? radius + 3 : isHighlighted ? radius + 2 : radius;
+  const strokeColor = speechHighlighted ? '#3b82f6' : selected ? '#1e293b' : highlighted ? '#1e293b' : 'white';
+  const strokeW = speechHighlighted ? 3 : selected ? 2.5 : highlighted ? 2 : 0.8;
+  const opacity = dimmed ? 0.3 : speechHighlighted ? 1 : 1;
 
   return (
     <circle

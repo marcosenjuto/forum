@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
+import LegisladorFoto from './LegisladorFoto';
 
 interface LegisladorStats {
   totalVotos: number;
@@ -51,7 +52,7 @@ export default function BancaPopover({ legisladorId, svgX, svgY, containerEl, on
     const scaleX = svgRect.width / SVG_VIEWBOX.w;
     const anchorX = svgRect.left + svgX * scaleX;
 
-    const popoverWidth = 220;
+    const popoverWidth = 240;
     let finalLeft = anchorX - popoverWidth / 2;
 
     if (finalLeft < 8) finalLeft = 8;
@@ -100,7 +101,7 @@ export default function BancaPopover({ legisladorId, svgX, svgY, containerEl, on
       <div
         data-popover
         className="fixed z-50 bg-white rounded-lg shadow-lg border border-gray-200 p-3 text-center text-sm text-gray-400"
-        style={{ left, top, width: 220 }}
+        style={{ left, top, width: 240 }}
       >
         Cargando...
       </div>
@@ -109,16 +110,25 @@ export default function BancaPopover({ legisladorId, svgX, svgY, containerEl, on
 
   if (!data) return null;
 
-  const { nombre, apellido, provincia, bloque, stats } = data;
+  const { nombre, apellido, fotoUrl, provincia, bloque, stats } = data;
 
   return (
     <div
       ref={popoverRef}
       data-popover
       className="fixed z-50 bg-white rounded-xl shadow-xl border border-gray-200 p-4 text-sm"
-      style={{ left, top, width: 220 }}
+      style={{ left, top, width: 240 }}
       onMouseLeave={onClose}
     >
+      {/* Foto en _large (perfil de detalle) */}
+      <div className="flex justify-center mb-3">
+        <LegisladorFoto
+          fotoUrl={fotoUrl}
+          size="lg"
+          alt={`${nombre} ${apellido}`}
+        />
+      </div>
+
       {/* Header with party color indicator */}
       <div className="flex items-center gap-2 mb-3">
         <span

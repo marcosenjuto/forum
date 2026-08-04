@@ -6,9 +6,11 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
+    host: '0.0.0.0',
     proxy: {
       '/api': {
-        target: process.env.VITE_PROXY_TARGET || 'http://localhost:3001',
+        // Use Docker service name when running in container
+        target: process.env.VITE_PROXY_TARGET || 'http://backend:3001',
         changeOrigin: true,
       },
     },

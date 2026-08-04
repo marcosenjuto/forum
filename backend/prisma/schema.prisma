@@ -66,6 +66,7 @@ model Legislador {
   externoId   String?    @unique @db.VarChar(100)
   votos       Voto[]
   favoritos   Favorito[]
+  intervenciones Intervencion[]
 
   @@index([provinciaId])
   @@index([bloqueId])
@@ -92,6 +93,7 @@ model Ley {
   externoId        String?   @unique @db.VarChar(100)
   votos            Voto[]
   favoritos        Favorito[]
+  intervenciones   Intervencion[]
 
   @@index([anio])
   @@index([camara])
@@ -126,6 +128,25 @@ model Sesion {
   @@index([camara, periodo])
   @@index([fecha])
   @@map("sesiones")
+}
+
+model Intervencion {
+  id           Int        @id @default(autoincrement())
+  legisladorId Int?
+  legislador   Legislador? @relation(fields: [legisladorId], references: [id], onDelete: SetNull)
+  leyId        Int?
+  ley          Ley?       @relation(fields: [leyId], references: [id], onDelete: SetNull)
+  texto        String     @db.Text
+  pagina       Int
+  ordenDia     String?    @db.VarChar(50)
+  fuente       String     @db.VarChar(200)
+  nombreSpeaker String?   @db.VarChar(200)
+  externoId    String?    @unique @db.VarChar(100)
+
+  @@index([legisladorId])
+  @@index([leyId])
+  @@index([fuente])
+  @@map("intervenciones")
 }
 
 model Usuario {

@@ -101,6 +101,83 @@ export class EtlService {
     return this.currentJob;
   }
 
+  /**
+   * Process a single PDF end-to-end: extract → upsert leyes → upsert votos.
+   * Used for testing the PDF scraping pipeline before scaling to all PDFs.
+   */
+  async processSinglePdf(pdfPath: string): Promise<EtlStats> {
+    const stats = this.emptyStats();
+    this.legisladorByName.clear();
+
+    // Prime the name cache from existing legislators in DB
+    const existingLegisladores = await this.prisma.legislador.findMany({
+      select: { id: true, nombre: true, apellido: true },
+    });
+    for (const l of existingLegisladores) {
+      const nn = this.normalizeLegisladorNombre(l.apellido, l.nombre);
+      this.legisladorByName.set(nn, l.id);
+    }
+    this.logger.log(`Primed name cache with ${this.legisladorByName.size} legislators`);
+
+    // Extract votes from PDF
+    const votaciones = await this.pdfScraper.scrapeSinglePdf(pdfPath);
+    this.logger.log(`Single PDF: extracted ${votaciones.length} votes`);
+
+    if (votaciones.length === 0) return stats;
+
+    // Upsert leyes from voting headers
+    await this.upsertLeyesFromVotaciones(votaciones);
+    stats.leyesCreated = this.currentJob.stats.leyesCreated;
+    stats.leyesUpdated = this.currentJob.stats.leyesUpdated;
+
+    // Upsert votos
+    await this.upsertVotos(votaciones);
+    stats.votosCreated = this.currentJob.stats.votosCreated;
+    stats.legisladoresCreated = this.currentJob.stats.legisladoresCreated;
+
+    return stats;
+  }
+
+  /**
+   * Process all PDFs in the configured directory — PDF scraping only, no CKAN.
+   * Uses Python script to batch-process all PDFs at once.
+   */
+  async processAllPdfs(pdfDir: string): Promise<EtlStats> {
+    const stats = this.emptyStats();
+    this.legisladorByName.clear();
+
+    // Prime the name cache from existing legislators
+    const existingLegisladores = await this.prisma.legislador.findMany({
+      select: { id: true, nombre: true, apellido: true },
+    });
+    for (const l of existingLegisladores) {
+      const nn = this.normalizeLegisladorNombre(l.apellido, l.nombre);
+      this.legisladorByName.set(nn, l.id);
+    }
+    this.logger.log(`Primed name cache with ${this.legisladorByName.size} legislators`);
+
+    // Extract all votes from all PDFs
+    const votaciones = await this.pdfScraper.scrapeAllPdfs(pdfDir);
+    this.logger.log(`All PDFs: extracted ${votaciones.length} votes`);
+
+    if (votaciones.length === 0) {
+      this.logger.error('No votes extracted from PDFs');
+      return stats;
+    }
+
+    // Upsert leyes from voting headers
+    await this.upsertLeyesFromVotaciones(votaciones);
+    stats.leyesCreated = this.currentJob.stats.leyesCreated;
+    stats.leyesUpdated = this.currentJob.stats.leyesUpdated;
+
+    // Upsert votos
+    await this.upsertVotos(votaciones);
+    stats.votosCreated = this.currentJob.stats.votosCreated;
+    stats.legisladoresCreated = this.currentJob.stats.legisladoresCreated;
+
+    return stats;
+  }
+
   async runFullEtl(): Promise<EtlStats> {
     if (this.currentJob.status === 'RUNNING') {
       throw new Error('ETL already running');
@@ -453,7 +530,7 @@ export class EtlService {
     const defaultBloqueId = bloqueMap.get('OTROS') || bloques[0]?.id || 1;
 
     // Collect unique unmatched names to create legislators
-    const unmatchedNames = new Map<string, { nombre: string; apellido: string; bloque: string; distrito: string }>();
+    const unmatchedNames = new Map<string, { rawName: string; bloque: string; distrito: string }>();
     const unmatchedVoteDates = new Map<string, Date[]>();
     const voteRows: Array<{ legisladorId: number; leyId: number; valor: string }> = [];
     let skipped = 0;
@@ -465,14 +542,9 @@ export class EtlService {
       if (!leyId) { skipped++; continue; }
 
       if (!legisladorId) {
-        const parts = raw.legislador_id.trim().split(/\s+/);
-        const apellido = parts[0] || '';
-        const nombre = parts.slice(1).join(' ') || '';
-        if (!apellido) { skipped++; continue; }
-
         const key = raw.legislador_id.trim().toUpperCase();
         if (!unmatchedNames.has(key)) {
-          unmatchedNames.set(key, { nombre, apellido, bloque: raw.bloque || '', distrito: raw.distrito || '' });
+          unmatchedNames.set(key, { rawName: raw.legislador_id.trim(), bloque: raw.bloque || '', distrito: raw.distrito || '' });
           unmatchedVoteDates.set(key, []);
         }
         // Collect vote date for mandate inference
@@ -493,6 +565,9 @@ export class EtlService {
       const currentYear = new Date().getFullYear();
       const mandatePeriods = generateMandatePeriods(2015, currentYear + 4);
 
+      // Build externoId → rawName mapping for resolution
+      const externoIdToRawName = new Map<string, string>();
+
       const batch: Array<{
         externoId: string; nombre: string; apellido: string;
         provinciaId: number; bloqueId: number; camara: 'DIPUTADOS'; fechaInicio: Date; fechaFin: Date | null;
@@ -507,10 +582,27 @@ export class EtlService {
         const voteDates = unmatchedVoteDates.get(rawName) || [];
         const { fechaInicio, fechaFin } = inferMandateFromVoteDates(voteDates, mandatePeriods);
 
+        // Use the raw PDF name: split on comma first ("DE LA SOTA, NATALIA" → apellido="DE LA SOTA", nombre="NATALIA")
+        // Fall back to whitespace split if no comma
+        let apellido: string;
+        let nombre: string;
+        if (info.rawName.includes(',')) {
+          const [ape, ...nomParts] = info.rawName.split(',');
+          apellido = ape.trim();
+          nombre = nomParts.join(',').trim();
+        } else {
+          const parts = info.rawName.split(/\s+/);
+          apellido = parts[0] || info.rawName;
+          nombre = parts.slice(1).join(' ') || info.rawName;
+        }
+
+        const externoId = `hist-${rawName.replace(/\s+/g, '_')}`;
+        externoIdToRawName.set(externoId, rawName);
+
         batch.push({
-          externoId: `hist-${rawName.replace(/\s+/g, '_')}`,
-          nombre: info.nombre,
-          apellido: info.apellido,
+          externoId,
+          nombre,
+          apellido,
           provinciaId,
           bloqueId,
           camara: 'DIPUTADOS',
@@ -524,31 +616,42 @@ export class EtlService {
         await this.prisma.legislador.createMany({ data: chunk, skipDuplicates: true });
       }
 
-      // Resolve IDs
+      // Resolve IDs by externoId (reliable) instead of normalized name (brittle)
       const created = await this.prisma.legislador.findMany({
         where: { externoId: { in: batch.map((b) => b.externoId) } },
-        select: { id: true, apellido: true, nombre: true },
+        select: { id: true, externoId: true, apellido: true, nombre: true },
       });
 
-      const nameToId = new Map<string, number>();
+      const externoIdToRealId = new Map<string, number>();
       for (const l of created) {
-        const nn = this.normalizeLegisladorNombre(l.apellido, l.nombre);
-        nameToId.set(nn, l.id);
-        this.legisladorByName.set(nn, l.id);
+        if (l.externoId) {
+          externoIdToRealId.set(l.externoId, l.id);
+          // Also cache by normalized name for future lookups
+          const nn = this.normalizeLegisladorNombre(l.apellido, l.nombre);
+          this.legisladorByName.set(nn, l.id);
+        }
       }
 
-      // Fix placeholder IDs
+      // Fix placeholder IDs using externoId mapping
       let idx = 0;
+      let unresolvedCount = 0;
       for (const [rawName] of unmatchedNames) {
         idx++;
-        const info = unmatchedNames.get(rawName)!;
-        const nn = this.normalizeLegisladorNombre(info.apellido, info.nombre);
-        const realId = nameToId.get(nn);
+        const externoId = `hist-${rawName.replace(/\s+/g, '_')}`;
+        const realId = externoIdToRealId.get(externoId);
         if (realId) {
           for (const row of voteRows) {
             if (row.legisladorId === -idx) row.legisladorId = realId;
           }
+        } else {
+          unresolvedCount++;
+          if (unresolvedCount <= 10) {
+            this.logger.warn(`Unresolved: raw="${rawName}" externoId="${externoId}"`);
+          }
         }
+      }
+      if (unresolvedCount > 0) {
+        this.logger.warn(`${unresolvedCount}/${unmatchedNames.size} legislators could not be resolved`);
       }
 
       this.currentJob.stats.legisladoresCreated += created.length;
@@ -623,34 +726,40 @@ export class EtlService {
    * CKAN composicion uses: APELLIDO + NOMBRE separately
    */
   private normalizeLegisladorNombre(apellido: string, nombre: string): string {
-    return `${apellido.toUpperCase().trim()} ${nombre.toUpperCase().trim()}`.replace(/\s+/g, ' ').trim();
+    const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+    return `${strip(apellido)} ${strip(nombre)}`.replace(/\s+/g, ' ').trim();
   }
 
   private findLegisladorByName(rawName: string): number | null {
-    // Try exact match first
-    const normalized = rawName.toUpperCase().trim().replace(/\s+/g, ' ');
+    // Normalize: strip accents, commas, uppercase
+    const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+    const normalized = strip(rawName).replace(/,/g, '').replace(/\s+/g, ' ');
     if (this.legisladorByName.has(normalized)) {
       return this.legisladorByName.get(normalized)!;
     }
 
-    // Try fuzzy: "APELLIDO Nombre1 Nombre2" → match by first word (apellido)
+    // Try prefix match: either DB name is prefix of PDF name, or vice versa.
+    // PDF names are often shorter (first name only), DB names are full.
+    // e.g., PDF "AGUERO GUILLERMO" matches DB "AGUERO GUILLERMO CESAR"
+    //       PDF "HERRERA LUIS BEDER" matches DB "HERRERA LUIS"
     const parts = normalized.split(' ');
-    if (parts.length >= 2) {
-      const apellido = parts[0];
-      // Find all entries starting with this apellido
-      for (const [key, id] of this.legisladorByName) {
-        if (key.startsWith(apellido + ' ')) {
-          // Check if the first name matches
-          const keyParts = key.split(' ');
-          if (keyParts.length >= 2 && parts.length >= 2) {
-            const keyFirstName = keyParts[1];
-            const rawFirstName = parts[1];
-            if (keyFirstName === rawFirstName || keyFirstName.startsWith(rawFirstName) || rawFirstName.startsWith(keyFirstName)) {
-              return id;
-            }
-          }
+    if (parts.length < 2) return null;
+    const apellido = parts[0];
+
+    for (const [key, id] of this.legisladorByName) {
+      const keyParts = key.split(' ');
+      if (keyParts[0] !== apellido) continue;
+
+      // Check if one is a prefix of the other (all parts match exactly)
+      const minLen = Math.min(keyParts.length, parts.length);
+      let match = true;
+      for (let i = 1; i < minLen; i++) {
+        if (keyParts[i] !== parts[i]) {
+          match = false;
+          break;
         }
       }
+      if (match) return id;
     }
 
     return null;

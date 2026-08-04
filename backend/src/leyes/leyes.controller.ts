@@ -32,4 +32,11 @@ export class LeyesController {
   ) {
     return this.leyesService.findVotos(id, page || 1, limit || 50, valor);
   }
+
+  @Get(':id/intervenciones')
+  findIntervenciones(
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.leyesService.findIntervenciones(id);
+  }
 }

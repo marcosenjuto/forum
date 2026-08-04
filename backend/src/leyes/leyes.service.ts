@@ -74,6 +74,23 @@ export class LeyesService {
     };
   }
 
+  /**
+   * Get all speeches (intervenciones) for a ley, ordered by page.
+   * Includes legislador data for hover highlight in the hemiciclo.
+   * Presidencial speeches (legisladorId=null) keep their nombreSpeaker.
+   */
+  async findIntervenciones(leyId: number) {
+    return this.prisma.intervencion.findMany({
+      where: { leyId },
+      include: {
+        legislador: {
+          select: { id: true, nombre: true, apellido: true, fotoUrl: true },
+        },
+      },
+      orderBy: [{ pagina: 'asc' }, { id: 'asc' }],
+    });
+  }
+
   /** Lightweight endpoint for dropdown selectors — only leyes with votes */
   async findForSelector() {
     // Get distinct leyIds that have votes

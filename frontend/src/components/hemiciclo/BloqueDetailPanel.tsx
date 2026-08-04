@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
+import DiputadoChip from './DiputadoChip';
 
 interface LegisladorMini {
   id: number;
   nombre: string;
   apellido: string;
+  fotoUrl: string | null;
   provincia: { nombre: string };
 }
 
@@ -164,13 +166,7 @@ export default function BloqueDetailPanel({ bloqueId, onClose }: BloqueDetailPan
         <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Diputados del bloque</h4>
         <div className="flex flex-wrap gap-1.5">
           {legisladores.map((l) => (
-            <a
-              key={l.id}
-              href={`/legisladores/${l.id}`}
-              className="text-xs bg-gray-50 hover:bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full transition-colors"
-            >
-              {l.apellido}, {l.nombre}
-            </a>
+            <DiputadoChip key={l.id} legislador={l} />
           ))}
         </div>
       </div>

@@ -46,9 +46,10 @@ def parse_acta_header(text: str) -> dict | None:
     if not acta_match:
         return None
 
-    # O.D. title
+    # O.D. title — normalize doubled chars from PDF rendering
     od_match = re.search(r'(?:O\.\s*D\.\s*|OD\s*)(\d+)\s*[-–—]\s*(.+?)(?:\n|Acta)', text, re.I)
     od = f"O.D. {od_match.group(1)} - {od_match.group(2).strip()}" if od_match else ''
+    od = re.sub(r'(.)\1+', r'\1', od)  # Fix: doubled chars
 
     # Date
     fecha_match = re.search(r'Fecha:\s*(\d{2}/\d{2}/\d{4})', text)
@@ -58,9 +59,14 @@ def parse_acta_header(text: str) -> dict | None:
     resultado_match = re.search(r'Resultado\s*(?:de\s*)?Votaci(?:o|ó)n:\s*(\w+)', text, re.I)
     resultado = resultado_match.group(1).upper() if resultado_match else ''
 
-    # Majority type
+    # Majority type — normalize doubled chars
     tipo_match = re.search(r'Tipo\s*Mayor(?:i|í)a:\s*(.+?)(?:\s+Miembros|\n)', text, re.I)
     tipo_mayoria = tipo_match.group(1).strip() if tipo_match else ''
+    tipo_mayoria = re.sub(r'(.)\1+', r'\1', tipo_mayoria)  # Fix: "MMááss" → "Más"
+
+    # Date — normalize to ISO format
+    fecha_match = re.search(r'Fecha:\s*(\d{2})/(\d{2})/(\d{4})', text)
+    fecha = f'{fecha_match.group(3)}-{fecha_match.group(2)}-{fecha_match.group(1)}' if fecha_match else ''
 
     return {
         'actaNro': int(acta_match.group(1)),
@@ -186,11 +192,14 @@ def process_pdf(pdf_path: str, filename: str) -> list:
                     votos = parse_votos_table(text)
 
                     if acta and votos:
+                        base_name = filename.replace('.pdf', '')
                         for j, v in enumerate(votos):
+                            # Keep the comma: "DE LA SOTA, NATALIA" → split on comma in ETL
+                            legislador_nombre = v['diputado_nombre']
                             votaciones.append({
-                                'id': f'pdf-{filename.replace(".pdf", "")}-{acta["actaNro"]}-{j}',
-                                'legislador_id': v['diputado_nombre'],
-                                'ley_id': f'acta-{acta["actaNro"]}',
+                                'id': f'pdf-{base_name}-{acta["actaNro"]}-{j}',
+                                'legislador_id': legislador_nombre,
+                                'ley_id': f'{base_name}-acta-{acta["actaNro"]}',
                                 'voto': map_voto(v['voto']),
                                 'ley_titulo': acta['od'],
                                 'ley_fecha': acta['fecha'],
