@@ -123,8 +123,12 @@ export function useActiveSection(): string | null {
   )
 }
 
-/** Tiempo durante el que se corrige el destino si el contenido de arriba cambia de alto (datos que llegan). */
-const SETTLE_MS = 2500
+/**
+ * Tiempo durante el que se corrige el destino si el contenido de arriba cambia de alto (datos que llegan).
+ * Generoso a propósito: con la API fría las secciones de arriba tardan varios segundos; cualquier gesto
+ * de la persona corta la corrección antes.
+ */
+const SETTLE_MS = 8000
 
 /**
  * Lleva la vista a la sección del hash (`/#bloques`) al entrar, al tocar el enlace estando ya en la página y al
@@ -136,11 +140,15 @@ export function useHashScroll() {
   const { hash, key } = useLocation()
   const navigationType = useNavigationType()
   const first = useRef(true)
+  const mountKey = useRef(key)
 
   useEffect(() => {
     const isFirst = first.current
     first.current = false
     const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+
+    // Se volvió con "atrás" desde otra página: `ScrollRestoration` ya repuso la posición exacta; no se la pisa.
+    if (navigationType === 'POP' && key === mountKey.current && key !== 'default') return
 
     if (!hash) {
       if (!isFirst && navigationType !== 'POP') window.scrollTo({ top: 0, behavior })

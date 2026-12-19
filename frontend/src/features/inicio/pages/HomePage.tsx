@@ -11,8 +11,10 @@ import { ResumenCifras } from '../components/ResumenCifras'
 import { UltimasVotaciones } from '../components/UltimasVotaciones'
 
 /**
- * Inicio: cifras de la base y una versión corta de Diputados, Bloques, Proyectos y Análisis.
- * El menú principal lleva a cada sección por su ancla (`/#diputados`…); las páginas completas siguen en sus rutas.
+ * Inicio: arriba, cifras de la base, últimas votaciones y actividad por año (la zona "Inicio" del menú); después, una
+ * versión corta de Diputados, Bloques, Proyectos y Análisis, en el mismo orden que el menú. El menú lleva a cada sección
+ * por su ancla (`/#diputados`…) y resalta la que está en pantalla; nada queda entre secciones, así el resaltado avanza
+ * sin volver a Inicio. Las páginas completas siguen en sus rutas.
  */
 export function HomePage() {
   useHashScroll()
@@ -30,13 +32,13 @@ export function HomePage() {
           lede={`Las votaciones nominales del recinto (${rango}) y los discursos de los Diarios de Sesiones, con datos públicos de la Cámara.`}
         />
         <ResumenCifras rango={rango} />
+        <div className="grid gap-6 xl:grid-cols-2">
+          <UltimasVotaciones />
+          <ActividadPorAnio />
+        </div>
       </div>
       <DiputadosSection />
       <BloquesSection />
-      <div className="grid gap-6 xl:grid-cols-2">
-        <UltimasVotaciones />
-        <ActividadPorAnio />
-      </div>
       <ProyectosSection />
       <AnalisisSection />
     </div>

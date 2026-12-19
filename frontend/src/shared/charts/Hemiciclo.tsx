@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { BloqueRef, ValorVoto } from '@/shared/api/contracts'
 import { VOTO_META } from '@/shared/domain/votes'
+import { cn } from '@/shared/lib/cn'
 import type { ElementSize } from '@/shared/lib/hooks'
 import { blocName } from '@/shared/lib/names'
 import { ChartFrame, ChartLiveRegion, ChartTooltip, Legend, type ChartStateProps, type LegendItem } from './ChartFrame'
@@ -37,8 +38,17 @@ export interface HemicicloProps extends ChartStateProps {
   ariaLabel: string
   /** Bancas a resaltar; el resto se atenúa. */
   highlighted?: ReadonlyArray<SeatId>
+  /** Banca elegida: lleva un anillo marcado. */
   selectedId?: SeatId | null
-  onSelect?: (seat: HemicicloSeat) => void
+  /** Clic (o Enter / espacio con el teclado) sobre una banca. Alternar o no la selección lo decide quien llama. */
+  onSeatClick?: (seat: HemicicloSeat) => void
+  /** Escape con el foco en el gráfico y una banca elegida: quien llama borra la selección. */
+  onDeselect?: () => void
+  /**
+   * Controles superpuestos en la esquina superior izquierda (el semicírculo deja libres las esquinas),
+   * para no gastar un renglón arriba del gráfico. En pantallas chicas van arriba, en el flujo.
+   */
+  toolbar?: ReactNode
   showLegend?: boolean
   /** Contenido en el hueco central (resultado, quórum). */
   center?: ReactNode
@@ -61,14 +71,14 @@ function seatSummary(seat: HemicicloSeat): string {
   return [...partes, seat.sublabel].filter(Boolean).join(', ')
 }
 
-interface PlotProps extends Pick<HemicicloProps, 'seats' | 'ariaLabel' | 'onSelect' | 'selectedId' | 'renderTooltip' | 'center'> {
+interface PlotProps extends Pick<HemicicloProps, 'seats' | 'ariaLabel' | 'onSeatClick' | 'onDeselect' | 'selectedId' | 'renderTooltip' | 'center'> {
   size: ElementSize
   total: number
   highlighted: ReadonlyArray<SeatId>
   activeGroup: string | null
 }
 
-function Plot({ seats, total, size, ariaLabel, highlighted, selectedId, onSelect, renderTooltip, center, activeGroup }: PlotProps) {
+function Plot({ seats, total, size, ariaLabel, highlighted, selectedId, onSeatClick, onDeselect, renderTooltip, center, activeGroup }: PlotProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const layout = useMemo(() => computeHemiciclo(total), [total])
   const highlightedSet = useMemo(() => new Set<SeatId>(highlighted), [highlighted])
@@ -87,19 +97,25 @@ function Plot({ seats, total, size, ariaLabel, highlighted, selectedId, onSelect
   const hasEmphasis = highlightedSet.size > 0 || activeGroup !== null
   const activeSeat = activeIndex === null ? undefined : seats[activeIndex]
   const activePos = activeIndex === null ? undefined : layout.seats[activeIndex]
+  const selectedIndex = selectedId == null ? -1 : seats.findIndex((seat) => seat.id === selectedId)
+  const selectedPos = selectedIndex < 0 ? undefined : layout.seats[selectedIndex]
 
   function handleKeyDown(event: KeyboardEvent<SVGSVGElement>) {
     const last = seats.length - 1
     if (last < 0) return
-    const current = activeIndex ?? -1
+    // Con el teclado se arranca desde la banca elegida, si la hay.
+    const current = activeIndex ?? selectedIndex
     if (event.key === 'ArrowRight') setActiveIndex(Math.min(last, current + 1))
     else if (event.key === 'ArrowLeft') setActiveIndex(Math.max(0, current - 1))
     else if (event.key === 'PageDown') setActiveIndex(Math.min(last, current + 10))
     else if (event.key === 'PageUp') setActiveIndex(Math.max(0, current - 10))
     else if (event.key === 'Home') setActiveIndex(0)
     else if (event.key === 'End') setActiveIndex(last)
-    else if (event.key === 'Escape') setActiveIndex(null)
-    else if ((event.key === 'Enter' || event.key === ' ') && activeSeat && onSelect) onSelect(activeSeat)
+    else if (event.key === 'Escape') {
+      if (activeIndex === null && selectedId == null) return
+      setActiveIndex(null)
+      if (selectedId != null) onDeselect?.()
+    } else if ((event.key === 'Enter' || event.key === ' ') && activeSeat && onSeatClick) onSeatClick(activeSeat)
     else return
     event.preventDefault()
   }
@@ -110,7 +126,7 @@ function Plot({ seats, total, size, ariaLabel, highlighted, selectedId, onSelect
         width={size.width}
         height={size.height}
         role="img"
-        aria-label={`${ariaLabel}. ${seats.length} de ${total} bancas. Flechas para recorrer las bancas${onSelect ? ', Enter para abrir' : ''}.`}
+        aria-label={`${ariaLabel}. ${seats.length} de ${total} bancas. Flechas para recorrer las bancas${onSeatClick ? ', Enter para ver el detalle' : ''}.`}
         tabIndex={0}
         onKeyDown={handleKeyDown}
         onBlur={() => setActiveIndex(null)}
@@ -125,7 +141,7 @@ function Plot({ seats, total, size, ariaLabel, highlighted, selectedId, onSelect
             return <circle key={`vacante-${position.index}`} cx={cx} cy={cy} r={Math.max(0.5, seatR - 0.75)} fill="none" className="stroke-line-strong" strokeWidth={1} />
           }
           const emphasised = highlightedSet.has(seat.id) || (activeGroup !== null && seat.group === activeGroup)
-          const selected = selectedId != null && seat.id === selectedId
+          const selected = position.index === selectedIndex
           const isActive = activeIndex === position.index
           return (
             <circle
@@ -135,14 +151,21 @@ function Plot({ seats, total, size, ariaLabel, highlighted, selectedId, onSelect
               r={seatR}
               fill={seat.color}
               opacity={hasEmphasis && !emphasised && !selected && !isActive ? 0.2 : 1}
-              className={selected || isActive ? 'stroke-ink' : 'stroke-transparent'}
-              strokeWidth={selected || isActive ? 2 : 0}
-              style={{ cursor: onSelect ? 'pointer' : 'default', transition: 'opacity 150ms' }}
+              className={isActive ? 'stroke-ink' : 'stroke-transparent'}
+              strokeWidth={isActive ? 2 : 0}
+              style={{ cursor: onSeatClick ? 'pointer' : 'default', transition: 'opacity 150ms' }}
               onPointerEnter={() => setActiveIndex(position.index)}
-              onClick={onSelect ? () => onSelect(seat) : undefined}
+              onClick={onSeatClick ? () => onSeatClick(seat) : undefined}
             />
           )
         })}
+        {selectedPos ? (
+          // Anillo de la banca elegida, encima de todo: borde del color de fondo y trazo de tinta para que se vea en ambos temas.
+          <g pointerEvents="none" data-selected-seat="">
+            <circle cx={px(selectedPos.x)} cy={py(selectedPos.y)} r={seatR + 2.5} fill="none" className="stroke-surface" strokeWidth={3} />
+            <circle cx={px(selectedPos.x)} cy={py(selectedPos.y)} r={seatR + 2.5} fill="none" className="stroke-ink" strokeWidth={2} />
+          </g>
+        ) : null}
       </svg>
 
       {center != null ? (
@@ -171,7 +194,9 @@ export function Hemiciclo({
   ariaLabel,
   highlighted = [],
   selectedId,
-  onSelect,
+  onSeatClick,
+  onDeselect,
+  toolbar,
   showLegend = true,
   center,
   renderTooltip,
@@ -192,7 +217,8 @@ export function Hemiciclo({
   }, [seats])
 
   return (
-    <figure className={className}>
+    <figure className={cn('relative', className)}>
+      {toolbar != null ? <div className="mb-2 flex flex-wrap items-center gap-2 sm:absolute sm:top-0 sm:left-0 sm:z-10 sm:mb-0">{toolbar}</div> : null}
       <ChartFrame aspect={1.9} maxHeight={460} {...state} empty={isEmpty}>
         {(size) => (
           <Plot
@@ -202,7 +228,8 @@ export function Hemiciclo({
             ariaLabel={ariaLabel}
             highlighted={highlighted}
             selectedId={selectedId}
-            onSelect={onSelect}
+            onSeatClick={onSeatClick}
+            onDeselect={onDeselect}
             renderTooltip={renderTooltip}
             center={center}
             activeGroup={activeGroup}

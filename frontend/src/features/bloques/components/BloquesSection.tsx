@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
+import { DiputadoPanel } from '@/features/diputados/components/DiputadoPanel'
 import { useHemiciclo } from '@/features/votaciones/api/queries'
 import { useBlocColor, useCobertura } from '@/shared/api/catalog'
 import { Hemiciclo, type HemicicloSeat } from '@/shared/charts'
 import { fmtDate, fmtInt } from '@/shared/lib/format'
+import { useToggleSelection } from '@/shared/lib/hooks'
 import { SECCIONES_INICIO } from '@/shared/lib/inicioSecciones'
 import { blocShort, personName } from '@/shared/lib/names'
 import { AnchorSection, Card, ErrorState, Skeleton } from '@/shared/ui'
@@ -30,6 +32,10 @@ export function BloquesSection() {
     [hemiciclo.data, colorOf],
   )
 
+  // Banca elegida: el panel del diputado reemplaza a "Bancas por bloque" hasta que se cierra.
+  const seleccion = useToggleSelection<string>()
+  const elegida = seleccion.selected === null ? undefined : hemiciclo.data?.bancas.find((b) => b.persona.id === seleccion.selected)
+
   return (
     <AnchorSection
       id={SECCIONES_INICIO.bloques}
@@ -47,6 +53,9 @@ export function BloquesSection() {
             onRetry={() => void hemiciclo.refetch()}
             showLegend={false}
             ariaLabel="Composición actual de la Cámara por bloque"
+            selectedId={seleccion.selected}
+            onSeatClick={(seat) => seleccion.toggle(String(seat.id))}
+            onDeselect={seleccion.clear}
             center={
               hemiciclo.data ? (
                 <span className="flex flex-col items-center">
@@ -57,15 +66,31 @@ export function BloquesSection() {
             }
           />
         </Card>
-        <Card as="div" title="Bancas por bloque">
-          {hemiciclo.isPending ? (
-            <Skeleton className="h-64 w-full" />
-          ) : hemiciclo.error ? (
-            <ErrorState compact error={hemiciclo.error} />
-          ) : (
-            <ComposicionBloques bloques={hemiciclo.data?.bloques ?? []} total={hemiciclo.data?.total ?? 0} />
-          )}
-        </Card>
+        {elegida ? (
+          <Card as="div">
+            <DiputadoPanel
+              key={elegida.persona.id}
+              personaId={elegida.persona.id}
+              nombre={personName(elegida.persona.nombreCompleto)}
+              bloque={elegida.bloque}
+              distrito={elegida.distrito}
+              anio={fecha ? Number(fecha.slice(0, 4)) : undefined}
+              volverA="Bancas por bloque"
+              headingLevel={3}
+              onClose={seleccion.clear}
+            />
+          </Card>
+        ) : (
+          <Card as="div" title="Bancas por bloque">
+            {hemiciclo.isPending ? (
+              <Skeleton className="h-64 w-full" />
+            ) : hemiciclo.error ? (
+              <ErrorState compact error={hemiciclo.error} />
+            ) : (
+              <ComposicionBloques bloques={hemiciclo.data?.bloques ?? []} total={hemiciclo.data?.total ?? 0} />
+            )}
+          </Card>
+        )}
       </div>
     </AnchorSection>
   )

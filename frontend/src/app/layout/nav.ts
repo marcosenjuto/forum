@@ -9,9 +9,15 @@ export interface NavItem {
   section?: SeccionInicio
   /** Página completa del ítem (el pie enlaza ahí; el menú, a la sección de Inicio). */
   page?: string
+  /** Primer ítem del grupo de páginas aparte (no son secciones de Inicio): el menú dibuja una separación antes. */
+  separador?: boolean
   description?: string
 }
 
+/**
+ * Menú principal. Primero Inicio y sus secciones, en el mismo orden en que aparecen en la página (así el resaltado
+ * avanza de izquierda a derecha al bajar); después, las páginas que no son secciones de Inicio.
+ */
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/', label: 'Inicio' },
   {
@@ -30,9 +36,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Bloques',
     description: 'Composición, cohesión y afinidades',
   },
-  { to: '/votaciones', label: 'Votaciones', description: 'Resultado y voto nominal de cada votación' },
-  { to: '/sesiones', label: 'Sesiones', description: 'Asistencia, quórum y temario' },
-  { to: '/intervenciones', label: 'Intervenciones', description: 'Qué se dijo en el recinto' },
   {
     to: seccionHref(SECCIONES_INICIO.proyectos),
     section: SECCIONES_INICIO.proyectos,
@@ -49,6 +52,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Análisis',
     description: 'Similitud, mapa político, rankings y quórum',
   },
+  { to: '/votaciones', label: 'Votaciones', separador: true, description: 'Resultado y voto nominal de cada votación' },
+  { to: '/sesiones', label: 'Sesiones', description: 'Asistencia, quórum y temario' },
+  { to: '/intervenciones', label: 'Intervenciones', description: 'Qué se dijo en el recinto' },
   { to: '/metodologia', label: 'Metodología', description: 'Fuentes, cobertura y definiciones' },
 ]
 

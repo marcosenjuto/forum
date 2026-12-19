@@ -132,6 +132,52 @@ describe('<Hemiciclo> vista previa de la banca', () => {
   })
 })
 
+describe('<Hemiciclo> selección de una banca', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('clic y Enter avisan la banca; la elegida lleva anillo; Escape la suelta', async () => {
+    // La vista previa al recorrer con el teclado busca el índice de fotos.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const onSeatClick = vi.fn()
+    const onDeselect = vi.fn()
+    const plot = (selectedId?: string) => (
+      <QueryClientProvider client={client}>
+        <Hemiciclo seats={SEATS} ariaLabel="Recinto" showLegend={false} onSeatClick={onSeatClick} onDeselect={onDeselect} selectedId={selectedId} />
+      </QueryClientProvider>
+    )
+    const { container, rerender } = render(plot())
+    const svg = await screen.findByRole('img', { name: /Enter para ver el detalle/ })
+    expect(container.querySelector('[data-selected-seat]')).toBeNull()
+
+    fireEvent.click(container.querySelectorAll('svg[role="img"] circle')[5]!)
+    expect(onSeatClick).toHaveBeenLastCalledWith(SEATS[5])
+    fireEvent.keyDown(svg, { key: 'Home' })
+    fireEvent.keyDown(svg, { key: 'Enter' })
+    expect(onSeatClick).toHaveBeenLastCalledWith(SEATS[0])
+
+    rerender(plot(String(SEATS[5]!.id)))
+    const ring = container.querySelector('[data-selected-seat] circle')
+    const seat = container.querySelectorAll('svg[role="img"] > circle')[5]!
+    expect(ring?.getAttribute('cx')).toBe(seat.getAttribute('cx'))
+    expect(Number(ring?.getAttribute('r'))).toBeGreaterThan(Number(seat.getAttribute('r')))
+
+    // Al volver al gráfico con el teclado se arranca desde la banca elegida.
+    fireEvent.blur(svg)
+    fireEvent.keyDown(svg, { key: 'ArrowRight' })
+    fireEvent.keyDown(svg, { key: 'Enter' })
+    expect(onSeatClick).toHaveBeenLastCalledWith(SEATS[6])
+    fireEvent.keyDown(svg, { key: 'Escape' })
+    expect(onDeselect).toHaveBeenCalledTimes(1)
+  })
+
+  it('los controles superpuestos se dibujan dentro de la figura', async () => {
+    render(<Hemiciclo seats={SEATS} ariaLabel="Recinto" showLegend={false} toolbar={<button type="button">Por voto</button>} />)
+    const boton = await screen.findByRole('button', { name: 'Por voto' })
+    expect(boton.closest('figure')).not.toBeNull()
+  })
+})
+
 describe('<Heatmap> (SVG y leyenda emitidos)', () => {
   const rows = ['UxP', 'LLA', 'PRO', 'UCR'].map((label, id) => ({ id, label }))
   const values = [

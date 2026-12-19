@@ -7,6 +7,7 @@ import { conteoSegments, VALORES_VOTO, VOTO_META } from '@/shared/domain/votes'
 import { isApiError } from '@/shared/lib/api'
 import { fmtInt, fmtPct, normalizeText } from '@/shared/lib/format'
 import { blocName, blocShort, personName } from '@/shared/lib/names'
+import { useToggleSelection } from '@/shared/lib/hooks'
 import { useNumericIdParam } from '@/shared/lib/params'
 import {
   Badge,
@@ -29,8 +30,10 @@ import {
   type Column,
   Titulo,
 } from '@/shared/ui'
+import { DiputadoPanel } from '@/features/diputados/components/DiputadoPanel'
 import { useHemiciclo, useVotacion, useVotacionVotos } from '../api/queries'
 import { DebateDeVotacion } from '../components/DebateDeVotacion'
+import { DisidentesCard } from '../components/DisidentesCard'
 import { VotacionMeta } from '../components/VotacionMeta'
 import { VotacionTotales } from '../components/VotacionTotales'
 
@@ -46,6 +49,8 @@ export function VotacionDetailPage() {
   const [valor, setValor] = useState<ValorVoto | null>(null)
   const [bloqueId, setBloqueId] = useState<string | null>(null)
   const [soloDisidentes, setSoloDisidentes] = useState(false)
+  // Banca elegida en el hemiciclo (o fila de la lista): reemplaza la lista de la derecha por el panel del diputado.
+  const seleccion = useToggleSelection<string>()
 
   // `disidente` lo calcula la API (misma regla que en el perfil): true solo si votó A/N/Abs distinto a la mayoría de un bloque de 2 o más.
   const disidentes = useMemo(() => (votos.data ?? []).filter((v) => v.disidente === true), [votos.data])
@@ -68,6 +73,27 @@ export function VotacionDetailPage() {
         groupLabel: colorear === 'voto' ? (banca.valor ? VOTO_META[banca.valor].label : 'Sin voto') : blocShort(banca.bloque?.nombre) || 'Sin bloque',
       }))
   }, [hemiciclo.data, colorear, colorOf])
+
+  const elegido = useMemo(() => {
+    const personaId = seleccion.selected
+    if (personaId === null) return null
+    const voto = votos.data?.find((v) => v.persona?.id === personaId)
+    const banca = hemiciclo.data?.bancas.find((b) => b.persona.id === personaId)
+    const persona = voto?.persona ?? banca?.persona
+    if (!persona) return null
+    const bloque = voto ? voto.bloque : (banca?.bloque ?? null)
+    return {
+      personaId,
+      nombre: personName(persona.nombreCompleto),
+      bloque,
+      distrito: voto?.distrito ?? banca?.distrito ?? null,
+      voto: {
+        valor: voto?.valor ?? banca?.valor ?? null,
+        posicionBloque: bloque ? posiciones.get(bloque.id)?.posicionMayoritaria : null,
+        disidente: voto?.disidente ?? null,
+      },
+    }
+  }, [seleccion.selected, votos.data, hemiciclo.data, posiciones])
 
   const filas = useMemo(() => {
     const needle = normalizeText(q)
@@ -131,21 +157,16 @@ export function VotacionDetailPage() {
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {/* Sin migas: el renglón de metadatos ya enlaza la sesión y la navegación principal lleva a Votaciones. */}
-      <PageHeader title={isPending ? <Skeleton className="h-10 w-full max-w-2xl" /> : <Titulo className="text-balance" texto={votacion.titulo} />}>
+      <PageHeader compact title={isPending ? <Skeleton className="h-10 w-full max-w-2xl" /> : <Titulo className="text-balance" texto={votacion.titulo} />}>
         {votacion ? <VotacionMeta votacion={votacion} /> : <Skeleton className="h-5 w-full max-w-xl" />}
       </PageHeader>
 
       <VotacionTotales votacion={votacion} />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-        <Card
-          as="section"
-          title="El recinto en esta votación"
-          description="Cada punto es una banca; las bancas de un mismo bloque están juntas."
-          actions={<Segmented label="Colorear por" size="sm" value={colorear} onChange={setColorear} options={[{ value: 'voto', label: 'Por voto' }, { value: 'bloque', label: 'Por bloque' }]} />}
-        >
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+        <Card as="section">
           <Hemiciclo
             seats={seats}
             total={hemiciclo.data?.total}
@@ -154,32 +175,31 @@ export function VotacionDetailPage() {
             onRetry={() => void hemiciclo.refetch()}
             ariaLabel="Hemiciclo con el voto de cada banca"
             center={votacion ? <ResultadoBadge resultado={votacion.resultado} /> : undefined}
+            selectedId={seleccion.selected}
+            onSeatClick={(seat) => seleccion.toggle(String(seat.id))}
+            onDeselect={seleccion.clear}
+            toolbar={<Segmented label="Colorear por" size="sm" value={colorear} onChange={setColorear} options={[{ value: 'voto', label: 'Por voto' }, { value: 'bloque', label: 'Por bloque' }]} />}
           />
         </Card>
-        <Card as="section" padding="flush" title={`Votaron distinto a su bloque (${fmtInt(disidentes.length)})`} description="Diputados que votaron a favor, en contra o se abstuvieron distinto a la mayoría de su bloque. No cuentan las ausencias, los bloques de un solo integrante ni los que quedaron empatados.">
-          {votos.isPending ? (
-            <Skeleton className="m-4 h-40 sm:m-5" />
-          ) : disidentes.length === 0 ? (
-            <p className="px-4 pb-4 text-sm text-ink-muted sm:px-5 sm:pb-5">Nadie rompió con su bloque en esta votación.</p>
-          ) : (
-            // Sangrado: la lista ocupa todo el ancho de la tarjeta y lleva su propio padding, así la barra queda
-            // pegada al borde y el anillo de los avatares no se recorta. En dos columnas (xl) llena el alto que
-            // marca el hemiciclo en vez de cortarse a 26rem y dejar un hueco abajo.
-            <div className="xl:relative xl:h-full">
-              <ul className="scroll-fade flex max-h-[26rem] flex-col gap-3 px-4 pt-1 pb-4 sm:px-5 sm:pb-5 xl:absolute xl:inset-0 xl:max-h-none">
-                {disidentes.map((v) => (
-                  <li key={v.persona?.id ?? v.nombreImpreso} className="flex items-center justify-between gap-3">
-                    <PersonaCell persona={v.persona} fallback={v.nombreImpreso} bloque={v.bloque} />
-                    <span className="flex shrink-0 flex-col items-end gap-0.5">
-                      <VoteBadge voto={v.valor} />
-                      <span className="text-2xs text-ink-subtle">bloque: {POSICION[posiciones.get(v.bloque?.id ?? '')?.posicionMayoritaria ?? ''] ?? '—'}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Card>
+        {elegido ? (
+          <Card as="div">
+            <DiputadoPanel
+              key={elegido.personaId}
+              {...elegido}
+              anio={votacion ? new Date(votacion.fechaHora).getFullYear() : undefined}
+              volverA="Votaron distinto a su bloque"
+              onClose={seleccion.clear}
+            />
+          </Card>
+        ) : (
+          <DisidentesCard
+            disidentes={disidentes}
+            loading={votos.isPending}
+            posicionDe={(bloqueId) => posiciones.get(bloqueId ?? '')?.posicionMayoritaria}
+            selectedId={seleccion.selected}
+            onSelect={seleccion.select}
+          />
+        )}
       </div>
 
       {votacion ? <DebateDeVotacion votacion={votacion} /> : null}

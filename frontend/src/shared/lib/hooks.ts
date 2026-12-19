@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
 export function useDebouncedValue<T>(value: T, delayMs = 300): T {
   const [debounced, setDebounced] = useState(value)
@@ -52,4 +52,37 @@ export function useMediaQuery(query: string): boolean {
     return () => mql.removeEventListener('change', onChange)
   }, [query])
   return matches
+}
+
+export interface ToggleSelection<T> {
+  selected: T | null
+  /** Elige `value`; si ya estaba elegido, lo suelta. */
+  toggle: (value: T) => void
+  select: (value: T) => void
+  clear: () => void
+}
+
+/**
+ * Selección única que se alterna al repetir (clic en la misma banca) y se borra con Escape desde cualquier
+ * lugar de la página, salvo que otro control ya haya usado la tecla (`defaultPrevented`) o el foco esté en un campo.
+ */
+export function useToggleSelection<T>(): ToggleSelection<T> {
+  const [selected, setSelected] = useState<T | null>(null)
+  const toggle = useCallback((value: T) => setSelected((prev) => (Object.is(prev, value) ? null : value)), [])
+  const select = useCallback((value: T) => setSelected(() => value), [])
+  const clear = useCallback(() => setSelected(null), [])
+
+  useEffect(() => {
+    if (selected === null) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest?.('input, textarea, select, [role="dialog"], [role="listbox"]')) return
+      setSelected(null)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [selected])
+
+  return { selected, toggle, select, clear }
 }

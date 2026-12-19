@@ -18,12 +18,14 @@ export interface PageHeaderProps {
   /** Contenido a la izquierda del título (avatar, marca de bloque). */
   media?: ReactNode
   children?: ReactNode
+  /** Título más chico y menos aire: para títulos largos (votaciones, proyectos) donde el dato tiene que entrar en el primer pantallazo. */
+  compact?: boolean
   className?: string
 }
 
-export function PageHeader({ title, lede, eyebrow, breadcrumbs, actions, media, children, className }: PageHeaderProps) {
+export function PageHeader({ title, lede, eyebrow, breadcrumbs, actions, media, children, compact = false, className }: PageHeaderProps) {
   return (
-    <header className={cn('flex flex-col gap-3', className)}>
+    <header className={cn('flex flex-col', compact ? 'gap-2' : 'gap-3', className)}>
       {breadcrumbs && breadcrumbs.length > 0 ? (
         <nav aria-label="Migas de pan">
           <ol className="flex flex-wrap items-center gap-1 text-sm text-ink-muted">
@@ -49,7 +51,7 @@ export function PageHeader({ title, lede, eyebrow, breadcrumbs, actions, media, 
           {media}
           <div className="min-w-0">
             {eyebrow != null ? <p className="mb-1 text-xs font-semibold tracking-wider text-accent uppercase">{eyebrow}</p> : null}
-            <h1 className="font-serif text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">{title}</h1>
+            <h1 className={cn('font-serif font-semibold tracking-tight text-balance text-ink', compact ? 'text-2xl leading-tight sm:text-[1.75rem]' : 'text-3xl sm:text-4xl')}>{title}</h1>
             {lede != null ? <p className="mt-2 max-w-[68ch] text-lg text-pretty text-ink-muted">{lede}</p> : null}
           </div>
         </div>

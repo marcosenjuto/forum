@@ -10,7 +10,8 @@ export interface StatProps {
   /** Elemento visual a la derecha (típicamente un `<Sparkline>`). */
   aside?: ReactNode
   loading?: boolean
-  size?: 'md' | 'lg'
+  /** `sm`: cifras de una franja compacta (totales arriba de un gráfico). */
+  size?: 'sm' | 'md' | 'lg'
   className?: string
 }
 
@@ -19,11 +20,11 @@ export function Stat({ label, value, hint, aside, loading = false, size = 'md', 
     <div className={cn('flex min-w-0 items-end justify-between gap-3', className)}>
       <dl className="min-w-0">
         <dt className="truncate text-xs font-medium tracking-wide text-ink-subtle uppercase">{label}</dt>
-        <dd className={cn('num mt-1 font-semibold text-ink', size === 'lg' ? 'text-3xl' : 'text-2xl')}>
-          {loading ? <Skeleton className={cn('w-24', size === 'lg' ? 'h-9' : 'h-8')} /> : value}
+        <dd className={cn('num font-semibold text-ink', size === 'sm' ? 'mt-0.5 text-xl leading-tight' : size === 'lg' ? 'mt-1 text-3xl' : 'mt-1 text-2xl')}>
+          {loading ? <Skeleton className={cn(size === 'sm' ? 'h-6 w-16' : 'w-24', size === 'lg' ? 'h-9' : size === 'md' && 'h-8')} /> : value}
         </dd>
         {hint != null ? (
-          <dd className="mt-0.5 min-h-5 text-sm text-ink-muted">{loading ? <Skeleton className="mt-1 h-3.5 w-32" /> : hint}</dd>
+          <dd className={cn('mt-0.5 text-ink-muted', size === 'sm' ? 'text-xs' : 'min-h-5 text-sm')}>{loading ? <Skeleton className="mt-1 h-3.5 w-32" /> : hint}</dd>
         ) : null}
       </dl>
       {aside != null && !loading ? <div className="shrink-0 pb-1">{aside}</div> : null}

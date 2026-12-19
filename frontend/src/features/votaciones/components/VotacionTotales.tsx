@@ -16,15 +16,16 @@ const CONTEOS: ReadonlyArray<{ voto: Voto; label: string; campo: 'afirmativos' |
 export function VotacionTotales({ votacion }: { votacion: VotacionDetalle | undefined }) {
   return (
     <Card as="section" padding="flush">
-      <div className="px-4 py-3 sm:px-5 sm:py-4">
+      <div className="px-4 py-3 sm:px-5">
         {!votacion ? (
-          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-16 w-full" />
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2.5">
             <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
               {CONTEOS.map(({ voto, label, campo }) => (
                 <Stat
                   key={voto}
+                  size="sm"
                   label={
                     <span className="inline-flex items-center gap-1.5">
                       <span aria-hidden className="size-2.5 shrink-0 rounded-xs" style={{ backgroundColor: VOTO_META[voto].color }} />
@@ -34,8 +35,8 @@ export function VotacionTotales({ votacion }: { votacion: VotacionDetalle | unde
                   value={<span className={VOTO_META[voto].inkClass}>{fmtInt(votacion[campo])}</span>}
                 />
               ))}
-              <Stat label="Presentes" value={fmtInt(votacion.presentes)} hint={votacion.presentes != null ? `quórum: ${QUORUM} de ${BANCAS}` : 'el acta no lo informa'} />
-              <Stat label="Margen" value={votacion.margen != null ? fmtInt(votacion.margen) : '—'} hint="afirmativos − negativos" />
+              <Stat size="sm" label="Presentes" value={fmtInt(votacion.presentes)} hint={votacion.presentes != null ? `quórum: ${QUORUM} de ${BANCAS}` : 'el acta no lo informa'} />
+              <Stat size="sm" label="Margen" value={votacion.margen != null ? fmtInt(votacion.margen) : '—'} hint="afirmativos − negativos" />
             </div>
             {votacion.afirmativos != null ? (
               <StackedShareBar size="md" showLegend={false} ariaLabel="Reparto de los votos" segments={conteoSegments(votacion)} />
