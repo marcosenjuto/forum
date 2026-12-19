@@ -1,0 +1,27 @@
+{
+  "name": "forum-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API de solo lectura del observatorio (Cloudflare Workers + Hono + D1)",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "db:build": "cd .. && python -X utf8 -m pipeline stage sqlite",
+    "db:seed": "node scripts/seed-local.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^4.6.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241205.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.8",
+    "wrangler": "^4.176.0"
+  }
+}

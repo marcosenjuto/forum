@@ -113,7 +113,32 @@ PDF files ──→ PdfScraperService ──→ EtlService.processAllPdfs() ─�
 
 **Solución**: Restauración desde backup (`forum_backup_2026-07-26.sql`). **Lección**: NUNCA usar `DELETE WHERE externoId LIKE 'hist-%'` sin un filtro adicional (ej: `AND id > X`).
 
----
+### 3.8 Restauración incompleta de datos 2026 (2026-08-06)
+
+**Síntoma**: Después de una restauración, la base conservaba sesiones y leyes hasta 2026, pero no mostraba votos 2026 ni intervenciones. El dump del 30/07 parecía contener datos antiguos, aunque el snapshot correcto sí los incluía.
+
+**Causa**: Se estaba consultando una base activa distinta/incompleta respecto del dump `forum_backup_20260730_044857.dump`. La base activa tenía 407 sesiones y 113.603 leyes hasta 2026-06-30, pero `votos` solo llegaba a 2018 e `intervenciones` estaba vacía. El dump auditado contenía 520 votos 2026 y 597 intervenciones de `diario_202605203.pdf`.
+
+**Recuperación aplicada**:
+
+1. Se restauró el dump en una base temporal `forum_backup_audit`, sin tocar `forum_dev`.
+2. Se creó un segundo backup de seguridad: `forum-data/backups/forum_dev_before_recovery_20260806_042541.dump`.
+3. Se recuperaron selectivamente 218 legisladores faltantes, 3 leyes PDF, 520 votos y 597 intervenciones.
+4. Cuando el `id` del backup no coincidía, se remapeó por `externoId`; no se sobrescribieron registros activos.
+5. Se actualizaron las secuencias de PostgreSQL.
+
+**Resultado validado**:
+
+| Entidad | Resultado |
+|---------|-----------|
+| Sesiones | 407, hasta 2026-06-22 |
+| Leyes | 113.606, hasta 2026-06-30 |
+| Votos | 13.255 total; 520 de 2026 |
+| Intervenciones | 597 de `diario_202605203.pdf` |
+| Foreign keys rotas | 0 |
+
+**Lección**: Antes de restaurar un dump completo hay que auditarlo en una base temporal. Para recuperar datos puntuales, usar inserción selectiva con remapeo por `externoId`; nunca ejecutar `pg_restore --clean` sobre la base activa sin confirmar fechas, conteos y tablas involucradas.
+
 
 ## 4. Puntos de Mejora
 
@@ -152,6 +177,15 @@ PDF files ──→ PdfScraperService ──→ EtlService.processAllPdfs() ─�
 ---
 
 ## 5. Comandos Útiles
+
+### Backup completo verificado
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.\scripts\backup_database.ps1
+```
+
+El script genera el dump, manifiesto, SHA-256 y prueba la restauración en una base temporal. Ver `docs/backup-and-recovery.md`.
 
 ```bash
 # ETL completo (CKAN + PDF)

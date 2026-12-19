@@ -1,0 +1,61 @@
+import { ChevronRight } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { cn } from '@/shared/lib/cn'
+
+export interface Crumb {
+  label: ReactNode
+  to?: string
+}
+
+export interface PageHeaderProps {
+  title: ReactNode
+  /** Bajada: una o dos oraciones que explican qué muestra la página. */
+  lede?: ReactNode
+  eyebrow?: ReactNode
+  breadcrumbs?: ReadonlyArray<Crumb>
+  actions?: ReactNode
+  /** Contenido a la izquierda del título (avatar, marca de bloque). */
+  media?: ReactNode
+  children?: ReactNode
+  className?: string
+}
+
+export function PageHeader({ title, lede, eyebrow, breadcrumbs, actions, media, children, className }: PageHeaderProps) {
+  return (
+    <header className={cn('flex flex-col gap-3', className)}>
+      {breadcrumbs && breadcrumbs.length > 0 ? (
+        <nav aria-label="Migas de pan">
+          <ol className="flex flex-wrap items-center gap-1 text-sm text-ink-muted">
+            {breadcrumbs.map((crumb, index) => (
+              <li key={index} className="flex min-w-0 items-center gap-1">
+                {index > 0 ? <ChevronRight aria-hidden className="size-3.5 shrink-0 text-ink-subtle" /> : null}
+                {crumb.to ? (
+                  <Link to={crumb.to} className="truncate rounded-sm hover:text-ink hover:underline">
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  <span aria-current="page" className="truncate text-ink">
+                    {crumb.label}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      ) : null}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 items-center gap-4">
+          {media}
+          <div className="min-w-0">
+            {eyebrow != null ? <p className="mb-1 text-xs font-semibold tracking-wider text-accent uppercase">{eyebrow}</p> : null}
+            <h1 className="font-serif text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">{title}</h1>
+            {lede != null ? <p className="mt-2 max-w-[68ch] text-lg text-pretty text-ink-muted">{lede}</p> : null}
+          </div>
+        </div>
+        {actions != null ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      </div>
+      {children}
+    </header>
+  )
+}

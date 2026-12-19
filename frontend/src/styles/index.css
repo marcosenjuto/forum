@@ -1,0 +1,232 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  /* Solo tokens semánticos: se desactiva la paleta por defecto de Tailwind. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-focus: var(--focus);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-scrim: var(--scrim);
+
+  --color-vote-afirmativo: var(--vote-afirmativo);
+  --color-vote-afirmativo-ink: var(--vote-afirmativo-ink);
+  --color-vote-afirmativo-soft: var(--vote-afirmativo-soft);
+  --color-vote-negativo: var(--vote-negativo);
+  --color-vote-negativo-ink: var(--vote-negativo-ink);
+  --color-vote-negativo-soft: var(--vote-negativo-soft);
+  --color-vote-abstencion: var(--vote-abstencion);
+  --color-vote-abstencion-ink: var(--vote-abstencion-ink);
+  --color-vote-abstencion-soft: var(--vote-abstencion-soft);
+  --color-vote-ausente: var(--vote-ausente);
+  --color-vote-ausente-ink: var(--vote-ausente-ink);
+  --color-vote-ausente-soft: var(--vote-ausente-soft);
+
+  /* Tipografía */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.375rem;
+  --text-4xl--line-height: 2.75rem;
+
+  /* Radios */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Elevación */
+  --shadow-sm: var(--elev-1);
+  --shadow-md: var(--elev-2);
+  --shadow-lg: var(--elev-3);
+
+  /* Movimiento */
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-fade-in: fade-in 140ms var(--ease-out-soft);
+  --animate-pop-in: pop-in 140ms var(--ease-out-soft);
+  --animate-slide-in-right: slide-in-right 200ms var(--ease-out-soft);
+  --animate-slide-in-left: slide-in-left 200ms var(--ease-out-soft);
+  --animate-slide-in-bottom: slide-in-bottom 200ms var(--ease-out-soft);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(2px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes slide-in-right {
+    from { transform: translateX(100%); }
+    to { transform: none; }
+  }
+  @keyframes slide-in-left {
+    from { transform: translateX(-100%); }
+    to { transform: none; }
+  }
+  @keyframes slide-in-bottom {
+    from { transform: translateY(100%); }
+    to { transform: none; }
+  }
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+    font-feature-settings: 'cv11', 'ss03', 'calt';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  /* Borde por defecto coherente con el sistema. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+
+  /* Scrollbars internas finas y del color del sistema (sin flechas ni carril gris de Windows).
+     El scroll de la página (html) queda con la barra nativa. */
+  :where(body *) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--accent) 28%, transparent);
+  }
+
+  /* Anillo de foco único para todo elemento interactivo. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 0.18em;
+  }
+
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility num {
+  /* Cifras alineadas: usar en toda columna o métrica numérica. */
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum', 'lnum', 'cv11';
+}
+
+@utility skeleton {
+  border-radius: var(--radius-sm);
+  background-image: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+@utility prose-forum {
+  /* Texto largo (metodología, extractos): medida de lectura cómoda. */
+  max-width: 68ch;
+  font-size: var(--text-lg);
+  line-height: 1.7;
+  & :where(p, ul, ol) {
+    margin-block: 0.9em;
+  }
+  & :where(ul) {
+    list-style: disc;
+    padding-left: 1.2em;
+  }
+  & :where(ol) {
+    list-style: decimal;
+    padding-left: 1.4em;
+  }
+  & :where(h2) {
+    font-family: var(--font-serif);
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+    font-weight: 600;
+    margin-top: 2em;
+    margin-bottom: 0.4em;
+    scroll-margin-top: 6rem;
+  }
+  & :where(h3) {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    margin-top: 1.6em;
+  }
+  & :where(a) {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  & :where(strong) {
+    font-weight: 600;
+  }
+}

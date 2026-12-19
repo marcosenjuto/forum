@@ -1,0 +1,30 @@
+{
+  // Observatorio: un solo Worker sirve el frontend (static assets) y la API de solo lectura en /api/*.
+  // Ver docs/api.md §3.
+  "name": "forum-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2024-12-01",
+  // Producción: https://forum.lamaquina.ar (la zona lamaquina.ar está en esta cuenta de Cloudflare).
+  "routes": [{ "pattern": "forum.lamaquina.ar", "custom_domain": true }],
+  "workers_dev": false,
+  "assets": {
+    // Build del frontend (`npm --prefix ../frontend run build`).
+    "directory": "../frontend/dist",
+    // Rutas del cliente (/personas/123…) que no son archivos → index.html.
+    "not_found_handling": "single-page-application",
+    // /api/* siempre al Worker, aunque sea una navegación del navegador.
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    // Orígenes permitidos por CORS, separados por coma. En producción el frontend es del mismo
+    // origen y no lo necesita; queda localhost para el desarrollo contra la API remota.
+    "FRONTEND_ORIGINS": "http://localhost:5173,https://forum.lamaquina.ar"
+  },
+  "d1_databases": [
+    // forum.db: todo menos el texto de las intervenciones.
+    { "binding": "DB", "database_name": "forum", "database_id": "5d42dd02-e8ba-467e-93b2-b294dbe31e5a" },
+    // forum_text.db: texto + índice FTS5 de las intervenciones. Opcional: sin este
+    // binding la API responde 503 solo en búsqueda de discursos y texto completo.
+    { "binding": "DB_TEXT", "database_name": "forum-text", "database_id": "4e7b5daa-7244-4e2f-b4dc-7592e81f56eb" }
+  ]
+}

@@ -1,0 +1,9 @@
+# Runtime: standard library only.
+# Optional: Parquet copies of every table are written when pyarrow is installed.
+pyarrow>=15
+# Validation suite.
+pytest>=8
+# Stage `analytics` (vectorized formulas, SVD).
+numpy>=1.26
+# Stage `fotos` (JPEG → WebP).
+Pillow>=10
