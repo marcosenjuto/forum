@@ -461,6 +461,13 @@ limita los grupos. Con `q` de menos de 2 caracteres devuelve todo vacío.
   en 2010). Es la URL de la que se bajó cada PDF: la regla coincide con las 357 descargas de
   `forum-data/pdf/download*.ps1` (`pipeline/speeches/run.py`, `fuente_url`). Las versiones
   provisorias publicadas en el mismo índice siguen la misma forma.
+- **Los videos son del canal oficial de YouTube y no se embeben.** `ReunionDetalle.videos` lista
+  las transmisiones de la sesión (partes 1, 2… si pasó de ~12 h). `VotacionDetalle.videoSesion`
+  abre el video de la sesión en el momento de la votación: con `calculado: false` el segundo lo
+  trae el acta oficial; con `calculado: true` es hora de cierre − inicio de la transmisión − 5 min
+  (medido contra las actas que traen el segundo: el cierre cae de 0 a 3 min después del fin del
+  fragmento oficial). `videoUrl` sigue siendo el enlace del acta (el clip de la votación o, en
+  2016–2017, la sesión en su segundo). Detalle y cobertura por año: `pipeline/README.md`, etapa `videos`.
 - Un diario cuya reunión no existe en la tabla de reuniones no tiene página propia
   (`/reuniones/:id` da 404); sus intervenciones sí se listan y se buscan.
 

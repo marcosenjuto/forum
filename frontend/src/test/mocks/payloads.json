@@ -3082,6 +3082,7 @@
    "pdfUrl": "https://votaciones.hcdn.gob.ar/pdf/acta/5473",
    "fuenteUrl": "https://votaciones.hcdn.gob.ar/votacion/5473",
    "videoUrl": null,
+   "videoSesion": null,
    "bloques": [
     {
      "bloque": {
@@ -4991,7 +4992,8 @@
      "estado": "LICENCIA",
      "personas": 5
     }
-   ]
+   ],
+   "videos": []
   }
  },
  "/reuniones/HCDN142R18/asistencia": {

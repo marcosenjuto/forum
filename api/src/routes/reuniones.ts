@@ -5,6 +5,7 @@ import { resolvePage, ROSTER_LIMITS, type SortOptions } from '../lib/pagination'
 import { nameKey, parseUpperList } from '../lib/parsers';
 import { commonShape, optBool, optEnum, optText, parseQuery } from '../lib/query';
 import { batch, bloqueRef, distritoRef, first, paged, personaRef, Where, type Row } from '../lib/sql';
+import { toReunionVideo } from '../lib/video';
 import { z } from 'zod';
 import { toVotacion, VOTACION_COLS } from './votaciones';
 
@@ -102,7 +103,7 @@ export function registerReuniones(app: App) {
 
   app.get('/reuniones/:id', async (c) => {
     const id = c.req.param('id');
-    const [head, stats, votaciones, diario, temas, expedientes, asistencia, debates, primeras] = await batch(c.env.DB, [
+    const [head, stats, votaciones, diario, temas, expedientes, asistencia, debates, primeras, videos] = await batch(c.env.DB, [
       ['SELECT * FROM reuniones WHERE reunion_id = ?', [id]],
       [`SELECT rs.*, ${SIN_QUORUM_SQL} FROM reunion_stats rs WHERE rs.reunion_id = ? ORDER BY rs.fecha LIMIT 1`, [id]],
       [`SELECT ${VOTACION_COLS} FROM votaciones v WHERE v.reunion_id = ? ORDER BY v.fecha_hora, v.votacion_id LIMIT 1000`, [id]],
@@ -121,6 +122,7 @@ export function registerReuniones(app: App) {
         [id],
       ],
       ['SELECT tema_id, min(orden) AS primera FROM intervenciones WHERE reunion_id = ? AND tema_id IS NOT NULL GROUP BY tema_id', [id]],
+      ['SELECT video_id, parte, titulo, duracion FROM reunion_videos WHERE reunion_id = ? ORDER BY parte LIMIT 20', [id]],
     ]);
     if (!head[0]) throw notFound(`la reunión ${id}`);
     const porTema = new Map<string, TemaResumen['expedientes']>();
@@ -168,6 +170,7 @@ export function registerReuniones(app: App) {
         votaciones: votacionesDeTema.get(t.tema_id) ?? [],
       })),
       asistenciaDiario: asistencia.map((a) => ({ estado: a.estado, personas: a.personas })),
+      videos: videos.map(toReunionVideo),
     };
     return ok(c, body);
   });

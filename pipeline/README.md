@@ -9,7 +9,7 @@ A later stage loads those files into Postgres; this package never touches a data
 .venv/Scripts/python.exe -m pipeline run core          # unpack → profile → normalize_core
 .venv/Scripts/python.exe -m pytest pipeline/tests      # unit tests + validation of the outputs
 .venv/Scripts/python.exe -m pipeline stage normalize_core   # a single stage
-.venv/Scripts/python.exe -m pipeline run all                # core → votes → analytics → speeches_join → caveats (see below)
+.venv/Scripts/python.exe -m pipeline run all                # core → votes → videos → analytics → speeches_join → caveats (see below)
 ```
 
 Everything is a pure function of `forum-data/hcdn_datos_abiertos_bundle.json`: no
@@ -203,7 +203,7 @@ Roll-call votes harvested from votaciones.hcdn.gob.ar (`forum-data/hcdn_votacion
 
 ```
 .venv/Scripts/python.exe -m pipeline stage votes        # after `run core`
-.venv/Scripts/python.exe -m pipeline run all            # core → votes → analytics → speeches_join → caveats
+.venv/Scripts/python.exe -m pipeline run all            # core → votes → videos → analytics → speeches_join → caveats
 ```
 
 It first copies the harvest byte-exact to `forum-data/raw/hcdn/votaciones/actas.json` with a
@@ -273,6 +273,44 @@ non-browser clients and refuses hotlinking, so they are collected once from a br
 Keyed by persona (every API reference carries the id). A persona with several codes gets the photo of the code
 printed in its latest vote. Bytes shared by ≥3 codes are the site's generic silhouette and are skipped.
 Deterministic: a re-run rewrites nothing and deletes WebPs of personas that no longer have a photo.
+
+## Stage `videos` (`pipeline/videos/`)
+
+Session streams of the official YouTube channel and the second of each vote in them.
+
+```
+.venv/Scripts/python.exe -m pipeline.videos.collect     # network: forum-data/hcdn_youtube_sesiones.json
+.venv/Scripts/python.exe -m pipeline stage videos       # pure; after `stage votes`; skipped without the bundle
+```
+
+1. **Collect** (the only networked step; rerun after new sessions, it reuses what it already has;
+   `--refresh` fetches everything again). Lists the "En vivo" tab of youtube.com/@diputados.argentina
+   with the requests the web page makes (`youtubei/v1/browse` continuations) and, for every title naming a
+   session (`SESIÓN …`, `ASAMBLEA …`), asks `youtubei/v1/player` for the broadcast start
+   (`startTimestamp`, UTC) and the archive length. YouTube answers plain HTTP clients, unlike the HCDN sites.
+2. **Build**:
+
+| table | key | notes |
+| --- | --- | --- |
+| `reunion_videos` | `video_id` | `reunion_id` (nullable), `parte` (1, 2… by start), `titulo`, `inicio_utc`, `duracion` (s). |
+| `votacion_videos` | `votacion_id` | `video_id`, `segundo`, `origen` = OFICIAL (the acta's `video.inicio` > 1 s points into the session video) or CALCULADO. |
+
+Rules:
+
+- **Second of a vote** = `fecha_hora` (close of the vote, Buenos Aires = UTC−3) − broadcast start − 300 s.
+  The archive runs a little behind the wall clock: against the 26 actas that carry the official second
+  and fall in a collected stream, the close lands 2–170 s after the official fragment ends (median 88 s;
+  one acta whose official fragment spans 7 h is off). The 5 min lead shows the whole vote.
+- A vote outside every archive gets no row. Past ~12 h YouTube archives a broadcast in parts; consecutive
+  parts overlap a minute or two and the part with more room around the vote wins. `endTimestamp` is the
+  end of the broadcast, not of part 1: the archive is `[start, start + duracion]`.
+- **Meeting of a video**, first rule that decides: time overlap with `reuniones.inicio`–`fin`; the meeting of
+  most of its votes (recent meetings from diary covers have only a date); a part within 15 min of an assigned
+  part; the local date when it has one meeting and no other video took it.
+- The acta's own `video_url` (stage `votes`) now carries `&t=<inicio>s` when it points into a session video.
+
+Coverage (2026-12-19): 205 session streams from 2015 on, 202 linked to a meeting; 1,096 votes with a second
+(361 official, 735 calculated); 2024–2026 above 85 %. Per year in `_videos_report.md`.
 
 ## Stage `analytics` (`pipeline/analytics/`)
 

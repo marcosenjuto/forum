@@ -2,8 +2,9 @@ import type { ReunionDetalle } from '@/shared/api/contracts'
 import { fmtDateLong, fmtDateTime, fmtTime } from '@/shared/lib/format'
 import { MetaLine } from '@/shared/ui'
 import { DiarioFuente } from './DiarioFuente'
+import { SesionVideos } from './SesionVideos'
 
-/** Renglón único de metadatos de una sesión: reunión, fecha, horario y el Diario de Sesiones. */
+/** Renglón único de metadatos de una sesión: reunión, fecha, horario, el Diario de Sesiones y el video. */
 export function SesionMeta({ reunion }: { reunion: ReunionDetalle }) {
   const mismoDia = reunion.fin != null && reunion.fin.slice(0, 10) === reunion.inicio.slice(0, 10)
   // Las reuniones que se completan desde el diario (sin datos abiertos todavía) solo traen la fecha.
@@ -20,6 +21,7 @@ export function SesionMeta({ reunion }: { reunion: ReunionDetalle }) {
           </span>
         ) : null,
         <DiarioFuente key="diario" diario={reunion.diario} />,
+        reunion.videos.length > 0 ? <SesionVideos key="videos" videos={reunion.videos} /> : null,
       ]}
     />
   )

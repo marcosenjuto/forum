@@ -195,3 +195,15 @@ def find_orden_dia(*texts: str) -> int | None:
             if match:
                 return int(next(group for group in match.groups() if group))
     return None
+
+
+def video_url(video: dict | None) -> str:
+    """Link of the acta's `video` field: YouTube only (Argos `.mpd` manifests are not links a person can open).
+
+    When the acta points into the full session video (`inicio` > 1 s; the per-vote clips carry 1), the link
+    opens at that second instead of at the start of a ten-hour stream."""
+    video = video or {}
+    if video.get("tipo") != "youtube" or not video.get("id"):
+        return ""
+    inicio = video.get("inicio") or 0
+    return f"https://www.youtube.com/watch?v={video['id']}" + (f"&t={inicio}s" if inicio > 1 else "")

@@ -1,16 +1,31 @@
-import { ExternalLink, FileText, Video, type LucideIcon } from 'lucide-react'
+import { Clapperboard, ExternalLink, FileText, Video } from 'lucide-react'
 import { sesionVotacionHref } from '@/features/sesiones/links'
 import type { VotacionDetalle } from '@/shared/api/contracts'
-import { fmtDateTime } from '@/shared/lib/format'
+import { fmtClock, fmtDateTime } from '@/shared/lib/format'
 import { personName } from '@/shared/lib/names'
-import { MetaLine, PrefetchLink, QuorumBadge, ResultadoBadge, Tooltip } from '@/shared/ui'
+import { FuenteLink, MetaLine, PrefetchLink, QuorumBadge, ResultadoBadge, Tooltip, type FuenteLinkProps } from '@/shared/ui'
 
-interface Enlace {
-  href: string
-  texto: string
-  /** Nombre accesible completo; contiene el texto visible. */
-  nombre: string
-  Icon: LucideIcon
+/**
+ * Enlaces a las fuentes. "Video" abre el video de la sesión en el momento de la votación (el segundo que trae el acta
+ * o, si no lo trae, el calculado con la hora de la votación); el clip oficial de la votación, si es otro video, va aparte.
+ */
+function enlacesDe(votacion: VotacionDetalle): FuenteLinkProps[] {
+  const sesion = votacion.videoSesion
+  const clip = votacion.videoUrl && !(sesion && votacion.videoUrl.includes(sesion.videoId)) ? votacion.videoUrl : null
+  const momento = sesion
+    ? `Video de la sesión desde ${fmtClock(sesion.segundo)}${sesion.calculado ? ', unos minutos antes de la votación (calculado con su hora)' : ''}`
+    : ''
+  const enlaces: (FuenteLinkProps | null)[] = [
+    votacion.fuenteUrl ? { href: votacion.fuenteUrl, texto: 'Acta', nombre: 'Acta oficial', Icon: ExternalLink } : null,
+    votacion.pdfUrl ? { href: votacion.pdfUrl, texto: 'PDF', nombre: 'PDF del acta', Icon: FileText } : null,
+    sesion ? { href: sesion.url, texto: 'Video', nombre: momento, Icon: Video } : null,
+    clip
+      ? sesion
+        ? { href: clip, texto: 'Clip', nombre: 'Clip oficial de la votación', Icon: Clapperboard }
+        : { href: clip, texto: 'Video', nombre: 'Video de la votación', Icon: Video }
+      : null,
+  ]
+  return enlaces.filter((enlace): enlace is FuenteLinkProps => enlace !== null)
 }
 
 /**
@@ -21,11 +36,7 @@ interface Enlace {
 export function VotacionMeta({ votacion, enSesion = false }: { votacion: VotacionDetalle; enSesion?: boolean }) {
   const sesion = `Período ${votacion.periodo} · Reunión ${votacion.reunionNo}`
   const presidente = votacion.presidente
-  const enlaces = [
-    votacion.fuenteUrl ? { href: votacion.fuenteUrl, texto: 'Acta', nombre: 'Acta oficial', Icon: ExternalLink } : null,
-    votacion.pdfUrl ? { href: votacion.pdfUrl, texto: 'PDF', nombre: 'PDF del acta', Icon: FileText } : null,
-    votacion.videoUrl ? { href: votacion.videoUrl, texto: 'Video', nombre: 'Video de la votación', Icon: Video } : null,
-  ].filter((enlace): enlace is Enlace => enlace !== null)
+  const enlaces = enlacesDe(votacion)
 
   return (
     <MetaLine
@@ -66,19 +77,8 @@ export function VotacionMeta({ votacion, enSesion = false }: { votacion: Votacio
         votacion.observaciones ? `Obs.: ${votacion.observaciones}` : null,
         enlaces.length > 0 ? (
           <span className="flex items-center gap-3">
-            {enlaces.map(({ href, texto, nombre, Icon }) => (
-              <Tooltip key={href} content={nombre}>
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  aria-label={`${nombre} (se abre en otra pestaña)`}
-                  className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-ink-muted hover:text-accent hover:underline"
-                >
-                  <Icon className="size-3.5" aria-hidden />
-                  {texto}
-                </a>
-              </Tooltip>
+            {enlaces.map((enlace) => (
+              <FuenteLink key={enlace.href} {...enlace} />
             ))}
           </span>
         ) : null,

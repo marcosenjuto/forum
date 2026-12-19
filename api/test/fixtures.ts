@@ -69,6 +69,13 @@ PR2,0002-D-2024,RESOLUCION,Declarar de interés el día del árbol,2024-03-06,DI
   votacion_expedientes: `votacion_id,expediente,proyecto_id,fuente
 100,0001-D-2024,PR1,titulo
 101,9999-D-2099,,titulo`,
+  reunion_videos: `video_id,reunion_id,parte,titulo,inicio_utc,duracion
+vidR1b,R1,2,SESIÓN ESPECIAL - 2da. Parte,2024-04-10T23:00:00Z,7200
+vidR1a,R1,1,SESIÓN ESPECIAL - 1ra. Parte,2024-04-10T12:55:00Z,36000
+vidSola,,,EUROLAT,2024-04-11T12:00:00Z,3600`,
+  votacion_videos: `votacion_id,video_id,segundo,origen
+100,vidR1a,7200,CALCULADO
+101,vidR1a,10500,OFICIAL`,
   diarios: `diario_id,fuente_pdf,sha256,fecha,periodo,reunion_no,tipo,tipo_impreso,reunion_id,reunion_match,paginas,quorum_inicial_n,turnos,presentes_n,ausentes_n,provisoria,fuente_url
 R1,diario_1.pdf,abc,2024-04-10,142,1,sesión,1ª SESIÓN ESPECIAL,R1,exact,10,,3,3,0,false,https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-142/diario_1.pdf`,
   temas: `tema_id,fuente_pdf,reunion_id,orden,numero,nivel,titulo,pagina,expedientes,orden_dia

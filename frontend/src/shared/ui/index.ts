@@ -9,6 +9,7 @@ export { DateRange, type DateRangeProps, type DateRangeValue } from './DateRange
 export { DiputadoPreview, type DiputadoPreviewProps } from './DiputadoPreview'
 export { Dialog, Drawer, type DialogProps, type DrawerProps } from './Dialog'
 export { ErrorBoundary, type ErrorBoundaryProps } from './ErrorBoundary'
+export { FuenteLink, type FuenteLinkProps } from './FuenteLink'
 export { controlClass, FieldLabel, fieldLabelClass } from './Field'
 export { IconButton, type IconButtonProps } from './IconButton'
 export { MetaLine, type MetaLineProps } from './MetaLine'

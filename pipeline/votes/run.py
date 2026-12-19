@@ -446,7 +446,7 @@ def build(raw: Mapping[str, Any], core: Mapping[str, Sequence[Row]]) -> tuple[di
             "observaciones": observaciones, "detalle": detalle, "n_expedientes": entry["n_expedientes"],
             "pdf_url": raw["source"] + pdf if pdf.startswith("/") else pdf,
             "fuente_url": f"{raw['source']}/votacion/{entry['id']}",
-            "video_url": f"https://www.youtube.com/watch?v={video['id']}" if video.get("tipo") == "youtube" and video.get("id") else "",
+            "video_url": parse.video_url(video),
         })
         in_title = parse.find_expedientes(entry["titulo"], year)
         found = in_title + [e for e in parse.find_expedientes(" | ".join(pieces), year) if e not in in_title]

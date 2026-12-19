@@ -9,6 +9,7 @@ import { commonShape, enumList, optBool, optInt, optText, optUpper, parseQuery, 
 import { esDisidenciaEvaluable } from '../lib/disidencia';
 import { resolverDebate } from '../lib/debate';
 import { batch, bloqueRef, bool, distritoRef, paged, personaRef, Where, type Row } from '../lib/sql';
+import { toVideoSesion } from '../lib/video';
 
 export const VOTACION_COLS = `v.votacion_id, v.periodo, v.reunion_no, v.numero, v.reunion_id, v.fecha_hora, v.titulo, v.tipo,
   v.resultado, v.tipo_mayoria, v.base_mayoria, v.afirmativos, v.negativos, v.abstenciones, v.ausentes, v.presentes, v.quorum, v.margen,
@@ -140,7 +141,7 @@ export function registerVotaciones(app: App) {
   app.get('/votaciones/:id', async (c) => {
     const id = Number(c.req.param('id'));
     if (!/^\d{1,9}$/.test(c.req.param('id'))) throw notFound(`la votación ${c.req.param('id')}`);
-    const [[head, bloques, expedientes, grupo], debate] = await Promise.all([
+    const [[head, bloques, expedientes, grupo, video], debate] = await Promise.all([
       batch(c.env.DB, [
       [
         `SELECT ${VOTACION_COLS}, v.sin_votar, v.presidente_nombre, v.presidente_persona_id, pp.nombre_completo AS presidente,
@@ -166,6 +167,7 @@ export function registerVotaciones(app: App) {
           ORDER BY v.fecha_hora, v.votacion_id LIMIT 500`,
         [id],
       ],
+      ['SELECT video_id, segundo, origen FROM votacion_videos WHERE votacion_id = ?', [id]],
       ]),
       resolverDebate(c.env.DB, id),
     ]);
@@ -180,6 +182,7 @@ export function registerVotaciones(app: App) {
       pdfUrl: v.pdf_url,
       fuenteUrl: v.fuente_url,
       videoUrl: v.video_url,
+      videoSesion: toVideoSesion(video[0]),
       bloques: bloques.map(
         (b): VotacionBloque => ({
           bloque: { id: b.bloque_id, nombre: b.nombre, familia: b.familia ?? null },

@@ -72,8 +72,20 @@ def _caveats() -> None:
     print("caveats: skipped (needs the votes and analytics tables)" if path is None else f"caveats -> {path}")
 
 
-STAGES.update({"votes": _votes, "analytics": _analytics, "speeches_join": _speeches_join, "caveats": _caveats})
-PIPELINES["all"] = (*PIPELINES["core"], "votes", "analytics", "speeches_join", "caveats")
+def _videos() -> None:
+    """hcdn_youtube_sesiones.json (python -m pipeline.videos.collect) -> session videos and the second of each vote."""
+    from pipeline.videos.run import run_videos
+
+    if not paths.VIDEOS_BUNDLE_PATH.exists():
+        print(f"videos: skipped (no {paths.VIDEOS_BUNDLE_PATH.name}; collect it with `python -m pipeline.videos.collect`)")
+        return
+    print(f"videos -> {paths.NORMALIZED_DIR} (report: _videos_report.md)")
+    for name, rows in run_videos().items():
+        print(f"  {name:<26}{rows:>8}")
+
+
+STAGES.update({"votes": _votes, "videos": _videos, "analytics": _analytics, "speeches_join": _speeches_join, "caveats": _caveats})
+PIPELINES["all"] = (*PIPELINES["core"], "votes", "videos", "analytics", "speeches_join", "caveats")
 
 
 def _sqlite() -> None:

@@ -412,7 +412,10 @@ describe('votaciones', () => {
       ordenDia: 'OD 1',
       pdfUrl: 'https://example.org/100.pdf',
       videoUrl: null,
+      videoSesion: { url: 'https://www.youtube.com/watch?v=vidR1a&t=7200s', videoId: 'vidR1a', segundo: 7200, calculado: true },
     });
+    expect((await api.get('/votaciones/101')).body.data.videoSesion).toMatchObject({ segundo: 10500, calculado: false });
+    expect((await api.get('/votaciones/90')).body.data.videoSesion).toBeNull();
     expect(body.data.bloques).toEqual([
       { bloque: { id: 'azul', nombre: 'PARTIDO AZUL', familia: 'centro' }, afirmativos: 2, negativos: 0, abstenciones: 0, ausentes: 0, sinVotar: 0, posicionMayoritaria: 'AFIRMATIVO', rice: 1 },
       { bloque: { id: 'rojo', nombre: 'UNIÓN ROJA', familia: null }, afirmativos: 0, negativos: 1, abstenciones: 0, ausentes: 0, sinVotar: 0, posicionMayoritaria: 'NEGATIVO', rice: 1 },
@@ -512,6 +515,11 @@ describe('reuniones', () => {
     });
     expect(body.data.listaVotaciones[0]).toMatchObject({ id: 100, fase: 'GENERAL', parte: null, grupo: null });
     expect(body.data.stats).toMatchObject({ sinQuorum: false });
+    expect(body.data.videos).toEqual([
+      { videoId: 'vidR1a', url: 'https://www.youtube.com/watch?v=vidR1a', parte: 1, titulo: 'SESIÓN ESPECIAL - 1ra. Parte', duracion: 36000 },
+      { videoId: 'vidR1b', url: 'https://www.youtube.com/watch?v=vidR1b', parte: 2, titulo: 'SESIÓN ESPECIAL - 2da. Parte', duracion: 7200 },
+    ]);
+    expect((await api.get('/reuniones/R2')).body.data.videos).toEqual([]);
     expect(body.data.temas).toEqual([
       {
         id: 'R1-T001',

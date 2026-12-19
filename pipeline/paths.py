@@ -17,3 +17,6 @@ NORMALIZED_DIR = DATA_ROOT / "normalized"
 FOTOS_BUNDLE_PATH = DATA_ROOT / "hcdn_votaciones_fotos.json"
 RAW_FOTOS_DIR = DATA_ROOT / "raw" / "hcdn" / "fotos"
 FOTOS_OUT_DIR = Path(os.environ.get("FORUM_FOTOS_OUT", REPO_ROOT / "frontend" / "fotos"))
+
+# Stage `videos`: session streams of the official YouTube channel (collected by `python -m pipeline.videos.collect`).
+VIDEOS_BUNDLE_PATH = DATA_ROOT / "hcdn_youtube_sesiones.json"

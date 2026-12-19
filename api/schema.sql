@@ -274,6 +274,28 @@ CREATE TABLE votacion_expedientes (
 CREATE INDEX votacion_expedientes_expediente ON votacion_expedientes (expediente);
 CREATE INDEX votacion_expedientes_proyecto ON votacion_expedientes (proyecto_id);
 
+-- Transmisiones de sesión del canal oficial de YouTube (pipeline/videos). Una
+-- sesión de más de ~12 h queda en partes: parte 1, 2… por hora de inicio.
+-- inicio_utc es la única fecha en UTC del esquema (así la publica YouTube).
+CREATE TABLE reunion_videos (
+  video_id   TEXT PRIMARY KEY,
+  reunion_id TEXT REFERENCES reuniones (reunion_id),
+  parte      INTEGER,
+  titulo     TEXT NOT NULL,
+  inicio_utc TEXT NOT NULL,
+  duracion   INTEGER NOT NULL           -- segundos del video archivado
+) STRICT, WITHOUT ROWID;
+CREATE INDEX reunion_videos_reunion ON reunion_videos (reunion_id, parte);
+
+-- Segundo del video de la sesión donde está cada votación. OFICIAL: lo trae el
+-- acta; CALCULADO: hora de la votación − inicio de la transmisión − 5 min.
+CREATE TABLE votacion_videos (
+  votacion_id INTEGER PRIMARY KEY REFERENCES votaciones (votacion_id),
+  video_id    TEXT NOT NULL,
+  segundo     INTEGER NOT NULL,
+  origen      TEXT NOT NULL CHECK (origen IN ('OFICIAL', 'CALCULADO'))
+) STRICT;
+
 -- reunion_id de diarios/temas/asistencia/intervenciones es la clave del diario
 -- (misma forma que reuniones.reunion_id) y puede no existir en `reuniones`:
 -- por eso no es clave foránea.

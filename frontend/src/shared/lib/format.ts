@@ -93,6 +93,15 @@ export function fmtDuration(minutes: number | null | undefined): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`
 }
 
+/** Posición en un video, como la muestra YouTube: 4:20:14, 20:14. */
+export function fmtClock(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = String(total % 60).padStart(2, '0')
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+}
+
 /** Iniciales para avatares: primera letra del apellido y del nombre. */
 export function initials(name: string): string {
   const parts = name

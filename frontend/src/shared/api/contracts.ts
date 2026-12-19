@@ -467,6 +467,19 @@ export interface VotacionExpediente {
   proyecto: { id: string; tipo: string; titulo: string } | null;
 }
 
+/** El momento de la votación en el video completo de la sesión (YouTube). */
+export interface VotacionVideoSesion {
+  /** `watch?v=…&t=…s`: abre en ese segundo. */
+  url: string;
+  videoId: string;
+  segundo: number;
+  /**
+   * false: el segundo lo publica el acta oficial. true: calculado con la hora de cierre de la votación y la
+   * de inicio de la transmisión; abre unos 5 minutos antes del cierre (el error medido es de 0 a 3 minutos).
+   */
+  calculado: boolean;
+}
+
 export interface VotacionDetalle extends VotacionResumen {
   sinVotar: number | null;
   presidente: { nombre: string | null; persona: PersonaRef | null };
@@ -474,7 +487,9 @@ export interface VotacionDetalle extends VotacionResumen {
   observaciones: string | null;
   pdfUrl: string | null;
   fuenteUrl: string | null;
+  /** Video que enlaza el acta oficial: el clip de la votación o, en algunos años, la sesión en el segundo justo. */
   videoUrl: string | null;
+  videoSesion: VotacionVideoSesion | null;
   bloques: VotacionBloque[];
   expedientes: VotacionExpediente[];
   /** Tramo del Diario de Sesiones en que se debatió (ver VotacionDebate). */
@@ -583,6 +598,16 @@ export interface TemaResumen {
   votaciones: number[];
 }
 
+/** Una transmisión de la sesión en el canal oficial; las de más de ~12 h quedan en partes. */
+export interface ReunionVideo {
+  videoId: string;
+  url: string;
+  /** 1, 2… por hora de inicio (puede no coincidir con el título si una parte no se transmitió en el canal). */
+  parte: number;
+  titulo: string;
+  duracion: number;
+}
+
 export interface ReunionDetalle extends ReunionResumen {
   /** Presentes por votación nominal (null si no hubo votaciones). */
   stats: ReunionStats | null;
@@ -591,6 +616,8 @@ export interface ReunionDetalle extends ReunionResumen {
   temas: TemaResumen[];
   /** Nómina impresa en el diario, contada por estado. */
   asistenciaDiario: { estado: string; personas: number }[];
+  /** Videos de la sesión en YouTube, en orden; vacío si no se transmitió en el canal. */
+  videos: ReunionVideo[];
 }
 
 export interface AsistenciaDiarioFila {
