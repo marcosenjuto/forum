@@ -105,11 +105,30 @@ def _interbloc_tables(raw: Mapping[str, Sequence[Row]], manifest: Mapping[str, M
     }
 
 
+def _diary_covers(after: str) -> list[tuple[str, object]]:
+    """`(file name, Cover)` of the diary PDFs dated after `after` (ISO date), read through the layout cache."""
+    from pipeline.speeches import extract
+    from pipeline.speeches.parse import parse_cover
+
+    covers = []
+    for path in sorted(extract.PDF_DIR.glob("diario_*.pdf")):
+        stamp = path.name[7:15]
+        if "_test" in path.name or not stamp.isdigit() or f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:]}" <= after:
+            continue
+        document, _ = extract.load_document(path)
+        covers.append((path.name, parse_cover(document.cover, path.name)))
+    return covers
+
+
 def _session_tables(raw: Mapping[str, Sequence[Row]], audit: Audit) -> dict[str, list[dict[str, object]]]:
     shift_days = sesiones.estimate_date_shift(raw[SESIONES], raw[DIARIOS])
     reuniones = sesiones.build_reuniones(raw[SESIONES], shift_days, audit)
+    periodos = sesiones.build_periodos(raw[PERIODOS], audit)
+    last = max(str(r["inicio"])[:10] for r in reuniones if r["camara"] == "DIPUTADOS")
+    reuniones += sesiones.reuniones_from_diarios(_diary_covers(last), reuniones, periodos, audit)
+    reuniones.sort(key=lambda r: (r["periodo"], r["camara"], r["reunion_no"], r["reunion_id"]))
     return {
-        "periodos": sesiones.build_periodos(raw[PERIODOS], audit),
+        "periodos": periodos,
         "reuniones": reuniones,
         "reuniones_reconciliacion": sesiones.reconcile_with_diarios(reuniones, raw[DIARIOS]),
     }

@@ -330,7 +330,7 @@ def _block(segs: Sequence[Segment]) -> list[Line]:
     return out
 
 
-def layout_page(chars: Iterable[Char]) -> tuple[str, list[Line]]:
+def layout_page(chars: Iterable[Char], single_column: bool = False) -> tuple[str, list[Line]]:
     """Running header of a page and its lines in reading order.
 
     The running header (date, chamber, page number) is the top row when it carries
@@ -338,7 +338,20 @@ def layout_page(chars: Iterable[Char]) -> tuple[str, list[Line]]:
     and does not hide the gutters. A page with clean gutters is read column by
     column; otherwise it is taken as layouts stacked one above the other (a roster
     over a summary, a title over two columns), each read in turn.
+
+    `single_column` skips the gutter search: the provisional stenographic versions
+    are typeset in one justified column whose wide word spaces would pass for gutters.
     """
+    if single_column:
+        segs = segments(chars)
+        if not segs:
+            return "", []
+        first = min(s.top for s in segs)
+        head = [s for s in segs if s.top < first + 6.0]
+        number = " ".join(s.text for s in head)
+        if number.isdigit() and len(head) < len(segs):     # the only running header is the page number
+            return number, _columns([s for s in segs if s.top >= first + 6.0], (), 0)
+        return "", _columns(segs, (), 0)
     segs = segments(chars)
     if not segs:
         return "", []

@@ -18,7 +18,9 @@ from pipeline.speeches import extract
 from pipeline.speeches import run as speeches_run
 from pipeline.speeches.layout import SOFT_HYPHEN
 
-AUDIT_TURNS = 107_791          # speaker labels counted by the PDF audit over the same 335 files
+AUDIT_TURNS = 107_791          # speaker labels counted by the PDF audit over the 335 files dated up to AUDITED_UNTIL
+AUDITED_UNTIL = "2026-06-24"
+PDF_COUNT = 342                # 335 audited + R07 to R13 of period 144 (four of them provisional versions)
 ROLES = {"DIPUTADO", "PRESIDENTE", "SECRETARIO", "MINISTRO", "OTRO"}
 ESTADOS = {"PRESENTE", "AUSENTE_CON_AVISO", "LICENCIA", "LICENCIA_PENDIENTE", "MISION_OFICIAL", "OTRO"}
 UNRESOLVED = {"ambiguo", "iniciales_no_coinciden", "sin_candidatos", "sin_nombre", "no_aplica"}
@@ -53,7 +55,7 @@ def test_tables_have_the_declared_columns(out):
 def test_every_pdf_has_one_diary_row(out):
     pdfs = {path.name for path in speeches_run.list_pdfs()}
     listed = [row["fuente_pdf"] for row in out["diarios"]]
-    assert len(listed) == len(set(listed)) == 335
+    assert len(listed) == len(set(listed)) == PDF_COUNT
     assert set(listed) == pdfs
     assert "diario_202605203_test.pdf" not in pdfs
     assert Counter(row["tipo"] for row in out["diarios"])["asamblea"] == 25
@@ -77,7 +79,9 @@ def test_intervention_ids_are_unique_and_well_formed(out):
 
 
 def test_turn_count_is_close_to_the_audit(out):
-    total = len(out["intervenciones"])
+    audited = {row["fuente_pdf"] for row in out["diarios"] if row["fecha"] <= AUDITED_UNTIL}
+    assert len(audited) == 335
+    total = sum(1 for row in out["intervenciones"] if row["fuente_pdf"] in audited)
     assert 0.98 * AUDIT_TURNS <= total <= 1.02 * AUDIT_TURNS, total
 
 

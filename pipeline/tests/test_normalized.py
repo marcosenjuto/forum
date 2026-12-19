@@ -121,6 +121,10 @@ def test_column_formats(tables: Tables) -> None:
             pattern = {"date": ISO_DATE, "datetime": ISO_DATETIME}.get(kind)
             if pattern:
                 bad = [row[column] for row in tables[name] if row[column] and not pattern.match(row[column])]
+                if (name, column) == ("reuniones", "inicio"):
+                    # meetings taken from a diary cover carry the bare date: the cover prints no time
+                    solo_en_diario = {r["inicio"] for r in tables["reuniones"] if not r["fin"]}
+                    bad = [value for value in bad if not (ISO_DATE.match(value) and value in solo_en_diario)]
                 assert bad == [], f"{name}.{column}"
     assert all(p["nombre_clave"] == normalize_key(f"{p['apellido']} {p['nombre']}") for p in tables["personas"])
     assert {p.get("origen", "OFICIAL") for p in tables["personas"]} <= {"OFICIAL", "DERIVADA"}

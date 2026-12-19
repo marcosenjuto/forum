@@ -10,6 +10,7 @@ import ctypes
 import gzip
 import hashlib
 import json
+import re
 from dataclasses import astuple, dataclass
 from pathlib import Path
 from typing import Iterator
@@ -80,6 +81,14 @@ def page_chars(textpage: object, height: float) -> Iterator[Char]:
         yield code, left.value, right.value, height - top.value, height - bottom.value, weight_of(raw, index), size
 
 
+def is_provisional(cover: str) -> bool:
+    """True for a "versión taquigráfica provisoria": one column, published before the diary."""
+    return bool(_PROVISIONAL.search(cover))
+
+
+_PROVISIONAL = re.compile(r"VERSI[ÓO]N\s+TAQUIGR[ÁA]FICA\s+PROVISORIA", re.I)
+
+
 def extract(path: Path, sha256: str) -> Document:
     """Read a PDF with pdfium and lay out every page."""
     import pypdfium2 as pdfium
@@ -87,6 +96,7 @@ def extract(path: Path, sha256: str) -> Document:
     pdf = pdfium.PdfDocument(str(path))
     pages: list[Page] = []
     cover = ""
+    single_column = False
     try:
         for index in range(len(pdf)):
             page = pdf[index]
@@ -95,7 +105,8 @@ def extract(path: Path, sha256: str) -> Document:
             try:
                 if index == 0:
                     cover = textpage.get_text_range()
-                header, lines = layout_page(page_chars(textpage, height))
+                    single_column = is_provisional(cover)
+                header, lines = layout_page(page_chars(textpage, height), single_column)
             finally:
                 textpage.close()
                 page.close()

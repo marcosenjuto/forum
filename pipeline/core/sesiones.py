@@ -173,3 +173,64 @@ def _missing_in_diarios(reuniones: Sequence[dict[str, object]], diarios: Sequenc
         for r in reuniones
         if r["reunion_id"] not in paired and str(r["inicio"])[:10] <= last_covered
     ]
+
+
+# ----------------------------------------------------- meetings CKAN has not published yet
+
+_SESION_NO = re.compile(r"(\d+)\s*[ªa°º]\s*SESI", re.I)
+
+
+def _tipo_from_cover(tipo: str, impreso: str) -> str:
+    """The `REUNION_TIPO` vocabulary of sesiones3.4.csv for what a diary cover prints."""
+    key = normalize_key(impreso)
+    if tipo == "minoría":
+        return "Minoría"
+    for word, value in (("PREPARATORIA", "Preparatoria"), ("INFORMATIVA", "Informativa"), ("ESPECIAL", "Especial")):
+        if word in key:
+            return value
+    return "Ordinaria"
+
+
+def _periodo_of(fecha: str, periodos: Sequence[dict[str, object]]) -> int | None:
+    """Period of a date: the one whose dates hold it or, when `periodos` does not reach
+    it yet (its prórroga and extraordinarias are published late), the 1 March to
+    end of February year (period 144 = March 2026 to February 2027) if that period exists."""
+    found = {int(str(p["numero"])) for p in periodos if str(p["inicio"]) <= fecha <= str(p["fin"])}
+    if found:
+        return found.pop() if len(found) == 1 else None
+    year, month = int(fecha[:4]), int(fecha[5:7])
+    numero = year - 1882 - (month < 3)
+    return numero if any(int(str(p["numero"])) == numero for p in periodos) else None
+
+
+def reuniones_from_diarios(covers: Sequence[tuple[str, object]], reuniones: Sequence[dict[str, object]],
+                           periodos: Sequence[dict[str, object]], audit: Audit) -> list[dict[str, object]]:
+    """Chamber meetings that only the published diaries know about, as `reuniones` rows.
+
+    sesiones3.4.csv is updated months after the sittings. A diary (or provisional
+    version) dated after the last meeting of that file, whose period and number are
+    not in it, adds the meeting with what its cover and file name print: number,
+    kind, sitting number and date (no time; `inicio` is the bare date, `fin` empty).
+    CKAN stays authoritative: once it lists the meeting, the diary adds nothing.
+    `covers` is `(file name, Cover)`; assemblies are left to CKAN.
+    """
+    known = {(int(str(r["periodo"])), int(str(r["reunion_no"]))) for r in reuniones if r["camara"] == "DIPUTADOS"}
+    last = max((str(r["inicio"])[:10] for r in reuniones if r["camara"] == "DIPUTADOS"), default="")
+    added: list[dict[str, object]] = []
+    for archivo, cover in covers:
+        numero = cover.reunion_no or cover.reunion_no_archivo
+        if cover.tipo == "asamblea" or not numero or cover.fecha <= last:
+            continue
+        periodo = cover.periodo or _periodo_of(cover.fecha, periodos)
+        if periodo is None or (periodo, numero) in known:
+            continue
+        sesion = _SESION_NO.search(cover.tipo_impreso)
+        row = {"reunion_id": f"HCDN{periodo}R{numero:02d}", "periodo": periodo, "reunion_no": numero,
+               "sesion_no": int(sesion.group(1)) if sesion else None,
+               "tipo": _tipo_from_cover(cover.tipo, cover.tipo_impreso), "camara": "DIPUTADOS",
+               "inicio": cover.fecha, "fin": ""}
+        known.add((periodo, numero))
+        added.append(row)
+        audit.issue("reuniones", str(row["reunion_id"]), "reunion_solo_en_diario",
+                    f"no figura en sesiones3.4.csv; tomada de la portada de {archivo} ({cover.tipo_impreso}, {cover.fecha})")
+    return added

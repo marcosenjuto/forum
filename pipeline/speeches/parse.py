@@ -15,11 +15,11 @@ from __future__ import annotations
 
 from bisect import bisect_right
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Iterable, Sequence
 
-from pipeline.speeches.extract import Document
+from pipeline.speeches.extract import Document, is_provisional
 from pipeline.speeches.layout import SOFT_HYPHEN, Line
 from pipeline.text import normalize_key
 
@@ -29,7 +29,7 @@ DASHES = "–—"
 
 LABEL = re.compile(
     rf"^(?P<trato>Sra?)\. ?(?P<nombre>[{UPPER}{LOWER}][^.(:;!?{DASHES}]{{0,110}}?) ?"
-    rf"(?:\((?P<aclaracion>[^)]{{1,60}})\))?\. ?(?:[{DASHES}]|- ) ?")
+    rf"(?:\((?P<aclaracion>[^)]{{1,60}})\) ?)?\. ?(?:[{DASHES}]|- ) ?")
 COLLECTIVE = re.compile(
     rf"^(?P<nombre>Vari[oa]s señor[ea]s (?:diputad[oa]s|senador[ea]s|legislador[ea]s)|Un señor diputado|"
     rf"Una señora diputada|Un señor senador|Una señora senadora|Varios señores diputados y senadores)"
@@ -48,6 +48,11 @@ EXPEDIENTE = re.compile(
     r"(?<![\d.])(\d{1,2}\.\d{3}|\d{1,4})\s?-\s?(D|S|P\.? ?E|J\.? ?G\.? ?M|O\.? ?V|C\.? ?D|P)\.?\s?-\s?(\d{4}|\d{2})(?!\d)")
 EXPEDIENTE_LIST = re.compile(r"((?:(?:\d{1,2}\.\d{3}|\d{1,4})(?:, | y | e |,)){1,40})$")
 ORDEN_DIA = re.compile(r"[OÓo]rden(?:es)? del [Dd]ía (?:N[º°o.]* ?)?((?:\d[\d.]*)(?:(?:, | y | e )\d[\d.]*)*)")
+PROVISIONAL_SECTION = re.compile(rf"[{DASHES}-] ?(\d{{1,3}}) ?[{DASHES}-]")
+PROVISIONAL_TITLE_LINES = 8          # a section title never runs longer; past it the lines are text
+APARTAMIENTO = re.compile(r"apartamiento\s+del?\s+reglamento|apart[ae]\w*\s+de\s+las\s+prescripciones\s+del\s+reglamento", re.I)
+APARTAMIENTO_TURNS = 4               # the chair puts the motion to the vote within the first turns
+CONTINUATION = re.compile(r"\(?\s*continuaci[óo]n\s*\)?\s*$", re.I)
 SESSION_OPENING = re.compile(rf"^[{DASHES}-] ?En (la|el|Buenos|Ciudad)\b")
 ITEM_ARABIC = re.compile(rf"^(\d{{1,3}})\. ?(?=[{UPPER}¿“\"(])")
 ITEM_ROMAN = re.compile(rf"^([IVXLC]{{1,7}})\. (?=[{UPPER}¿“\"(])")
@@ -460,6 +465,50 @@ def parse_summary(lines: Sequence[Flat]) -> list[SummaryItem]:
     return items
 
 
+def _continues(base: str, titulo: str) -> bool:
+    """A "(Continuación)" title names the item it continues, give or take a word."""
+    words = set(normalize_key(base).split())
+    return bool(words) and len(words & set(normalize_key(titulo).split())) >= 0.8 * len(words)
+
+
+def provisional_summary(sections: Sequence[tuple[str, list[str], int]], turns: Sequence[Turn]) -> list[SummaryItem]:
+    """Top-level items of a provisional version, which prints no SUMARIO, from its sections.
+
+    File numbers and Orden del Día numbers come from the title and the first turn of
+    the section only: that is where the chair puts the item under consideration,
+    while later turns (the Plan de Labor above all) quote other items. A
+    "(Continuación)" section takes them from the earlier section it continues.
+    A "MOCIÓN DE ORDEN" whose first turns ask to set the rules aside gets
+    "[apartamiento del reglamento solicitado por <first deputy speaking>]" appended,
+    as the diary's SUMARIO would say it ("… formulada por la señora diputada X").
+    """
+    first_turn: dict[str, Turn] = {}
+    opening: dict[str, list[Turn]] = defaultdict(list)
+    for turn in turns:
+        first_turn.setdefault(turn.seccion, turn)
+        if len(opening[turn.seccion]) < APARTAMIENTO_TURNS:
+            opening[turn.seccion].append(turn)
+    items: list[SummaryItem] = []
+    for orden, (numero, heading, pagina) in enumerate(sections, start=1):
+        titulo = join_lines(heading).rstrip(" :.")
+        if normalize_key(titulo).startswith("MOCION"):
+            section_turns = opening.get(numero, [])
+            requester = next((t.nombre for t in section_turns if t.rol == "DIPUTADO"), "")
+            if requester and APARTAMIENTO.search("\n".join(t.texto for t in section_turns)):
+                titulo = f"{titulo} [apartamiento del reglamento solicitado por {requester}]"
+        first = first_turn.get(numero)
+        cited = titulo + ("\n" + first.texto if first is not None else "")
+        expedientes, orden_dia = find_expedientes(cited), find_orden_dia(cited)
+        base = CONTINUATION.sub("", titulo).strip()
+        if base != titulo:
+            earlier = next((item for item in reversed(items) if _continues(base, item.titulo)), None)
+            if earlier is not None:
+                expedientes = expedientes or earlier.expedientes
+                orden_dia = orden_dia or earlier.orden_dia
+        items.append(SummaryItem(orden, numero, 1, titulo, pagina, expedientes, orden_dia))
+    return items
+
+
 # ------------------------------------------------------------------------- turns
 
 def _is_heading(line: Flat, text: str) -> bool:
@@ -469,11 +518,18 @@ def _is_heading(line: Flat, text: str) -> bool:
     return line.bold >= max(2, int(0.6 * len(text))) and not text.startswith(tuple(DASHES))
 
 
-def parse_turns(lines: Sequence[Flat], big: float) -> tuple[list[Turn], int, dict[str, int]]:
+def parse_turns(lines: Sequence[Flat], big: float, provisional: bool = False,
+                sections: list[tuple[str, list[str], int]] | None = None) -> tuple[list[Turn], int, dict[str, int]]:
     """Speaking turns of the record and the index of the line where it starts.
 
     Returns `(turns, first_line, stats)`. The record runs from the first speaker
     label to the APÉNDICE heading.
+
+    `provisional` reads a "versión taquigráfica provisoria": nothing is bold, a line
+    that opens with a speaker label starts a paragraph even when it is not indented
+    (only the paragraphs inside a turn are), and a section is a centred "- N -"
+    followed by its title lines up to the first label. Each section is appended to
+    `sections` as `(number, title lines, page)`.
     """
     stats: Counter[str] = Counter()
     turns: list[Turn] = []
@@ -484,6 +540,7 @@ def parse_turns(lines: Sequence[Flat], big: float) -> tuple[list[Turn], int, dic
     direction: list[str] = []           # lines of the open stage direction
     direction_offset = 0.0
     number_line = False
+    heading: list[str] | None = None     # title lines of the open provisional section
 
     def flush_direction() -> None:
         nonlocal direction
@@ -544,6 +601,20 @@ def parse_turns(lines: Sequence[Flat], big: float) -> tuple[list[Turn], int, dic
         text = clean(line.text)
         if not text:
             continue
+        if provisional:
+            marker = PROVISIONAL_SECTION.fullmatch(text)
+            if marker:
+                flush_paragraph()
+                flush_direction()
+                section, current, heading = marker.group(1), None, []
+                if sections is not None:
+                    sections.append((section, heading, line.page))
+                continue
+            if heading is not None:
+                if not parse_label(text) and len(heading) < PROVISIONAL_TITLE_LINES:
+                    heading.append(text)
+                    continue
+                heading = None
         if _is_heading(line, text) or (re.fullmatch(r"\d{1,3}", text) and line.offset > 30 and line.bold >= 1):
             flush_paragraph()
             flush_direction()
@@ -558,7 +629,7 @@ def parse_turns(lines: Sequence[Flat], big: float) -> tuple[list[Turn], int, dic
             continue
         if line.size >= big:
             flush_direction()
-            if line.offset >= 4.0 and pending:
+            if pending and (line.offset >= 4.0 or (provisional and parse_label(text))):
                 flush_paragraph()
             pending.append(line)
             continue
@@ -597,11 +668,15 @@ def parse_document(document: Document, file_name: str) -> Diary:
     big_size = body_size(document)
     threshold = (big_size - 0.75) if big_size else float("inf")
     lines = flatten(document, threshold)
-    turns, first_line, stats = parse_turns(lines, threshold) if big_size else ([], -1, {})
+    provisional = is_provisional(document.cover)
+    sections: list[tuple[str, list[str], int]] = []
+    turns, first_line, stats = parse_turns(lines, threshold, provisional, sections) if big_size else ([], -1, {})
     announce_districts(turns)
     front = lines[:first_line] if first_line >= 0 else lines
     start = next((i for i, line in enumerate(front) if re.fullmatch(r"S ?U ?M ?A ?R ?I ?O", clean(line.text))), None)
     sumario = parse_summary(front[start + 1:]) if start is not None else []
+    if provisional and not sumario:
+        sumario = provisional_summary(sections, turns)
     roster = parse_roster(front[:start] if start is not None else front)
     quorum = None
     for turn in turns[:12]:

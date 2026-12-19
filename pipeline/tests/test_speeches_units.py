@@ -366,3 +366,66 @@ def test_assign_temas_by_section_then_by_page():
     # The last turn sits under a "3" printed long before the page the summary gives for item 3
     # (a numbered heading of an inserted document): the page decides.
     assert assign_temas(sumario, turnos) == [(None, ""), (1, "seccion"), (2, "seccion"), (4, "pagina"), (1, "pagina")]
+
+
+# ------------------------------------------------------- provisional stenographic versions
+
+def test_provisional_page_is_read_as_one_column_with_the_label_lines_whole():
+    data = json.loads(gzip.decompress((FIXTURES / "provisoria_2026.json.gz").read_bytes()))
+    chars = [tuple(char) for char in data["chars"]]
+    header, lines = layout_page(chars, single_column=True)
+    texts = [line.text for line in lines]
+    assert header == "3"
+    assert {line.column for line in lines} == {0}
+    assert "Sr. Presidente (Menem) .- Tiene la palabra el señor diputado" in texts
+    assert texts.index("PLAN DE LABOR") < texts.index("Sr. Bornoroni.- Señor presidente: como adelantamos en la")
+    _, two_column = layout_page(chars)               # the diary layout splits the justified lines
+    assert len({line.column for line in two_column}) > 1
+
+
+def test_provisional_page_gives_sections_and_turns():
+    data = json.loads(gzip.decompress((FIXTURES / "provisoria_2026.json.gz").read_bytes()))
+    header, lines = layout_page([tuple(char) for char in data["chars"]], single_column=True)
+    document = Document("x", "VERSIÓN TAQUIGRÁFICA PROVISORIA", [Page(3, data["ancho"], data["alto"], header, lines)])
+    flat = P.flatten(document, 11.25)
+    sections: list = []
+    turns, _, _ = P.parse_turns(flat, 11.25, True, sections)
+    assert [(numero, P.join_lines(heading)) for numero, heading, _ in sections] == [
+        ("3", "CONVOCATORIA A SESIÓN ESPECIAL"), ("4", "PLAN DE LABOR")]
+    assert [t.orador for t in turns[:4]] == ["Presidente (Menem)", "Secretario (Pagán)", "Presidente (Menem)", "Bornoroni"]
+    assert turns[3].seccion == "4" and turns[3].texto.startswith("Señor presidente: como adelantamos")
+
+
+def test_label_accepts_a_space_before_the_closing_dot():
+    assert P.parse_label("Sr. Presidente (Menem) .- Tiene la palabra")[1:3] == ("Presidente", "Menem")
+    assert P.parse_label("Sr. Presidente (Monzó) . – Señor diputado:")[1:3] == ("Presidente", "Monzó")
+
+
+def test_provisional_summary_takes_orden_del_dia_from_the_first_turn_and_continuations():
+    def turn(orden, seccion, texto):
+        return P.Turn(orden, "Sr", "Presidente (Menem)", "Presidente", "Menem", "PRESIDENTE", [texto], seccion=seccion)
+    sections = [("4", ["PLAN DE LABOR"], 3), ("8", ["REFORMA ELECTORAL INTEGRAL"], 18),
+                ("21", ["DEFENSA DE LA SOBERANÍA NACIONAL", "(Continuación)"], 226)]
+    turns = [turn(1, "4", "Tiene la palabra el señor diputado Bornoroni."),
+             turn(2, "4", "Orden del Día N° 698; Orden del Día N° 514."),
+             turn(3, "8", "En consideración los dictámenes. Orden del día 698 del 2026."),
+             turn(4, "21", "Continúa el asunto en tratamiento.")]
+    items = P.provisional_summary([("19", ["LEY DE DEFENSA DE LA SOBERANÍA NACIONAL"], 122)], [
+        turn(9, "19", "Corresponde considerar el Orden del Día N° 514.")])
+    assert items[0].orden_dia == ["514"]
+    items = P.provisional_summary(sections[:2] + [("19", ["LEY DE DEFENSA DE LA SOBERANÍA NACIONAL"], 122)] + sections[2:],
+                                  turns + [turn(9, "19", "Corresponde considerar el Orden del Día N° 514.")])
+    assert [(i.numero, i.orden_dia) for i in items] == [("4", []), ("8", ["698"]), ("19", ["514"]), ("21", ["514"])]
+    assert all(i.nivel == 1 for i in items)
+
+
+def test_provisional_summary_marks_motions_to_set_the_rules_aside_with_the_requester():
+    def turn(orden, seccion, rol, nombre, texto):
+        return P.Turn(orden, "Sr", nombre, nombre, "", rol, [texto], seccion=seccion)
+    sections = [("5", ["MOCIÓN DE ORDEN"], 8), ("20", ["MOCIÓN DE ORDEN"], 223)]
+    turns = [turn(1, "5", "PRESIDENTE", "Presidente", "Para un apartamiento de reglamento, tiene la palabra la señora diputada Campo."),
+             turn(2, "5", "DIPUTADO", "Campo", "Señor presidente: solicito…"),
+             turn(3, "20", "PRESIDENTE", "Presidente", "Tiene la palabra el señor diputado Martínez."),
+             turn(4, "20", "DIPUTADO", "Martínez", "Señor presidente: pido votación nominal.")]
+    titles = [item.titulo for item in P.provisional_summary(sections, turns)]
+    assert titles == ["MOCIÓN DE ORDEN [apartamiento del reglamento solicitado por Campo]", "MOCIÓN DE ORDEN"]

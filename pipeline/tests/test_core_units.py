@@ -205,3 +205,26 @@ def test_equivalent_blocs_collapse_into_the_canonical_id() -> None:
     bloques.check_equivalences(aliases)
     with pytest.raises(ValueError):                                     # the curated ids must exist in the sources
         bloques.check_equivalences([{"alias": "UCR"}])
+
+
+def test_reuniones_from_diarios_adds_only_meetings_after_ckan():
+    from pipeline.core.audit import Audit
+    from pipeline.core.sesiones import reuniones_from_diarios
+    from pipeline.speeches.parse import Cover
+
+    ckan = [{"reunion_id": "HCDN144R07", "periodo": 144, "reunion_no": 7, "camara": "DIPUTADOS", "inicio": "2026-09-09T12:06:00"}]
+    periodos = [{"numero": 144, "inicio": "2026-03-01", "fin": "2026-11-30"}]
+    covers = [
+        ("diario_202609097.pdf", Cover("2026-09-09", 7, 7, 144, "sesión", "6° SESIÓN ORDINARIA")),
+        ("diario_202610158.pdf", Cover("2026-10-15", 8, 8, 144, "minoría", "EXPRESIONES EN MINORÍA")),
+        ("diario_2026121613.pdf", Cover("2026-12-16", 13, 13, None, "sesión", "1°Sesión Extraordinaria (Especial)")),
+        ("diario_2026120212.pdf", Cover("2026-12-02", 12, 12, None, "sesión", "Sesión Preparatoria")),
+    ]
+    audit = Audit()
+    rows = reuniones_from_diarios(covers, ckan, periodos, audit)
+    assert [(r["reunion_id"], r["tipo"], r["sesion_no"], r["inicio"], r["fin"]) for r in rows] == [
+        ("HCDN144R08", "Minoría", None, "2026-10-15", ""),
+        ("HCDN144R13", "Especial", 1, "2026-12-16", ""),       # period from the March-February year
+        ("HCDN144R12", "Preparatoria", None, "2026-12-02", ""),
+    ]
+    assert {i["regla"] for i in audit.issues} == {"reunion_solo_en_diario"}

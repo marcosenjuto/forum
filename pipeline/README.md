@@ -97,6 +97,14 @@ different sanction rows; an overlapping `prorroga` period; an irregular meeting 
   match replacements being sworn in weeks later.
 - `diarios-de-sesiones` has no chamber column and stops in March 2022; periods
   120–125 exist only there and are not in `reuniones`.
+- `sesiones3.4.csv` lags months behind the sittings (on 2026-12-19 it still ends at
+  HCDN144R07, 2026-09-09) and `periodos` stops at the end of the ordinary period.
+  A diary PDF dated after the last meeting of `sesiones`, whose number is not in it,
+  adds that meeting from its cover: number, kind, sitting number and date, with
+  `inicio` as a bare date and `fin` empty (the cover prints no time). Each such row
+  is listed in `_issues.csv` as `reunion_solo_en_diario`; once CKAN publishes the
+  meeting its row wins. The period comes from the cover or, when the cover omits it,
+  from the March-to-February year.
 - `proyectos.autor` is a single name (first signer or an institution), not linked
   to `personas`.
 
@@ -174,6 +182,16 @@ other small type is an inserted document and is skipped; the record ends at `AP�
 A speaker is resolved only when the chain surname → initials → gender → present in the roster →
 announced district leaves exactly one deputy in office; otherwise `persona_id` is empty and
 `match_metodo` / `match_candidatos` say why (`ambiguo`, `iniciales_no_coinciden`, `sin_candidatos`).
+
+Provisional versions ("VERSIÓN TAQUIGRÁFICA PROVISORIA", published before the diary): one
+justified column, so the layout reads them without looking for gutters; nothing is bold and the
+label line is not indented, so a line opening with a label starts the turn. They print no
+SUMARIO: each centred `- N -` and its title make a top-level `temas` item, whose Orden del Día
+and file numbers come from the title and the first turn of the section (a "(Continuación)"
+section takes those of the item it continues; a "MOCIÓN DE ORDEN" whose first four turns
+ask to set the rules aside gets "[apartamiento del reglamento solicitado por <deputy>]", so
+the API can match the roll call by the requester's surname). The cover prints no period. When the diary
+replaces the provisional PDF on the HCDN site, download it under the same name and rerun.
 
 Code: `layout.py` (characters → lines in reading order), `extract.py` (PDF + cache), `parse.py`
 (cover, roster, summary, turns), `resolve.py` (speakers), `run.py` (tables), `report.py`, `cli.py`.
