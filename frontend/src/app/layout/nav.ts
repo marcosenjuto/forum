@@ -21,6 +21,14 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/', label: 'Inicio' },
   {
+    to: seccionHref(SECCIONES_INICIO.bloques),
+    section: SECCIONES_INICIO.bloques,
+    match: '/bloques',
+    page: '/bloques',
+    label: 'Bloques',
+    description: 'Composición, cohesión y afinidades',
+  },
+  {
     to: seccionHref(SECCIONES_INICIO.diputados),
     section: SECCIONES_INICIO.diputados,
     match: '/diputados',
@@ -29,12 +37,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     description: 'Perfil, votos e intervenciones de cada legislador',
   },
   {
-    to: seccionHref(SECCIONES_INICIO.bloques),
-    section: SECCIONES_INICIO.bloques,
-    match: '/bloques',
-    page: '/bloques',
-    label: 'Bloques',
-    description: 'Composición, cohesión y afinidades',
+    to: seccionHref(SECCIONES_INICIO.votaciones),
+    section: SECCIONES_INICIO.votaciones,
+    match: '/votaciones',
+    page: '/votaciones',
+    label: 'Votaciones',
+    description: 'Resultado y voto nominal de cada votación',
   },
   {
     to: seccionHref(SECCIONES_INICIO.proyectos),
@@ -52,18 +60,24 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Análisis',
     description: 'Similitud, mapa político, rankings y quórum',
   },
-  { to: '/votaciones', label: 'Votaciones', separador: true, description: 'Resultado y voto nominal de cada votación' },
-  { to: '/sesiones', label: 'Sesiones', description: 'Asistencia, quórum y temario' },
+  { to: '/sesiones', label: 'Sesiones', separador: true, description: 'Asistencia, quórum y temario' },
   { to: '/intervenciones', label: 'Intervenciones', description: 'Qué se dijo en el recinto' },
   { to: '/metodologia', label: 'Metodología', description: 'Fuentes, cobertura y definiciones' },
 ]
 
 /**
- * Ítem activo. En Inicio, los ítems de sección se resaltan según la sección en pantalla (y Inicio cuando no hay
- * ninguna); en el resto de las rutas, por prefijo (`/diputados/:id` resalta Diputados).
+ * Sección que ocupa lo alto de Inicio (Bloques). Arriba de todo, antes de que el seguimiento de secciones informe
+ * cuál está en pantalla, se resalta esa: así Inicio y Bloques nunca se encienden a la vez ni se alternan al cargar.
+ */
+const PRIMERA_SECCION = NAV_ITEMS.find((item) => item.section !== undefined)?.section ?? null
+
+/**
+ * Ítem activo. En Inicio, los ítems de sección se resaltan según la sección en pantalla (la primera si todavía no
+ * hay ninguna); el ítem Inicio solo lleva a lo alto de la página. En el resto de las rutas, por prefijo
+ * (`/diputados/:id` resalta Diputados, `/votaciones/:id` resalta Votaciones).
  */
 export function isNavItemActive(item: NavItem, pathname: string, section: string | null): boolean {
-  if (pathname === '/') return item.section !== undefined ? item.section === section : item.to === '/' && section === null
+  if (pathname === '/') return item.section !== undefined && item.section === (section ?? PRIMERA_SECCION)
   if (item.to === '/') return false
   const prefix = item.match ?? item.to
   return pathname === prefix || pathname.startsWith(`${prefix}/`)

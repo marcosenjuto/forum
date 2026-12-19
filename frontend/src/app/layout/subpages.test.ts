@@ -61,7 +61,7 @@ describe('rastro de entrada a las páginas completas de una sección', () => {
     visit(1, '/bloques', 'bloques')
     expect(stepsBackToInicio('proyectos')).toBeNull()
     // Atrás hasta antes del Inicio de origen y navegación nueva: la entrada 0 ya no es Inicio.
-    visit(0, '/votaciones')
+    visit(0, '/sesiones')
     visit(1, '/bloques', 'bloques')
     expect(stepsBackToInicio('bloques')).toBeNull()
   })

@@ -3,7 +3,7 @@ import { useLocation, useMatches } from 'react-router-dom'
 import type { SeccionInicio } from '@/shared/lib/inicioSecciones'
 
 /**
- * Páginas completas de una sección de Inicio (`/bloques`, `/analisis/*`…): se ven sin el menú principal, con una
+ * Páginas completas de una sección de Inicio (`/bloques`, `/votaciones`, `/analisis/*`…): se ven sin el menú principal, con una
  * barra propia y una flecha que devuelve a la sección de Inicio de la que se vino.
  *
  * La ruta lo declara con `handle: { subpageOf: 'bloques' }` (ver `router.tsx`); las de detalle no lo llevan.
@@ -13,8 +13,9 @@ export interface SubpageHandle {
 }
 
 export const SUBPAGE_LABELS: Record<SeccionInicio, string> = {
-  diputados: 'Diputados',
   bloques: 'Bloques',
+  diputados: 'Diputados',
+  votaciones: 'Votaciones',
   proyectos: 'Proyectos',
   analisis: 'Análisis',
 }

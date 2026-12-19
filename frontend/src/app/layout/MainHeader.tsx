@@ -13,7 +13,7 @@ import { ThemeToggle } from './ThemeToggle'
 /** Encabezado con el menú principal: Inicio y las páginas de detalle. Las páginas completas de una sección usan `SubpageBar`. */
 export function MainHeader() {
   const { pathname } = useLocation()
-  // En Inicio, Diputados, Bloques, Proyectos y Análisis son secciones: se resalta la que está en pantalla.
+  // En Inicio, Bloques, Diputados, Votaciones, Proyectos y Análisis son secciones: se resalta la que está en pantalla.
   const section = useActiveSection()
   const [menuOpen, setMenuOpen] = useState(false)
 

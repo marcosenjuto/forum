@@ -6,8 +6,8 @@ import { useSubpageSection, useSubpageTrail } from './subpages'
 
 /**
  * Marco de todas las rutas. Inicio y las páginas de detalle llevan el menú principal; las páginas completas de una
- * sección de Inicio (`/diputados`, `/bloques`, `/proyectos`, `/analisis/*`) llevan en su lugar una barra con la flecha
- * de vuelta a esa sección, para que quede claro que se salió de Inicio.
+ * sección de Inicio (`/bloques`, `/diputados`, `/votaciones`, `/proyectos`, `/analisis/*`) llevan en su lugar una
+ * barra con la flecha de vuelta a esa sección, para que quede claro que se salió de Inicio.
  */
 export function AppShell() {
   const subpage = useSubpageSection()

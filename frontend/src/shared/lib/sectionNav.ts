@@ -7,12 +7,14 @@ import { useLocation, useNavigationType } from 'react-router-dom'
  * - `useHashScroll` lleva la vista a la sección del hash con desplazamiento suave.
  *
  * La "franja de lectura" va del borde inferior del encabezado fijo hasta el 40 % de la pantalla:
- * la sección activa es la de más arriba que la toca. Al final de la página gana la última sección visible
- * (una sección corta al pie nunca llegaría a la franja).
+ * la sección activa es la de más arriba que la toca; si ninguna la toca (el hueco entre dos, el pie), la última que
+ * ya empezó. Al final de la página gana la última sección visible (una sección corta al pie nunca llegaría a la franja).
  */
 
 /** Alto del encabezado fijo más un respiro; coincide con `scroll-mt-20` de las secciones. */
 const OFFSET_PX = 80
+/** Borde inferior de la franja de lectura, como fracción del alto de la pantalla. */
+const BAND_BOTTOM = 0.4
 
 const registered = new Map<string, Element>()
 const intersecting = new Set<string>()
@@ -53,6 +55,18 @@ function recompute() {
       bestTop = top
     }
   }
+  if (best === null) {
+    // Ninguna toca la franja (el hueco entre dos secciones, o el pie): sigue la última que ya empezó.
+    const limit = window.innerHeight * BAND_BOTTOM
+    let lastTop = Number.NEGATIVE_INFINITY
+    for (const id of registered.keys()) {
+      const top = topOf(id)
+      if (top < limit && top > lastTop) {
+        best = id
+        lastTop = top
+      }
+    }
+  }
   setActive(best)
 }
 
@@ -72,7 +86,7 @@ function ensureObserver(): IntersectionObserver | null {
       }
       schedule()
     },
-    { rootMargin: `-${OFFSET_PX}px 0px -60% 0px` },
+    { rootMargin: `-${OFFSET_PX}px 0px -${Math.round((1 - BAND_BOTTOM) * 100)}% 0px` },
   )
   window.addEventListener('scroll', schedule, { passive: true })
   return observer

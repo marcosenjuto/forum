@@ -31,13 +31,13 @@ function subpage(section: SeccionInicio, route: RouteObject): RouteObject {
 const pages: RouteObject[] = [
   { index: true, lazy: async () => ({ Component: (await import('@/features/inicio/pages/HomePage')).HomePage }) },
 
-  subpage('diputados', page('diputados', () => import('@/features/diputados/pages/DiputadosPage'), 'DiputadosPage')),
-  page('diputados/:id', () => import('@/features/diputados/pages/DiputadoDetailPage'), 'DiputadoDetailPage'),
-
   subpage('bloques', page('bloques', () => import('@/features/bloques/pages/BloquesPage'), 'BloquesPage')),
   page('bloques/:id', () => import('@/features/bloques/pages/BloqueDetailPage'), 'BloqueDetailPage'),
 
-  page('votaciones', () => import('@/features/votaciones/pages/VotacionesPage'), 'VotacionesPage'),
+  subpage('diputados', page('diputados', () => import('@/features/diputados/pages/DiputadosPage'), 'DiputadosPage')),
+  page('diputados/:id', () => import('@/features/diputados/pages/DiputadoDetailPage'), 'DiputadoDetailPage'),
+
+  subpage('votaciones', page('votaciones', () => import('@/features/votaciones/pages/VotacionesPage'), 'VotacionesPage')),
   page('votaciones/:id', () => import('@/features/votaciones/pages/VotacionDetailPage'), 'VotacionDetailPage'),
 
   page('sesiones', () => import('@/features/sesiones/pages/SesionesPage'), 'SesionesPage'),

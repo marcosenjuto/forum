@@ -33,7 +33,7 @@ function renderRoute(path: string) {
 /** Páginas completas de una sección de Inicio: sin menú principal, con la flecha de vuelta a su ancla. */
 function seccionDe(path: string): string | null {
   const pathname = path.split(/[?#]/)[0] ?? ''
-  if (pathname === '/diputados' || pathname === '/bloques' || pathname === '/proyectos') return pathname.slice(1)
+  if (['/bloques', '/diputados', '/votaciones', '/proyectos'].includes(pathname)) return pathname.slice(1)
   if (pathname === '/analisis' || pathname.startsWith('/analisis/')) return 'analisis'
   return null
 }
@@ -236,26 +236,48 @@ describe('rutas', () => {
     expect(screen.getByText('Algún filtro de la dirección no es válido:')).toBeInTheDocument()
   })
 
-  it('Diputados, Bloques, Proyectos y Análisis son secciones de Inicio: el menú lleva a sus anclas', async () => {
+  it('Bloques, Diputados, Votaciones, Proyectos y Análisis son secciones de Inicio: el menú lleva a sus anclas', async () => {
     const { queryClient } = renderRoute('/')
     await screen.findAllByText(personName(primeraPersona.nombreCompleto), undefined, { timeout: 25_000 })
     await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
     const nav = screen.getByRole('navigation', { name: 'Principal' })
-    for (const [label, id] of [['Diputados', 'diputados'], ['Bloques', 'bloques'], ['Proyectos', 'proyectos'], ['Análisis', 'analisis']] as const) {
+    const SECCIONES = [
+      ['Bloques', 'bloques'],
+      ['Diputados', 'diputados'],
+      ['Votaciones', 'votaciones'],
+      ['Proyectos', 'proyectos'],
+      ['Análisis', 'analisis'],
+    ] as const
+    for (const [label, id] of SECCIONES) {
       expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('href', `/#${id}`)
       expect(document.getElementById(id)).toHaveClass('scroll-mt-20')
       expect(screen.getByRole('region', { name: label })).toBe(document.getElementById(id))
     }
-    expect(within(nav).getByRole('link', { name: 'Votaciones' })).toHaveAttribute('href', '/votaciones')
-    expect(within(nav).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
-    // Inicio y sus secciones van juntas y en el orden de la página (el resaltado avanza sin saltos); después, las páginas aparte.
-    const orden = ['Inicio', 'Diputados', 'Bloques', 'Proyectos', 'Análisis', 'Votaciones', 'Sesiones', 'Intervenciones', 'Metodología']
+    expect(within(nav).getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/')
+    // Arriba de todo está Bloques: se resalta esa sección y no Inicio (nunca dos a la vez).
+    expect(within(nav).getByRole('link', { name: 'Bloques' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
+    expect(within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')).toHaveLength(1)
+    // El menú y la página van en el mismo orden (el resaltado avanza sin saltos); después, las páginas aparte.
+    const orden = ['Inicio', 'Bloques', 'Diputados', 'Votaciones', 'Proyectos', 'Análisis', 'Sesiones', 'Intervenciones', 'Metodología']
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(orden)
     const secciones = [...document.querySelectorAll('main section[id]')].map((section) => section.id)
-    expect(secciones).toEqual(['diputados', 'bloques', 'proyectos', 'analisis'])
-    // Las últimas votaciones son parte de la zona de arriba de Inicio, no quedan entre dos secciones.
-    const ultimas = screen.getByRole('heading', { name: 'Últimas votaciones' })
-    expect(ultimas.compareDocumentPosition(document.getElementById('diputados') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(secciones).toEqual(SECCIONES.map(([, id]) => id))
+    // Lo primero de la página es el hemiciclo (Bloques): ni título visible ni cifras antes. El título queda para lectores de pantalla.
+    const main = document.querySelector('main') as HTMLElement
+    expect(screen.getByRole('heading', { level: 1, name: 'Cómo vota y qué dice cada diputado' })).toHaveClass('sr-only')
+    expect(main.querySelector('section[id]')).toBe(document.getElementById('bloques'))
+    // Nada entre secciones: el contenido de Inicio son el título (oculto) y las secciones.
+    const hijos = [...(main.querySelector('section[id]')?.parentElement?.children ?? [])]
+    expect(hijos.filter((el) => !el.matches('section[id]')).map((el) => el.tagName)).toEqual(['H1'])
+    // Votaciones: las cifras de la base, las últimas votaciones, la actividad por año y el enlace a la lista completa.
+    const votaciones = screen.getByRole('region', { name: 'Votaciones' })
+    expect(within(votaciones).getByRole('heading', { name: 'La base en cifras' })).toBeInTheDocument()
+    expect(within(votaciones).getAllByText(/809\.293/).length).toBeGreaterThan(0)
+    expect(within(votaciones).getByRole('heading', { name: 'Últimas votaciones' })).toBeInTheDocument()
+    expect(within(votaciones).getByRole('heading', { name: 'Votaciones nominales por año' })).toBeInTheDocument()
+    expect(within(votaciones).getByRole('heading', { name: 'Intervenciones por año' })).toBeInTheDocument()
+    expect(within(votaciones).getByRole('link', { name: /Ver todas/ })).toHaveAttribute('href', '/votaciones')
     // Análisis muestra la coincidencia entre bloques ahí mismo y accesos compactos al resto de las herramientas.
     const analisis = screen.getByRole('region', { name: 'Análisis' })
     expect(within(analisis).getByRole('heading', { name: /^Coincidencia entre bloques, \d{4}$/ })).toBeInTheDocument()
@@ -263,7 +285,8 @@ describe('rutas', () => {
     // El pie sigue enlazando a las páginas completas, en el orden del menú.
     const pie = screen.getByRole('navigation', { name: 'Secciones' })
     expect(within(pie).getByRole('link', { name: 'Diputados' })).toHaveAttribute('href', '/diputados')
-    expect(within(pie).getAllByRole('link').map((link) => link.textContent)).toEqual(['Diputados', 'Bloques', 'Proyectos', 'Votaciones', 'Sesiones', 'Intervenciones'])
+    expect(within(pie).getByRole('link', { name: 'Votaciones' })).toHaveAttribute('href', '/votaciones')
+    expect(within(pie).getAllByRole('link').map((link) => link.textContent)).toEqual(['Bloques', 'Diputados', 'Votaciones', 'Proyectos', 'Sesiones', 'Intervenciones'])
     // "Ver todos" abre la tabla completa con el mismo orden.
     const diputados = screen.getByRole('region', { name: 'Diputados' })
     expect(within(diputados).getByRole('link', { name: /Ver todos/ }).getAttribute('href')).toMatch(/^\/diputados\?.*orden=presentismo%3Adesc/)
@@ -271,6 +294,7 @@ describe('rutas', () => {
 
   it.each([
     ['/bloques', 'bloques', 'Bloques'],
+    ['/votaciones', 'votaciones', 'Votaciones'],
     ['/analisis/similitud', 'analisis', 'Análisis'],
   ])('%s es una página aparte: sin menú principal y con la flecha a su sección de Inicio', async (path, id, label) => {
     const { router, queryClient } = renderRoute(path)
@@ -296,7 +320,7 @@ describe('rutas', () => {
     expect(screen.getByRole('link', { name: /^Volver a Inicio/ })).toHaveAttribute('href', '/#analisis')
   })
 
-  it.each([`/bloques/${IDS.bloque}`, `/proyectos/${IDS.proyecto}`, `/diputados/${IDS.persona}`])(
+  it.each([`/bloques/${IDS.bloque}`, `/proyectos/${IDS.proyecto}`, `/diputados/${IDS.persona}`, `/votaciones/${IDS.votacion}`])(
     '%s (detalle) conserva el menú principal',
     async (path) => {
       renderRoute(path)
@@ -306,12 +330,16 @@ describe('rutas', () => {
     },
   )
 
-  it('fuera de Inicio, una ruta de detalle resalta su ítem del menú', async () => {
-    renderRoute(`/diputados/${IDS.persona}`)
-    await screen.findByRole('heading', { level: 1, name: nombre }, { timeout: 25_000 })
+  it.each([
+    [`/diputados/${IDS.persona}`, nombre, 'Diputados'],
+    [`/votaciones/${IDS.votacion}`, displayTitle(votacion.titulo), 'Votaciones'],
+  ])('fuera de Inicio, una ruta de detalle (%s) resalta su ítem del menú', async (path, heading, label) => {
+    renderRoute(path)
+    await screen.findByRole('heading', { level: 1, name: heading }, { timeout: 25_000 })
     const nav = screen.getByRole('navigation', { name: 'Principal' })
-    expect(within(nav).getByRole('link', { name: 'Diputados' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
+    expect(within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')).toHaveLength(1)
   })
 
   it('una ruta inexistente muestra "no encontrado" dentro del shell', async () => {
