@@ -9,6 +9,12 @@ import { ROL_LABEL } from '../roles'
 import { enSesionHref } from '../links'
 import { IntervencionTexto } from './IntervencionTexto'
 
+/** Orador o bloque cuyas intervenciones se resaltan (hover). */
+export interface Resalte {
+  tipo: 'persona' | 'bloque'
+  id: string
+}
+
 export interface IntervencionItemProps {
   item: IntervencionResumen
   /** Oculta el orador (en el perfil de un diputado ya se sabe quién habla). */
@@ -29,6 +35,12 @@ export interface IntervencionItemProps {
   onTemaClick?: (temaId: string) => void
   /** Texto completo desplegado de entrada. */
   expanded?: boolean
+  /** Coincide con el orador o bloque bajo el mouse. */
+  resaltado?: boolean
+  /** Pertenece al tramo elegido en el temario. */
+  enFoco?: boolean
+  /** Pasar el mouse por el orador o el bloque resalta los demás. */
+  onResalte?: (resalte: Resalte | null) => void
 }
 
 /**
@@ -36,7 +48,7 @@ export interface IntervencionItemProps {
  * (hasta dos tweets, con "Ver más" en el lugar) y los cruces (cómo votó, la
  * sesión, el enlace permanente). El ancla `#i-<id>` la ubica y la resalta.
  */
-export function IntervencionItem({ item, hideSpeaker = false, hideSession = false, hideDate = false, hideTema = false, terminos, voto, votoContexto, onTemaClick, expanded }: IntervencionItemProps) {
+export function IntervencionItem({ item, hideSpeaker = false, hideSession = false, hideDate = false, hideTema = false, terminos, voto, votoContexto, onTemaClick, expanded, resaltado = false, enFoco = false, onResalte }: IntervencionItemProps) {
   const { hash } = useLocation()
   const anchor = `i-${item.id}`
   const focused = hash === `#${anchor}`
@@ -46,9 +58,24 @@ export function IntervencionItem({ item, hideSpeaker = false, hideSession = fals
   }, [focused])
 
   return (
-    <article ref={ref} id={anchor} aria-labelledby={`${anchor}-who`} className={cn('flex scroll-mt-24 flex-col gap-2 px-4 py-4 sm:px-5', focused && 'bg-accent-soft/40 ring-2 ring-accent ring-inset')}>
+    <article
+      ref={ref}
+      id={anchor}
+      aria-labelledby={`${anchor}-who`}
+      className={cn(
+        'flex scroll-mt-24 flex-col gap-2 px-4 py-4 transition-colors sm:px-5',
+        enFoco && 'border-l-4 border-l-accent',
+        resaltado && 'bg-warn-soft ring-1 ring-warn/50 ring-inset',
+        focused && 'bg-accent-soft/40 ring-2 ring-accent ring-inset',
+      )}
+    >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span id={`${anchor}-who`} className="contents">
+        <span
+          id={`${anchor}-who`}
+          className="inline-flex"
+          onMouseEnter={item.persona && onResalte ? () => onResalte({ tipo: 'persona', id: item.persona?.id as string }) : undefined}
+          onMouseLeave={onResalte ? () => onResalte(null) : undefined}
+        >
           {hideSpeaker ? null : item.persona ? (
             <PersonaCell persona={item.persona} size="xs" />
           ) : (
@@ -57,7 +84,15 @@ export function IntervencionItem({ item, hideSpeaker = false, hideSession = fals
             </span>
           )}
         </span>
-        {hideSpeaker || !item.bloque ? null : <BlocChip bloque={item.bloque} size="sm" short />}
+        {hideSpeaker || !item.bloque ? null : (
+          <span
+            className="inline-flex"
+            onMouseEnter={onResalte ? () => onResalte({ tipo: 'bloque', id: item.bloque?.id as string }) : undefined}
+            onMouseLeave={onResalte ? () => onResalte(null) : undefined}
+          >
+            <BlocChip bloque={item.bloque} size="sm" short />
+          </span>
+        )}
         {item.rol !== 'DIPUTADO' ? <Badge variant="outline">{ROL_LABEL[item.rol]}</Badge> : null}
         {voto ? (
           <span className="inline-flex items-center gap-1 text-xs text-ink-muted" title={votoContexto ? `Su voto en: ${votoContexto}` : undefined}>

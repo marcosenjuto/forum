@@ -227,6 +227,26 @@ describe('debate de una votación', () => {
     const sobra = [...votos, { votacion_id: 4, titulo: 'APARTAMIENTO DE REGLAMENTO X' }];
     expect(elegirTemas({ votacion_id: 2, orden_dia: null, titulo: votos[1]!.titulo }, temas, new Set(), sobra).criterio).toBeNull();
   });
+  it('apartamiento por apellido cuando las cantidades no coinciden', () => {
+    const mociones = [
+      { tema_id: 'P3', numero: '3', titulo: 'MOCIÓN DE ORDEN [apartamiento del reglamento solicitado por Juliano]', orden_dia: null },
+      { tema_id: 'P5', numero: '5', titulo: 'MOCIÓN DE ORDEN [apartamiento del reglamento solicitado por Del Plá]', orden_dia: null },
+      { tema_id: 'P7', numero: '7', titulo: 'Moción de orden de que la Honorable Cámara se aparte de las prescripciones del reglamento formulada por la señora diputada Martínez', orden_dia: null },
+    ];
+    const pedidos = [
+      { votacion_id: 1, titulo: 'APARTAMIENTO DE REGLAMENTO SOLICITADO POR EL DIP. JULIANO, PABLO.' },
+      { votacion_id: 2, titulo: 'APARTAMIENTO DE REGLAMENTO SOLICITADO POR LA DIP. DEL PLA, ROMINA. EXPTE. 1-D-2026.' },
+      { votacion_id: 3, titulo: 'APARTAMIENTO DE REGLAMENTO SOLICITADO POR LA DIP. DEL PLA, ROMINA. EXPTE. 2-D-2026.' },
+      { votacion_id: 4, titulo: 'APARTAMIENTO DE REGLAMENTO SOLICITADO POR EL DIP. MARTINEZ, GERMÁN PEDRO.' },
+      { votacion_id: 5, titulo: 'APARTAMIENTO DE REGLAMENTO SOLICITADO POR EL DIP. GIORDANO, JUAN.' },
+    ];
+    const elegir = (v: (typeof pedidos)[number]) => elegirTemas({ ...v, orden_dia: null }, mociones, new Set(), pedidos);
+    expect(elegir(pedidos[0]!)).toEqual({ criterio: 'apartamiento', ids: new Set(['P3']) });
+    expect(elegir(pedidos[1]!).ids).toEqual(new Set(['P5']));      // dos pedidos votados en la misma moción
+    expect(elegir(pedidos[2]!).ids).toEqual(new Set(['P5']));
+    expect(elegir(pedidos[3]!).ids).toEqual(new Set(['P7']));      // título del diario definitivo
+    expect(elegir(pedidos[4]!).criterio).toBeNull();               // ninguna moción lo nombra
+  });
   it('expediente cuando no hay orden del día', () => {
     expect(elegirTemas({ votacion_id: 9, orden_dia: null, titulo: 'x' }, temas, new Set(['T5']), votos)).toEqual({ criterio: 'expediente', ids: new Set(['T5']) });
   });

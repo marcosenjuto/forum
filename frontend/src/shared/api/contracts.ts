@@ -554,6 +554,10 @@ export interface TemaResumen {
   ordenDia: string | null;
   expedientes: { expediente: string; proyectoId: string | null }[];
   intervenciones: number;
+  /** `orden` de la primera intervención del tema (1..n en la reunión): ubica su página en la transcripción. */
+  primeraIntervencion: number | null;
+  /** Votaciones de la reunión cuyo debate es este tema (misma regla que VotacionDebate). */
+  votaciones: number[];
 }
 
 export interface ReunionDetalle extends ReunionResumen {

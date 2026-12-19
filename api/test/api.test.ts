@@ -502,6 +502,8 @@ describe('reuniones', () => {
         ordenDia: 'OD 1',
         expedientes: [{ expediente: '0001-D-2024', proyectoId: 'PR1' }],
         intervenciones: 2,
+        primeraIntervencion: 1,
+        votaciones: [100],
       },
     ]);
     expect(body.data.asistenciaDiario).toEqual([

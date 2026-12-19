@@ -240,15 +240,17 @@ sistema caliente todas las búsquedas medidas responden en menos de 300 ms.
 
 Los datos solo cambian cuando se reconstruye la base, así que todo es cacheable:
 
-- `ETag: W/"<build_id>"` y `Cache-Control: public, max-age=300, s-maxage=86400,
+- `ETag: W/"<build_id>.<versión>"` (la versión es el id del deploy del Worker, binding
+  `version_metadata`; sin él, solo el `build_id`) y `Cache-Control: public, max-age=300, s-maxage=86400,
   stale-while-revalidate=604800` en toda respuesta `200`.
 - `If-None-Match` con el ETag vigente → `304` sin tocar los datos.
 - `/health` y los errores: `Cache-Control: no-store`.
 - El `build_id` se lee de `meta` una vez por isolate y se revalida cada 60 s.
 - **Caché de borde explícita** (`caches.default`). Cloudflare **no** cachea la respuesta de un
   Worker solo porque traiga `s-maxage`: sin esto, cada visitante nuevo consulta D1. Cada `GET`
-  `200` se guarda con clave `URL + __build=<build_id>`, así que cada URL lee D1 una vez por
-  centro de datos y por versión de los datos. Se guarda sin encabezados CORS ni `Vary` (se
+  `200` se guarda con clave `URL + __build=<build_id>.<versión>`, así que cada URL lee D1 una vez
+  por centro de datos, por versión de los datos y por deploy: un deploy que cambia la forma de
+  una respuesta no sirve la vieja desde la caché. Se guarda sin encabezados CORS ni `Vary` (se
   vuelven a poner por pedido). El encabezado `X-Edge-Cache: HIT|MISS` muestra qué pasó.
   La caché es por centro de datos y Cloudflare puede desalojarla antes de 24 h.
 - **Importar datos también consume el cupo diario**: la importación de `forum` leyó ~9,8 M de
@@ -358,7 +360,7 @@ responde siempre.
 | Ruta | Notas |
 |---|---|
 | `GET /votaciones` `[lista]` | (fecha↓, margen, afirmativos, negativos, abstenciones, ausentes, presentes). `q` (título), tiempo, `resultado=AFIRMATIVO|NEGATIVO|EMPATE`, `tipo=NOMINAL|SIGNOS`, `tipoMayoria` (texto), `quorum`, `ajustada=N` (margen absoluto ≤ N), `reunionId`, `ordenDia` (número de orden del día, exacto), `expediente`, `proyectoId`, `personaId` (votaciones donde votó), `bloqueId` (donde el bloque tuvo votos). |
-| `GET /votaciones/:id` | `VotacionDetalle`: totales, presidente, enlaces (acta PDF, fuente, video), resumen por bloque con posición mayoritaria y Rice, expedientes vinculados y `debate` (`VotacionDebate`): los temas del Diario de Sesiones en que se debatió, ubicados por número de Orden del Día, por expediente o —para los apartamientos del reglamento, que no citan nada— por posición entre las mociones de apartamiento, solo si las cantidades coinciden. Se suman los temas "Continuación de la consideración del asunto … número N". `criterio` es `null` si no se pudo ubicar; `diario` dice si la reunión tiene diario procesado. Lógica en `api/src/lib/debate.ts`. |
+| `GET /votaciones/:id` | `VotacionDetalle`: totales, presidente, enlaces (acta PDF, fuente, video), resumen por bloque con posición mayoritaria y Rice, expedientes vinculados y `debate` (`VotacionDebate`): los temas del Diario de Sesiones en que se debatió, ubicados por número de Orden del Día, por expediente o —para los apartamientos del reglamento, que no citan nada— por posición entre las mociones de apartamiento si las cantidades coinciden y, si no, por el apellido de quien lo pidió cuando una única moción lo nombra. Se suman los temas "Continuación de la consideración del asunto … número N". `criterio` es `null` si no se pudo ubicar; `diario` dice si la reunión tiene diario procesado. Lógica en `api/src/lib/debate.ts`. |
 | `GET /votaciones/:id/votos` `[lista]` | (nombre, bloque, distrito, valor, orden). `valor`, `bloqueId`, `distritoId`, `q` (nombre). Cada voto trae `disidente` (regla en §5.3), `bloqueFuente`, `bloqueImpresoId`, `bloquePadronId`, `bloqueImpresoRef`, `bloquePadronRef` (`bloqueImpreso` sigue siendo el texto del acta). |
 
 `GET /votaciones` **no acepta `distritoId`** (`400`): en casi todas las votaciones votan los 24
@@ -374,7 +376,7 @@ atribuir a nadie (se conserva `nombreImpreso`).
 | Ruta | Notas |
 |---|---|
 | `GET /reuniones` `[lista]` | (inicio↓, periodo, votaciones, intervenciones). Tiempo, `q` (subcadena del tipo), `tipo` (exacto; valores de `/meta/catalogos` → `tiposReunion`), `camara=DIPUTADOS|SENADO|ASAMBLEA`, `conVotaciones`, `conIntervenciones`. |
-| `GET /reuniones/:id` | `ReunionDetalle`: estadísticas de quórum, votaciones, diario de sesiones, temario con expedientes y resumen de la nómina del diario. |
+| `GET /reuniones/:id` | `ReunionDetalle`: estadísticas de quórum, votaciones, diario de sesiones, temario con expedientes y resumen de la nómina del diario. Cada tema trae `primeraIntervencion` (`orden` de su primera intervención: ubica su página en la transcripción) y `votaciones` (ids de las votaciones de la reunión cuyo debate es ese tema, con la misma regla que `VotacionDebate`). |
 | `GET /reuniones/:id/asistencia` `[lista]` | (nombre, presencia, ausentes, bloque). Presencia **derivada de las votaciones nominales** de la reunión. `q`, `bloqueId`, `distritoId`, `personaId`. |
 | `GET /reuniones/:id/asistencia-diario` `[lista]` | (nombre, estado). Nómina **impresa en el diario**. `estado` (PRESENTE, AUSENTE_CON_AVISO, LICENCIA, LICENCIA_PENDIENTE, MISION_OFICIAL, OTRO), `q`, `personaId`. |
 

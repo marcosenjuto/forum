@@ -34,7 +34,7 @@ function edgeCache(): Cache | undefined {
   return typeof caches !== 'undefined' ? (caches as unknown as { default?: Cache }).default : undefined;
 }
 
-/** La URL del pedido + el build_id: cada versión de los datos tiene sus propias entradas. */
+/** La URL del pedido + la versión (build_id de los datos y, desplegado, la del Worker): cada versión tiene sus propias entradas. */
 export function edgeKey(url: string, buildId: string): Request {
   const u = new URL(url);
   u.searchParams.set('__build', buildId);
@@ -83,7 +83,9 @@ export function createApp() {
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD') throw new HttpError(405, 'La API es de solo lectura');
     const build = await loadBuild(c.env.DB);
     c.set('build', build);
-    const etag = etagFor(build.buildId);
+    // Datos + código: un deploy nuevo con la misma base no debe servir respuestas con la forma vieja.
+    const version = c.env.CF_VERSION_METADATA?.id ? `${build.buildId}.${c.env.CF_VERSION_METADATA.id.slice(0, 8)}` : build.buildId;
+    const etag = etagFor(version);
     // /health no se cachea: es para monitoreo.
     const cacheable = !c.req.path.endsWith('/health');
     if (cacheable && etagMatches(c.req.header('If-None-Match'), etag)) {
@@ -93,7 +95,7 @@ export function createApp() {
     // Caché de borde. Un Worker NO se cachea solo por mandar Cache-Control: hay que usar la
     // Cache API a mano. La clave lleva el build_id, así una base nueva nunca sirve datos viejos.
     const edge = cacheable && c.req.method === 'GET' ? edgeCache() : undefined;
-    const key = edge ? edgeKey(c.req.url, build.buildId) : undefined;
+    const key = edge ? edgeKey(c.req.url, version) : undefined;
     if (edge && key) {
       const hit = await edge.match(key);
       if (hit) {

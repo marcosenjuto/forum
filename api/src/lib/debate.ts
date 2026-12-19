@@ -12,6 +12,9 @@ import { batch, type Row } from './sql';
  *  3. `apartamiento`: las votaciones de "apartamiento del reglamento" no citan
  *     nada; se emparejan por posición con las mociones de apartarse del
  *     reglamento del diario, pero SOLO si hay la misma cantidad de cada lado.
+ *     Si no coinciden (dos pedidos votados en una moción, un pedido retirado),
+ *     por el apellido de quien lo pidió ("SOLICITADO POR EL DIP. JULIANO" ↔
+ *     "formulada por el señor diputado Juliano"), solo si una única moción lo nombra.
  *
  * A los temas elegidos se suman los "Continuación de la consideración del
  * asunto al que se refiere el número N": el debate de una ley larga se parte
@@ -25,6 +28,21 @@ export interface DebateResuelto extends VotacionDebate {
 const CONTINUACION = /continuaci[oó]n\s+de\s+la\s+consideraci[oó]n.*?n[uú]mero\s+(\d+)/i;
 const VOTO_APARTAMIENTO = /^APARTAMIENTO\s+DE(L)?\s+REGLAMENTO/i;
 const TEMA_APARTAMIENTO = /aparte\s+de\s+las\s+prescripciones\s+del\s+reglamento|apartamiento\s+del\s+reglamento/i;
+const SOLICITANTE = /SOLICITAD[OA]\s+POR\s+(?:EL|LA)\s+DIP(?:UTAD[OA])?\.?\s+([^,.]+)/i;
+
+/** Mayúsculas sin acentos ni puntuación, con un espacio en cada borde para buscar palabras enteras. */
+function clave(texto: string): string {
+  return ` ${texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim()} `;
+}
+
+/** La única moción cuyo título nombra a quien pidió el apartamiento, o undefined. */
+function mocionDelSolicitante(tituloVoto: string, mociones: Row[]): Row | undefined {
+  const apellido = SOLICITANTE.exec(tituloVoto)?.[1]?.trim();
+  if (!apellido) return undefined;
+  const buscado = clave(apellido);
+  const candidatas = mociones.filter((t) => clave(t.titulo ?? '').includes(buscado));
+  return candidatas.length === 1 ? candidatas[0] : undefined;
+}
 
 /** "O.D. 149", "OD 149", "149" → "149". */
 export function numeroOrdenDia(raw: string | null | undefined): string | null {
@@ -53,8 +71,11 @@ export function elegirTemas(
     const votos = votacionesDeLaReunion.filter((v) => VOTO_APARTAMIENTO.test(v.titulo ?? ''));
     const mociones = temas.filter((t) => TEMA_APARTAMIENTO.test(t.titulo ?? ''));
     const index = votos.findIndex((v) => v.votacion_id === votacion.votacion_id);
-    if (index >= 0 && votos.length === mociones.length) {
-      ids.add(mociones[index].tema_id);
+    const elegida = index >= 0 && votos.length === mociones.length
+      ? mociones[index]
+      : mocionDelSolicitante(votacion.titulo ?? '', mociones);
+    if (elegida) {
+      ids.add(elegida.tema_id);
       criterio = 'apartamiento';
     }
   }
@@ -66,6 +87,17 @@ export function elegirTemas(
     }
   }
   return { criterio, ids };
+}
+
+/** Para cada votación de una reunión, los temas de su debate (votacion_id → tema_ids). */
+export function temasPorVotacion(votaciones: Row[], temas: Row[], expedientes: Row[]): Map<number, Set<string>> {
+  const out = new Map<number, Set<string>>();
+  for (const v of votaciones) {
+    const porExpediente = new Set<string>(expedientes.filter((e) => e.votacion_id === v.votacion_id).map((e) => e.tema_id));
+    const { ids } = elegirTemas({ votacion_id: v.votacion_id, orden_dia: v.orden_dia, titulo: v.titulo }, temas, porExpediente, votaciones);
+    if (ids.size) out.set(v.votacion_id, ids);
+  }
+  return out;
 }
 
 /** null si la votación no existe. */

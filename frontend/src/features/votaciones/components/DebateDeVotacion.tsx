@@ -15,7 +15,9 @@ const CRITERIO: Record<string, string> = {
  * ubicar, se ofrece la sesión entera con los mismos filtros.
  */
 export function DebateDeVotacion({ votacion }: { votacion: VotacionDetalle }) {
-  const { debate, reunionId } = votacion
+  const { reunionId } = votacion
+  // Una respuesta cacheada de una versión anterior de la API puede no traer `debate`: se toma como sin diario.
+  const debate = votacion.debate ?? { diario: false, criterio: null, temas: [], intervenciones: 0 }
   const titulo = 'Qué se dijo en el debate'
 
   if (!reunionId) {

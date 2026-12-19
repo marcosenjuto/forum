@@ -11,6 +11,8 @@ export interface Env {
   DB_TEXT?: D1Database;
   /** Orígenes CORS separados por coma. */
   FRONTEND_ORIGINS?: string;
+  /** Versión desplegada del Worker (binding version_metadata): invalida cachés cuando cambia el código. */
+  CF_VERSION_METADATA?: { id: string };
 }
 
 export type AppEnv = { Bindings: Env; Variables: { build: BuildInfo } };

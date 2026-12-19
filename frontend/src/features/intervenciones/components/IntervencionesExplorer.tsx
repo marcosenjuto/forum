@@ -1,5 +1,5 @@
-import { X } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { Filter, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useVotacionVotos } from '@/features/votaciones/api/queries'
 import { useBlocColor } from '@/shared/api/catalog'
 import type { OradorResumen, ValorVoto, VotacionResumen } from '@/shared/api/contracts'
@@ -9,11 +9,11 @@ import { isApiError } from '@/shared/lib/api'
 import { cn } from '@/shared/lib/cn'
 import { fmtInt, fmtTime } from '@/shared/lib/format'
 import { blocName, personName } from '@/shared/lib/names'
-import { Button, Card, EmptyState, ErrorState, MultiSelect, Pagination, SearchInput, Segmented, Select, Skeleton } from '@/shared/ui'
+import { Button, Card, EmptyState, ErrorState, MultiSelect, Pagination, PrefetchLink, ResultadoBadge, SearchInput, Segmented, Select, Skeleton } from '@/shared/ui'
 import { useIntervenciones, useOradores } from '../api/queries'
 import { POR_PAGINA_SESION } from '../links'
 import { terminosBusqueda } from '../texto'
-import { IntervencionItem } from './IntervencionItem'
+import { IntervencionItem, type Resalte } from './IntervencionItem'
 
 /** Qué conjunto de intervenciones se explora. No lo cambian los filtros. */
 export interface ExplorerScope {
@@ -39,6 +39,14 @@ export interface IntervencionesExplorerProps {
   votacionFija?: { id: number; titulo: string }
   /** El tema se elige afuera (temario de la sesión) con el parámetro `tema`. */
   conTema?: boolean
+  /** Tramo a resaltar sin filtrar (temario): sus intervenciones se marcan y se hace scroll al primero. */
+  foco?: { key: string; temas: ReadonlySet<string> } | null
+  /** Votaciones cuyo debate es cada tema: se muestran en el encabezado del tramo. */
+  votacionesPorTema?: ReadonlyMap<string, readonly VotacionResumen[]>
+  /** "Solo este tema" en el encabezado del tramo. */
+  onSoloTema?: (temaId: string) => void
+  /** Votación con la que se cruza el voto si no se eligió otra (el debate abierto). */
+  votacionPorDefecto?: number
   hideSpeaker?: boolean
   hideSession?: boolean
   hideDate?: boolean
@@ -78,6 +86,10 @@ export function IntervencionesExplorer({
   votaciones,
   votacionFija,
   conTema = false,
+  foco,
+  votacionesPorTema,
+  onSoloTema,
+  votacionPorDefecto,
   hideSpeaker,
   hideSession,
   hideDate,
@@ -105,7 +117,7 @@ export function IntervencionesExplorer({
   const ordenEfectivo: Orden = orden === '' ? (buscando ? 'relevancia' : natural) : orden === 'relevancia' && !buscando ? natural : orden === 'sesion' && !enSesion ? 'fecha' : orden
 
   // Votación contra la que se cruza el voto del orador.
-  const votacionRef = votacionFija?.id ?? (votaciones?.some((v) => v.id === votacionElegida) ? votacionElegida : 0)
+  const votacionRef = votacionFija?.id ?? (votaciones?.some((v) => v.id === votacionElegida) ? votacionElegida : (votacionPorDefecto ?? 0))
   const votacionRefTitulo = votacionFija?.titulo ?? votaciones?.find((v) => v.id === votacionRef)?.titulo ?? undefined
   const votos = useVotacionVotos(votacionRef || null)
   const votoDe = useMemo(() => new Map((votos.data ?? []).flatMap((v) => (v.persona ? [[v.persona.id, v.valor] as const] : []))), [votos.data])
@@ -148,6 +160,24 @@ export function IntervencionesExplorer({
     path,
   )
   const terminos = useMemo(() => terminosBusqueda(buscando ? q : ''), [buscando, q])
+
+  // Pasar el mouse por un orador o un bloque resalta todas sus intervenciones de la página.
+  const [resalte, setResalte] = useState<Resalte | null>(null)
+  const coincide = (item: { persona: { id: string } | null; bloque: { id: string } | null }) =>
+    resalte !== null && (resalte.tipo === 'persona' ? item.persona?.id === resalte.id : item.bloque?.id === resalte.id)
+  const resaltadas = data && resalte ? data.data.filter(coincide).length : 0
+
+  // Al elegir un tramo en el temario: scroll a su primer encabezado en esta página (una vez por tramo y página).
+  const scrolled = useRef<string | null>(null)
+  useEffect(() => {
+    if (!foco || !data) return
+    const key = `${foco.key}:${data.meta.page}`
+    if (scrolled.current === key) return
+    const primero = data.data.find((i) => i.temaId && foco.temas.has(i.temaId))
+    if (!primero) return
+    scrolled.current = key
+    document.getElementById(`t-${primero.temaId}`)?.scrollIntoView({ block: 'start', behavior: document.hidden ? 'auto' : 'smooth' })
+  }, [foco, data])
   const sinTexto = isApiError(error) && error.status === 503
 
   const activos = (buscando ? 1 : 0) + (oradores.length ? 1 : 0) + (bloqueId ? 1 : 0) + (rol ? 1 : 0) + (voto ? 1 : 0) + (breves ? 0 : 1)
@@ -269,6 +299,10 @@ export function IntervencionesExplorer({
                     type="button"
                     aria-pressed={activo}
                     onClick={() => toggleOrador(id)}
+                    onMouseEnter={() => setResalte({ tipo: 'persona', id })}
+                    onMouseLeave={() => setResalte(null)}
+                    onFocus={() => setResalte({ tipo: 'persona', id })}
+                    onBlur={() => setResalte(null)}
                     title={`${fmtInt(o.turnos)} turnos · ${fmtInt(o.palabras)} palabras`}
                     className={cn(
                       'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors',
@@ -312,17 +346,20 @@ export function IntervencionesExplorer({
             {fmtInt(data.meta.total)} {data.meta.total === 1 ? 'intervención' : 'intervenciones'}
             {ordenEfectivo === 'sesion' ? ' en el orden en que ocurrieron' : ''}
             {votacionRef && votacionRefTitulo ? ' · junto a cada orador, su voto en la votación elegida' : ''}
+            {resalte ? ` · ${fmtInt(resaltadas)} resaltadas en esta página` : ''}
           </p>
           <ol className={cn('divide-y divide-line transition-opacity', isFetching && 'opacity-60')}>
             {data.data.map((item, index) => (
               <li key={item.id}>
                 {/* En orden de sesión, el tema es un encabezado de tramo (como en el diario) y no se repite en cada intervención. */}
                 {ordenEfectivo === 'sesion' && item.tema && item.temaId !== data.data[index - 1]?.temaId ? (
-                  <h3 className="border-b border-line bg-surface-2 px-4 py-2 text-xs font-semibold text-ink-muted sm:px-5">
-                    <span className="line-clamp-2" title={item.tema}>
-                      {item.tema}
-                    </span>
-                  </h3>
+                  <TramoHeader
+                    temaId={item.temaId}
+                    tema={item.tema}
+                    enFoco={Boolean(item.temaId && foco?.temas.has(item.temaId))}
+                    votaciones={item.temaId ? votacionesPorTema?.get(item.temaId) : undefined}
+                    onSoloTema={conTema ? undefined : onSoloTema}
+                  />
                 ) : null}
                 <IntervencionItem
                   item={item}
@@ -334,6 +371,9 @@ export function IntervencionesExplorer({
                   voto={votacionRef && item.persona ? (votoDe.get(item.persona.id) ?? null) : null}
                   votoContexto={votacionRefTitulo}
                   expanded={lectura === 'completa'}
+                  resaltado={coincide(item)}
+                  enFoco={Boolean(item.temaId && foco?.temas.has(item.temaId))}
+                  onResalte={setResalte}
                 />
               </li>
             ))}
@@ -341,5 +381,51 @@ export function IntervencionesExplorer({
         </>
       )}
     </Card>
+  )
+}
+
+/** Encabezado de un tramo de la transcripción: el tema, las votaciones que se debatieron ahí y "solo este tema". */
+function TramoHeader({
+  temaId,
+  tema,
+  enFoco,
+  votaciones,
+  onSoloTema,
+}: {
+  temaId: string | null
+  tema: string
+  enFoco: boolean
+  votaciones?: readonly VotacionResumen[]
+  onSoloTema?: (temaId: string) => void
+}) {
+  return (
+    <div
+      id={temaId ? `t-${temaId}` : undefined}
+      className={cn('flex scroll-mt-28 flex-col gap-1.5 border-b border-line bg-surface-2 px-4 py-2 sm:px-5', enFoco && 'border-l-4 border-l-accent bg-accent-soft')}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <h3 className={cn('line-clamp-2 text-xs font-semibold', enFoco ? 'text-accent' : 'text-ink-muted')} title={tema}>
+          {tema}
+        </h3>
+        {temaId && onSoloTema ? (
+          <button type="button" onClick={() => onSoloTema(temaId)} className="inline-flex shrink-0 items-center gap-1 rounded-sm text-xs font-medium text-accent hover:underline">
+            <Filter className="size-3" aria-hidden /> Solo este tema
+          </button>
+        ) : null}
+      </div>
+      {votaciones && votaciones.length > 0 ? (
+        <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs" aria-label="Votaciones de este tramo">
+          {votaciones.map((v) => (
+            <li key={v.id} className="flex items-center gap-1.5">
+              <PrefetchLink to={`/votaciones/${v.id}`} className="font-medium text-ink hover:text-accent hover:underline">
+                Votación {fmtTime(v.fechaHora)}
+                {v.numero != null ? ` · Acta ${v.numero}` : ''}
+              </PrefetchLink>
+              <ResultadoBadge resultado={v.resultado} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   )
 }

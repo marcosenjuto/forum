@@ -1,5 +1,8 @@
 import { useMemo } from 'react'
+import { ChevronDown, Filter } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { IntervencionesExplorer } from '@/features/intervenciones/components/IntervencionesExplorer'
+import { POR_PAGINA_SESION } from '@/features/intervenciones/links'
 import { VotacionTitulo } from '@/features/votaciones/components/VotacionRow'
 import type { AsistenciaDiarioFila, AsistenciaPersona, TemaResumen, VotacionResumen } from '@/shared/api/contracts'
 import { TimeSeries } from '@/shared/charts'
@@ -21,11 +24,13 @@ import {
   Pagination,
   PersonaCell,
   PrefetchLink,
+  ResultadoBadge,
   SearchInput,
   Select,
   Skeleton,
   Stat,
   Tabs,
+  Titulo,
   TabsContent,
   TabsList,
   TabsTrigger,
@@ -75,52 +80,152 @@ function Votaciones({ votaciones }: { votaciones: VotacionResumen[] }) {
   )
 }
 
+/** Página de la transcripción (orden de sesión) en la que cae la intervención número `orden`. */
+const paginaDe = (orden: number | null | undefined) => Math.floor((Math.max(1, orden ?? 1) - 1) / POR_PAGINA_SESION) + 1
+
 function Discursos({ reunionId, temas, votaciones, conDiario }: { reunionId: string; temas: TemaResumen[]; votaciones: VotacionResumen[]; conDiario: boolean }) {
-  const [temaId, setTemaId] = useUrlParam('tema', codecs.id, '')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [temaId] = useUrlParam('tema', codecs.id, '')
+  const [debateId] = useUrlParam('debate', codecs.int(1, 999_999_999), 0)
+  const foco = searchParams.get('foco') ?? ''
   const conTurnos = useMemo(() => temas.filter((t) => t.intervenciones > 0), [temas])
   const tema = temas.find((t) => t.id === temaId)
+  const porId = useMemo(() => new Map(votaciones.map((v) => [v.id, v])), [votaciones])
+
+  // Temas de cada votación (la API los asigna con la misma regla que el debate de una votación).
+  const temasDeVotacion = useMemo(() => {
+    const map = new Map<number, TemaResumen[]>()
+    for (const t of temas) for (const v of t.votaciones ?? []) map.set(v, [...(map.get(v) ?? []), t])
+    return map
+  }, [temas])
+  const votacionesPorTema = useMemo(
+    () => new Map(temas.map((t) => [t.id, (t.votaciones ?? []).flatMap((v) => (porId.has(v) ? [porId.get(v) as VotacionResumen] : []))])),
+    [temas, porId],
+  )
+  const debate = debateId ? porId.get(debateId) : undefined
+
+  const focoTemas = useMemo(() => {
+    if (foco.startsWith('t:')) return { key: foco, temas: new Set([foco.slice(2)]) }
+    if (foco.startsWith('v:')) return { key: foco, temas: new Set((temasDeVotacion.get(Number(foco.slice(2))) ?? []).map((t) => t.id)) }
+    return null
+  }, [foco, temasDeVotacion])
+
+  /** Navegar el temario: la transcripción completa, en orden, en la página del tramo y con el tramo resaltado. */
+  const irA = (key: string, orden: number | null) =>
+    setSearchParams(
+      () => {
+        const next = new URLSearchParams({ vista: 'discursos', foco: key })
+        const pagina = paginaDe(orden)
+        if (pagina > 1) next.set('pagina', String(pagina))
+        return next
+      },
+      { preventScrollReset: true },
+    )
+  const soloTema = (id: string) => setSearchParams(() => new URLSearchParams({ vista: 'discursos', tema: id }), { preventScrollReset: true })
+  const soloDebate = (id: number) => setSearchParams(() => new URLSearchParams({ vista: 'discursos', debate: String(id) }), { preventScrollReset: true })
+  const todo = () => setSearchParams(() => new URLSearchParams({ vista: 'discursos' }), { preventScrollReset: true })
+
+  const nominales = votaciones.filter((v) => temasDeVotacion.has(v.id))
+  const itemCls = (activo: boolean) => cn('flex w-full items-baseline justify-between gap-2 px-4 py-2 text-left hover:bg-surface-2', activo && 'bg-accent-soft font-medium text-accent')
 
   if (!conDiario) return <EmptyState title="Diario de sesiones no procesado" description="Todavía no tenemos el Diario de Sesiones de esta reunión, así que no hay discursos para mostrar." />
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-      <Card as="section" padding="flush" title="Temario" description="Elegí un tema para leer solo ese tramo." className="lg:sticky lg:top-20">
-        <ul className="max-h-[36rem] overflow-y-auto py-1 text-sm">
-          <li>
-            <button type="button" onClick={() => setTemaId('')} aria-current={temaId === ''} className={cn('flex w-full items-baseline justify-between gap-2 px-4 py-2 text-left hover:bg-surface-2', temaId === '' && 'bg-accent-soft font-medium text-accent')}>
-              <span>Toda la sesión</span>
-              <span className="num shrink-0 text-xs text-ink-subtle">{fmtInt(conTurnos.reduce((sum, t) => sum + t.intervenciones, 0))}</span>
-            </button>
-          </li>
-          {conTurnos.map((t) => (
-            <li key={t.id}>
-              <button
-                type="button"
-                onClick={() => setTemaId(t.id)}
-                aria-current={t.id === temaId}
-                className={cn('flex w-full items-baseline justify-between gap-2 px-4 py-2 text-left hover:bg-surface-2', t.id === temaId && 'bg-accent-soft font-medium text-accent')}
-                style={{ paddingLeft: `${1 + Math.max(0, (t.nivel ?? 1) - 1) * 0.75}rem` }}
-              >
-                <span className="line-clamp-2">
-                  {t.numero ? <span className="num text-ink-subtle">{t.numero} </span> : null}
-                  {t.titulo ?? 'Sin título'}
-                </span>
-                <span className="num shrink-0 text-xs text-ink-subtle">{fmtInt(t.intervenciones)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+      <Card as="section" padding="flush" title="Temario" description="Tocá un tramo para ir a él en la transcripción. El filtro deja solo ese tramo." className="lg:sticky lg:top-20">
+        <div className="max-h-[calc(100dvh-12rem)] overflow-y-auto py-1 text-sm">
+          <button type="button" onClick={todo} aria-current={!foco && !temaId && !debateId} className={itemCls(!foco && !temaId && !debateId)}>
+            <span>Toda la sesión</span>
+            <span className="num shrink-0 text-xs text-ink-subtle">{fmtInt(conTurnos.reduce((sum, t) => sum + t.intervenciones, 0))}</span>
+          </button>
+          {nominales.length > 0 ? (
+            <details open className="group border-y border-line">
+              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2 text-xs font-semibold tracking-wide text-ink-muted uppercase hover:bg-surface-2">
+                Votaciones ({fmtInt(nominales.length)})
+                <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <ul>
+                {nominales.map((v) => {
+                  const suyos = temasDeVotacion.get(v.id) ?? []
+                  const primera = Math.min(...suyos.map((t) => t.primeraIntervencion ?? Number.MAX_SAFE_INTEGER))
+                  const activo = foco === `v:${v.id}` || debateId === v.id
+                  return (
+                    <li key={v.id} className={cn('group/v relative', activo && 'bg-accent-soft')}>
+                      <button type="button" onClick={() => irA(`v:${v.id}`, Number.isFinite(primera) ? primera : null)} aria-current={activo} className={cn(itemCls(false), 'flex-col items-stretch gap-1', activo && 'font-medium text-accent')}>
+                        <span className="flex items-center gap-2 text-xs">
+                          <span className="num text-ink-subtle">{fmtTime(v.fechaHora)}</span>
+                          <ResultadoBadge resultado={v.resultado} />
+                          <span className="num ml-auto text-ink-subtle">{fmtInt(suyos.reduce((s, t) => s + t.intervenciones, 0))}</span>
+                        </span>
+                        <span className="line-clamp-2">
+                          <Titulo texto={v.titulo} />
+                        </span>
+                      </button>
+                      <span className="flex gap-3 px-4 pb-2 text-xs">
+                        <button type="button" onClick={() => soloDebate(v.id)} className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
+                          <Filter className="size-3" aria-hidden /> Solo este debate
+                        </button>
+                        <PrefetchLink to={`/votaciones/${v.id}`} className="text-ink-muted hover:text-ink hover:underline">
+                          Ver la votación
+                        </PrefetchLink>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          ) : null}
+          <p className="px-4 pt-3 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">Temas</p>
+          <ul>
+            {conTurnos.map((t) => {
+              const activo = foco === `t:${t.id}` || temaId === t.id || Boolean(focoTemas?.temas.has(t.id))
+              return (
+                <li key={t.id} className="group/t relative">
+                  <button
+                    type="button"
+                    onClick={() => irA(`t:${t.id}`, t.primeraIntervencion)}
+                    aria-current={activo}
+                    className={cn(itemCls(activo), 'pr-10')}
+                    style={{ paddingLeft: `${1 + Math.max(0, (t.nivel ?? 1) - 1) * 0.75}rem` }}
+                  >
+                    <span className="line-clamp-2">
+                      {t.numero ? <span className="num text-ink-subtle">{t.numero} </span> : null}
+                      {t.titulo ?? 'Sin título'}
+                      {t.votaciones?.length ? <span className="ml-1 text-2xs text-accent" title="En este tramo se votó"> · votación</span> : null}
+                    </span>
+                    <span className="num shrink-0 text-xs text-ink-subtle">{fmtInt(t.intervenciones)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => soloTema(t.id)}
+                    title="Ver solo este tema"
+                    aria-label={`Ver solo el tema ${t.numero ?? ''}`}
+                    className="absolute top-2 right-2 rounded-sm p-1 text-ink-subtle opacity-0 group-hover/t:opacity-100 hover:text-accent focus-visible:opacity-100"
+                  >
+                    <Filter className="size-3.5" aria-hidden />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       </Card>
       <IntervencionesExplorer
-        scope={{ reunionId }}
+        scope={debate ? { reunionId, votacionId: debate.id } : { reunionId }}
         conTema
+        foco={focoTemas}
+        votacionesPorTema={votacionesPorTema}
+        onSoloTema={soloTema}
+        votacionPorDefecto={debate?.id}
         ordenNatural="sesion"
         facetas
         votaciones={votaciones.filter((v) => v.tipo === 'NOMINAL')}
         hideSession
         hideDate
-        title={tema ? (tema.titulo ?? 'Tema') : 'Transcripción de la sesión'}
+        title={debate ? <>Debate: <Titulo texto={debate.titulo} /></> : tema ? (tema.titulo ?? 'Tema') : 'Transcripción de la sesión'}
         description={
-          tema ? (
+          debate ? (
+            'Solo los tramos del diario en que se debatió esta votación, con el voto de cada orador.'
+          ) : tema ? (
             <span className="flex flex-wrap gap-x-3">
               {tema.ordenDia ? <span>Orden del Día {tema.ordenDia}</span> : null}
               {tema.expedientes.map((e) =>
@@ -134,12 +239,12 @@ function Discursos({ reunionId, temas, votaciones, conDiario }: { reunionId: str
               )}
             </span>
           ) : (
-            'Todo lo que se dijo, en orden. Filtrá por palabra, por quién habla o por cómo votó en cualquiera de las votaciones de la sesión.'
+            'Todo lo que se dijo, en orden, incluidos los debates de cada votación. Pasá el mouse por un orador o un bloque para resaltar todas sus intervenciones.'
           )
         }
         actions={
-          tema ? (
-            <button type="button" onClick={() => setTemaId('')} className="rounded-sm text-sm font-medium text-accent hover:underline">
+          tema || debate ? (
+            <button type="button" onClick={todo} className="rounded-sm text-sm font-medium text-accent hover:underline">
               Ver toda la sesión
             </button>
           ) : undefined
