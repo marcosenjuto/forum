@@ -70,10 +70,12 @@ const CASES: Case[] = [
   { path: `/sesiones/${IDS.reunion}`, heading: /SESIÓN ORDINARIA/, settled: 'Presentes a lo largo de la sesión', calls: [`/reuniones/${IDS.reunion}`] },
   { path: `/sesiones/${IDS.reunion}?vista=discursos`, heading: /SESIÓN ORDINARIA/, settled: 'Transcripción de la sesión', calls: ['/intervenciones', '/intervenciones/oradores'] },
   { path: `/sesiones/${IDS.reunion}?vista=asistencia`, heading: /SESIÓN ORDINARIA/, settled: 'Nómina oficial del Diario de Sesiones', calls: [`/reuniones/${IDS.reunion}/asistencia`, `/reuniones/${IDS.reunion}/asistencia-diario`] },
+  { path: `/sesiones/${IDS.reunion}/tema/${IDS.reunion}-T002`, heading: /SESIÓN ORDINARIA/, settled: 'Qué se dijo', calls: [`/reuniones/${IDS.reunion}`, '/intervenciones', '/intervenciones/oradores'] },
+  { path: `/sesiones/${IDS.reunion}/votacion/${IDS.votacion}`, heading: /SESIÓN ORDINARIA/, settled: 'Qué se dijo en el debate', calls: [`/reuniones/${IDS.reunion}`, `/votaciones/${IDS.votacion}`, `/votaciones/${IDS.votacion}/votos`, '/analitica/hemiciclo', '/intervenciones'] },
   { path: '/intervenciones?q=educación', heading: 'Intervenciones', settled: /[\d.]+ intervenciones/, calls: ['/intervenciones'] },
   { path: `/intervenciones/${IDS.intervencion}`, heading: 'Iglesias, Fernando Adolfo', settled: /Señor presidente/, calls: [`/intervenciones/${IDS.intervencion}`] },
   { path: '/proyectos', heading: 'Proyectos', settled: /de [\d.]+ proyectos/, calls: ['/proyectos'] },
-  { path: `/proyectos/${IDS.proyecto}`, heading: displayTitle(payload<{ titulo: string }>('/proyectos/:id').titulo), settled: 'Votaciones en el recinto', calls: [`/proyectos/${IDS.proyecto}`, '/intervenciones'] },
+  { path: `/proyectos/${IDS.proyecto}`, heading: displayTitle(payload<{ titulo: string }>('/proyectos/:id').titulo), settled: 'Tratamiento en el recinto', calls: [`/proyectos/${IDS.proyecto}`, '/intervenciones'] },
   { path: '/analisis', heading: 'Análisis', settled: /Coincidencia entre bloques, 2026/, calls: ['/analitica/similitud/bloques'] },
   { path: `/analisis/similitud?nivel=diputados&bloqueId=${IDS.bloque}&anio=2025`, heading: 'Análisis', settled: /Coincidencia entre diputados, 2025/, calls: ['/analitica/similitud/personas'] },
   { path: '/analisis/mapa?anio=2025', heading: 'Análisis', settled: /Los ejes no son etiquetas ideológicas/, calls: ['/analitica/mapa'] },
@@ -223,10 +225,31 @@ describe('rutas', () => {
 
   it('los discursos de una sesión se piden en el orden en que ocurrieron', async () => {
     const { queryClient } = renderRoute(`/sesiones/${IDS.reunion}?vista=discursos`)
-    await screen.findAllByText('Temario', undefined, { timeout: 25_000 })
+    await screen.findAllByText('Transcripción de la sesión', undefined, { timeout: 25_000 })
     await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
     const call = apiMock.calls.find((c) => c.startsWith('/intervenciones?'))
     expect(Object.fromEntries(new URLSearchParams(call?.split('?')[1]))).toMatchObject({ reunionId: IDS.reunion, sort: 'orden' })
+  })
+
+  it('el explorador de la sesión: el temario lleva a cada votación y los enlaces viejos (?tema=) abren el nivel', async () => {
+    const { queryClient, router } = renderRoute(`/sesiones/${IDS.reunion}?tema=${IDS.reunion}-T002`)
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/sesiones/${IDS.reunion}/tema/${IDS.reunion}-T002`), { timeout: 25_000 })
+    const temario = await screen.findByRole('navigation', { name: 'Temario de la sesión' }, { timeout: 25_000 })
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+    // El tema elegido queda marcado y la votación en general lleva a su nivel dentro de la sesión.
+    await waitFor(() => expect(within(temario).getByRole('link', { current: 'page' })).toHaveAttribute('href', `/sesiones/${IDS.reunion}/tema/${IDS.reunion}-T002`))
+    expect(within(temario).getByRole('link', { name: /En general/ })).toHaveAttribute('href', `/sesiones/${IDS.reunion}/votacion/${IDS.votacion}`)
+    // Las mociones y apartamientos van aparte, con su título.
+    expect(within(temario).getByText(/Otras votaciones/)).toBeInTheDocument()
+    // El diario oficial: enlace al PDF.
+    expect(screen.getByRole('link', { name: /Diario de Sesiones oficial/ })).toHaveAttribute('href', payload<{ diario: { fuenteUrl: string } }>(`/reuniones/${IDS.reunion}`).diario.fuenteUrl)
+  })
+
+  it('la ficha de una votación ofrece verla dentro de su sesión', async () => {
+    const { queryClient } = renderRoute(`/votaciones/${IDS.votacion}`)
+    const enlace = await screen.findByRole('link', { name: 'Ver en la sesión' }, { timeout: 25_000 })
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+    expect(enlace).toHaveAttribute('href', `/sesiones/${votacion.reunionId}/votacion/${IDS.votacion}`)
   })
 
   it('un 400 de validación muestra qué filtro es inválido', async () => {

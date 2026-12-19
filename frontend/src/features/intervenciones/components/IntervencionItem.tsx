@@ -1,6 +1,7 @@
 import { Link2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
+import { sesionTemaHref } from '@/features/sesiones/links'
 import type { IntervencionResumen, ValorVoto } from '@/shared/api/contracts'
 import { cn } from '@/shared/lib/cn'
 import { fmtDate, fmtInt } from '@/shared/lib/format'
@@ -110,7 +111,7 @@ export function IntervencionItem({ item, hideSpeaker = false, hideSession = fals
               {item.tema}
             </button>
           ) : !hideSession && item.reunionId && item.temaId ? (
-            <PrefetchLink to={`/sesiones/${item.reunionId}?vista=discursos&tema=${item.temaId}`} className="rounded-sm hover:text-accent hover:underline">
+            <PrefetchLink to={sesionTemaHref(item.reunionId, item.temaId)} className="rounded-sm hover:text-accent hover:underline">
               {item.tema}
             </PrefetchLink>
           ) : (

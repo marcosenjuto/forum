@@ -41,7 +41,12 @@ const pages: RouteObject[] = [
   page('votaciones/:id', () => import('@/features/votaciones/pages/VotacionDetailPage'), 'VotacionDetailPage'),
 
   page('sesiones', () => import('@/features/sesiones/pages/SesionesPage'), 'SesionesPage'),
-  page('sesiones/:id', () => import('@/features/sesiones/pages/SesionDetailPage'), 'SesionDetailPage'),
+  // Explorador de una sesión: la sesión entera, un tema del temario o una votación (con su debate), cada uno con su URL.
+  page('sesiones/:id', () => import('@/features/sesiones/pages/SesionDetailPage'), 'SesionDetailPage', [
+    { index: true, lazy: async () => ({ Component: (await import('@/features/sesiones/pages/SesionInicioPage')).SesionInicioPage }) },
+    page('tema/:temaId', () => import('@/features/sesiones/pages/SesionTemaPage'), 'SesionTemaPage'),
+    page('votacion/:vid', () => import('@/features/sesiones/pages/SesionVotacionPage'), 'SesionVotacionPage'),
+  ]),
 
   page('intervenciones', () => import('@/features/intervenciones/pages/IntervencionesPage'), 'IntervencionesPage'),
   page('intervenciones/:id', () => import('@/features/intervenciones/pages/IntervencionDetailPage'), 'IntervencionDetailPage'),

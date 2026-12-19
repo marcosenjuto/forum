@@ -16,12 +16,13 @@ const CONTEOS: ReadonlyArray<{ voto: Voto; label: string; campo: 'afirmativos' |
 export function VotacionTotales({ votacion }: { votacion: VotacionDetalle | undefined }) {
   return (
     <Card as="section" padding="flush">
-      <div className="px-4 py-3 sm:px-5">
+      {/* Consultas de contenedor: la misma franja va a todo el ancho (ficha) o en la columna del explorador de la sesión. */}
+      <div className="@container px-4 py-3 sm:px-5">
         {!votacion ? (
           <Skeleton className="h-16 w-full" />
         ) : (
           <div className="flex flex-col gap-2.5">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3 @md:grid-cols-3 @4xl:grid-cols-6">
               {CONTEOS.map(({ voto, label, campo }) => (
                 <Stat
                   key={voto}

@@ -1,5 +1,6 @@
 import { Filter, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { sesionVotacionHref } from '@/features/sesiones/links'
 import { useVotacionVotos } from '@/features/votaciones/api/queries'
 import { useBlocColor } from '@/shared/api/catalog'
 import type { OradorResumen, ValorVoto, VotacionResumen } from '@/shared/api/contracts'
@@ -20,6 +21,8 @@ export interface ExplorerScope {
   reunionId?: string
   /** Solo el debate de esa votación (los temas del diario que le corresponden). */
   votacionId?: number
+  /** Solo un tema del diario. */
+  temaId?: string
   personaId?: string
   expediente?: string
 }
@@ -122,8 +125,9 @@ export function IntervencionesExplorer({
   const votos = useVotacionVotos(votacionRef || null)
   const votoDe = useMemo(() => new Map((votos.data ?? []).flatMap((v) => (v.persona ? [[v.persona.id, v.valor] as const] : []))), [votos.data])
 
+  const temaFiltro = scope.temaId ?? (conTema && temaId ? temaId : undefined)
   const scopeParams = { reunionId: scope.reunionId, votacionId: scope.votacionId, personaId: scope.personaId, expediente: scope.expediente }
-  const facetasQuery = useOradores({ ...scopeParams, temaId: conTema && temaId ? temaId : undefined }, facetas)
+  const facetasQuery = useOradores({ ...scopeParams, temaId: temaFiltro }, facetas)
   const listaOradores = useMemo(() => facetasQuery.data ?? [], [facetasQuery.data])
   const bloques = useMemo(() => {
     const map = new Map<string, { id: string; nombre: string; turnos: number }>()
@@ -143,7 +147,7 @@ export function IntervencionesExplorer({
       reunionId: scope.reunionId,
       votacionId: scope.votacionId,
       expediente: scope.expediente,
-      temaId: conTema && temaId ? temaId : undefined,
+      temaId: temaFiltro,
       q: buscando ? q.trim() : undefined,
       personaId: oradores.length ? oradores : undefined,
       bloqueId: bloqueId || undefined,
@@ -417,7 +421,7 @@ function TramoHeader({
         <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs" aria-label="Votaciones de este tramo">
           {votaciones.map((v) => (
             <li key={v.id} className="flex items-center gap-1.5">
-              <PrefetchLink to={`/votaciones/${v.id}`} className="font-medium text-ink hover:text-accent hover:underline">
+              <PrefetchLink to={v.reunionId ? sesionVotacionHref(v.reunionId, v.id) : `/votaciones/${v.id}`} prefetchPath={`/votaciones/${v.id}`} className="font-medium text-ink hover:text-accent hover:underline">
                 Votación {fmtTime(v.fechaHora)}
                 {v.numero != null ? ` · Acta ${v.numero}` : ''}
               </PrefetchLink>

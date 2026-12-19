@@ -1,4 +1,5 @@
 import { ExternalLink, FileText, Video, type LucideIcon } from 'lucide-react'
+import { sesionVotacionHref } from '@/features/sesiones/links'
 import type { VotacionDetalle } from '@/shared/api/contracts'
 import { fmtDateTime } from '@/shared/lib/format'
 import { personName } from '@/shared/lib/names'
@@ -13,10 +14,11 @@ interface Enlace {
 }
 
 /**
- * Renglón único de metadatos de una votación, debajo del título: sesión (enlazada), acta, resultado y quórum,
+ * Renglón único de metadatos de una votación, debajo del título: sesión (y el enlace a verla en la sesión), acta, resultado y quórum,
  * fecha, mayoría requerida, presidencia, orden del día y fuentes oficiales como enlaces chicos.
+ * Dentro del explorador de la sesión (`enSesion`) la sesión ya está a la vista: en su lugar va la ficha completa.
  */
-export function VotacionMeta({ votacion }: { votacion: VotacionDetalle }) {
+export function VotacionMeta({ votacion, enSesion = false }: { votacion: VotacionDetalle; enSesion?: boolean }) {
   const sesion = `Período ${votacion.periodo} · Reunión ${votacion.reunionNo}`
   const presidente = votacion.presidente
   const enlaces = [
@@ -29,15 +31,18 @@ export function VotacionMeta({ votacion }: { votacion: VotacionDetalle }) {
     <MetaLine
       label="Datos de la votación"
       items={[
-        votacion.reunionId ? (
-          <Tooltip content="Ver la sesión completa">
-            <PrefetchLink to={`/sesiones/${votacion.reunionId}`} className="rounded-sm font-medium text-accent hover:underline">
-              {sesion}
+        enSesion ? null : sesion,
+        enSesion ? (
+          <PrefetchLink to={`/votaciones/${votacion.id}`} className="rounded-sm font-medium text-accent hover:underline">
+            Ficha completa
+          </PrefetchLink>
+        ) : votacion.reunionId ? (
+          <Tooltip content="El temario de la sesión, esta votación y su debate">
+            <PrefetchLink to={sesionVotacionHref(votacion.reunionId, votacion.id)} prefetchPath={`/reuniones/${votacion.reunionId}`} className="rounded-sm font-medium text-accent hover:underline">
+              Ver en la sesión
             </PrefetchLink>
           </Tooltip>
-        ) : (
-          sesion
-        ),
+        ) : null,
         votacion.numero != null ? `Acta ${votacion.numero}` : null,
         <span className="flex items-center gap-1.5">
           <ResultadoBadge resultado={votacion.resultado} />

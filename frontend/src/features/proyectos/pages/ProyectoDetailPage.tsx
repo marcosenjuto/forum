@@ -8,6 +8,7 @@ import { personName } from '@/shared/lib/names'
 import { useIdParam } from '@/shared/lib/params'
 import { Badge, Card, DataTable, ErrorState, NotFoundState, PageHeader, Skeleton, type Column, Titulo } from '@/shared/ui'
 import { useProyecto } from '../api/queries'
+import { TratamientosProyecto } from '../components/TratamientosProyecto'
 
 export function ProyectoDetailPage() {
   const id = useIdParam()
@@ -56,6 +57,7 @@ export function ProyectoDetailPage() {
           </ul>
         </Card>
       ) : null}
+      <TratamientosProyecto tratamientos={proyecto ? (proyecto.tratamientos ?? []) : undefined} votaciones={proyecto?.listaVotaciones ?? []} />
       <Card as="section" padding="flush" title="Votaciones en el recinto">
         <DataTable caption="Votaciones del proyecto" columns={columns} rows={proyecto?.listaVotaciones} rowKey={(v) => v.id} loading={isPending} empty="Este proyecto no tiene votaciones nominales vinculadas." />
       </Card>

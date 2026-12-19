@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react'
-import { useBlocColor } from '@/shared/api/catalog'
 import type { BloqueRef, ValorVoto, VotacionBloque, VotoDeVotacion } from '@/shared/api/contracts'
-import { Hemiciclo, StackedShareBar, type HemicicloSeat } from '@/shared/charts'
+import { StackedShareBar } from '@/shared/charts'
 import { METRICAS } from '@/shared/domain/metricas'
 import { conteoSegments, VALORES_VOTO, VOTO_META } from '@/shared/domain/votes'
 import { isApiError } from '@/shared/lib/api'
 import { fmtInt, fmtPct, normalizeText } from '@/shared/lib/format'
-import { blocName, blocShort, personName } from '@/shared/lib/names'
-import { useToggleSelection } from '@/shared/lib/hooks'
+import { blocName } from '@/shared/lib/names'
 import { useNumericIdParam } from '@/shared/lib/params'
 import {
   Badge,
@@ -21,79 +19,29 @@ import {
   PageHeader,
   PersonaCell,
   PrefetchLink,
-  ResultadoBadge,
   SearchInput,
-  Segmented,
   Select,
   Skeleton,
   VoteBadge,
   type Column,
   Titulo,
 } from '@/shared/ui'
-import { DiputadoPanel } from '@/features/diputados/components/DiputadoPanel'
-import { useHemiciclo, useVotacion, useVotacionVotos } from '../api/queries'
+import { useVotacion, useVotacionVotos } from '../api/queries'
 import { DebateDeVotacion } from '../components/DebateDeVotacion'
-import { DisidentesCard } from '../components/DisidentesCard'
+import { GrupoVotaciones } from '../components/GrupoVotaciones'
 import { VotacionMeta } from '../components/VotacionMeta'
+import { VotacionRecinto } from '../components/VotacionRecinto'
 import { VotacionTotales } from '../components/VotacionTotales'
 
 const POSICION: Record<string, string> = { AFIRMATIVO: 'A favor', NEGATIVO: 'En contra', ABSTENCION: 'Abstención', EMPATE: 'Dividido' }
 export function VotacionDetailPage() {
   const id = useNumericIdParam()
-  const colorOf = useBlocColor()
   const { data: votacion, isPending, error, refetch } = useVotacion(id)
   const votos = useVotacionVotos(id)
-  const hemiciclo = useHemiciclo({ votacionId: id ?? undefined }, id !== null)
-  const [colorear, setColorear] = useState<'voto' | 'bloque'>('voto')
   const [q, setQ] = useState('')
   const [valor, setValor] = useState<ValorVoto | null>(null)
   const [bloqueId, setBloqueId] = useState<string | null>(null)
   const [soloDisidentes, setSoloDisidentes] = useState(false)
-  // Banca elegida en el hemiciclo (o fila de la lista): reemplaza la lista de la derecha por el panel del diputado.
-  const seleccion = useToggleSelection<string>()
-
-  // `disidente` lo calcula la API (misma regla que en el perfil): true solo si votó A/N/Abs distinto a la mayoría de un bloque de 2 o más.
-  const disidentes = useMemo(() => (votos.data ?? []).filter((v) => v.disidente === true), [votos.data])
-  const posiciones = useMemo(() => new Map((votacion?.bloques ?? []).map((b) => [b.bloque.id, b])), [votacion])
-
-  const seats = useMemo<HemicicloSeat[]>(() => {
-    const data = hemiciclo.data
-    if (!data) return []
-    // Las bancas se agrupan por bloque (de mayor a menor) para que cada bloque forme una cuña.
-    const orden = new Map(data.bloques.map((b, index) => [b.bloque?.id ?? '', index]))
-    return [...data.bancas]
-      .sort((a, b) => (orden.get(a.bloque?.id ?? '') ?? 999) - (orden.get(b.bloque?.id ?? '') ?? 999) || (a.valor ?? '').localeCompare(b.valor ?? ''))
-      .map((banca) => ({
-        id: banca.persona.id,
-        label: personName(banca.persona.nombreCompleto),
-        voto: banca.valor,
-        bloque: banca.bloque,
-        color: colorear === 'voto' ? (banca.valor ? VOTO_META[banca.valor].color : 'var(--line-strong)') : colorOf(banca.bloque),
-        group: colorear === 'voto' ? (banca.valor ?? 'SIN') : (banca.bloque?.id ?? 'sin-bloque'),
-        groupLabel: colorear === 'voto' ? (banca.valor ? VOTO_META[banca.valor].label : 'Sin voto') : blocShort(banca.bloque?.nombre) || 'Sin bloque',
-      }))
-  }, [hemiciclo.data, colorear, colorOf])
-
-  const elegido = useMemo(() => {
-    const personaId = seleccion.selected
-    if (personaId === null) return null
-    const voto = votos.data?.find((v) => v.persona?.id === personaId)
-    const banca = hemiciclo.data?.bancas.find((b) => b.persona.id === personaId)
-    const persona = voto?.persona ?? banca?.persona
-    if (!persona) return null
-    const bloque = voto ? voto.bloque : (banca?.bloque ?? null)
-    return {
-      personaId,
-      nombre: personName(persona.nombreCompleto),
-      bloque,
-      distrito: voto?.distrito ?? banca?.distrito ?? null,
-      voto: {
-        valor: voto?.valor ?? banca?.valor ?? null,
-        posicionBloque: bloque ? posiciones.get(bloque.id)?.posicionMayoritaria : null,
-        disidente: voto?.disidente ?? null,
-      },
-    }
-  }, [seleccion.selected, votos.data, hemiciclo.data, posiciones])
 
   const filas = useMemo(() => {
     const needle = normalizeText(q)
@@ -161,46 +109,12 @@ export function VotacionDetailPage() {
       {/* Sin migas: el renglón de metadatos ya enlaza la sesión y la navegación principal lleva a Votaciones. */}
       <PageHeader compact title={isPending ? <Skeleton className="h-10 w-full max-w-2xl" /> : <Titulo className="text-balance" texto={votacion.titulo} />}>
         {votacion ? <VotacionMeta votacion={votacion} /> : <Skeleton className="h-5 w-full max-w-xl" />}
+        {votacion ? <GrupoVotaciones votaciones={votacion.grupoVotaciones ?? []} actual={votacion.id} hrefDe={(v) => `/votaciones/${v.id}`} /> : null}
       </PageHeader>
 
       <VotacionTotales votacion={votacion} />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-        <Card as="section">
-          <Hemiciclo
-            seats={seats}
-            total={hemiciclo.data?.total}
-            loading={hemiciclo.isPending}
-            error={hemiciclo.error}
-            onRetry={() => void hemiciclo.refetch()}
-            ariaLabel="Hemiciclo con el voto de cada banca"
-            center={votacion ? <ResultadoBadge resultado={votacion.resultado} /> : undefined}
-            selectedId={seleccion.selected}
-            onSeatClick={(seat) => seleccion.toggle(String(seat.id))}
-            onDeselect={seleccion.clear}
-            toolbar={<Segmented label="Colorear por" size="sm" value={colorear} onChange={setColorear} options={[{ value: 'voto', label: 'Por voto' }, { value: 'bloque', label: 'Por bloque' }]} />}
-          />
-        </Card>
-        {elegido ? (
-          <Card as="div">
-            <DiputadoPanel
-              key={elegido.personaId}
-              {...elegido}
-              anio={votacion ? new Date(votacion.fechaHora).getFullYear() : undefined}
-              volverA="Votaron distinto a su bloque"
-              onClose={seleccion.clear}
-            />
-          </Card>
-        ) : (
-          <DisidentesCard
-            disidentes={disidentes}
-            loading={votos.isPending}
-            posicionDe={(bloqueId) => posiciones.get(bloqueId ?? '')?.posicionMayoritaria}
-            selectedId={seleccion.selected}
-            onSelect={seleccion.select}
-          />
-        )}
-      </div>
+      {id !== null ? <VotacionRecinto key={id} votacionId={id} votacion={votacion} /> : null}
 
       {votacion ? <DebateDeVotacion votacion={votacion} /> : null}
 

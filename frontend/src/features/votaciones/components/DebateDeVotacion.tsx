@@ -1,7 +1,8 @@
 import { IntervencionesExplorer } from '@/features/intervenciones/components/IntervencionesExplorer'
+import { sesionHref, sesionTemaHref } from '@/features/sesiones/links'
 import type { VotacionDetalle } from '@/shared/api/contracts'
 import { fmtInt } from '@/shared/lib/format'
-import { Card, EmptyState, PrefetchLink } from '@/shared/ui'
+import { Card, EmptyState, PrefetchLink, Titulo } from '@/shared/ui'
 
 const CRITERIO: Record<string, string> = {
   orden_dia: 'por el número de Orden del Día',
@@ -39,7 +40,7 @@ export function DebateDeVotacion({ votacion }: { votacion: VotacionDetalle }) {
           title="El Diario de Sesiones de esta reunión todavía no está procesado"
           description="Cuando se procese, acá vas a poder leer cada intervención junto al voto de quien habló."
           action={
-            <PrefetchLink to={`/sesiones/${reunionId}`} className="text-sm font-medium text-accent hover:underline">
+            <PrefetchLink to={sesionHref(reunionId)} className="text-sm font-medium text-accent hover:underline">
               Ver la sesión
             </PrefetchLink>
           }
@@ -72,9 +73,9 @@ export function DebateDeVotacion({ votacion }: { votacion: VotacionDetalle }) {
             </span>
             <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
               {debate.temas.map((t) => (
-                <PrefetchLink key={t.id} to={`/sesiones/${reunionId}?vista=discursos&tema=${t.id}`} className="line-clamp-1 max-w-full text-accent hover:underline" title={t.titulo ?? undefined}>
+                <PrefetchLink key={t.id} to={sesionTemaHref(reunionId, t.id)} className="line-clamp-1 max-w-full text-accent hover:underline" title={t.titulo ?? undefined}>
                   {t.numero ? `${t.numero}. ` : ''}
-                  {t.titulo ?? 'Tema sin título'}
+                  <Titulo texto={t.titulo} fallback="Tema sin título" />
                 </PrefetchLink>
               ))}
             </span>

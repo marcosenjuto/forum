@@ -3066,6 +3066,9 @@
    "presentes": 216,
    "quorum": true,
    "margen": 207,
+   "fase": "GENERAL",
+   "parte": null,
+   "grupo": null,
    "sinVotar": 2,
    "presidente": {
     "nombre": "MENEM, MARTIN",
@@ -3369,7 +3372,8 @@
      }
     ],
     "intervenciones": 5
-   }
+   },
+   "grupoVotaciones": []
   }
  },
  "/votaciones/5473/votos": {
@@ -4784,7 +4788,10 @@
      "ausentes": 40,
      "presentes": 216,
      "quorum": true,
-     "margen": 207
+     "margen": 207,
+     "fase": "GENERAL",
+     "parte": null,
+     "grupo": null
     },
     {
      "id": 5476,
@@ -4804,7 +4811,10 @@
      "ausentes": 31,
      "presentes": 225,
      "quorum": true,
-     "margen": 13
+     "margen": 13,
+     "fase": "APARTAMIENTO",
+     "parte": null,
+     "grupo": null
     },
     {
      "id": 5480,
@@ -4824,7 +4834,10 @@
      "ausentes": 46,
      "presentes": 210,
      "quorum": true,
-     "margen": 126
+     "margen": 126,
+     "fase": "APARTAMIENTO",
+     "parte": null,
+     "grupo": null
     },
     {
      "id": 5479,
@@ -4844,7 +4857,10 @@
      "ausentes": 54,
      "presentes": 202,
      "quorum": true,
-     "margen": 56
+     "margen": 56,
+     "fase": "APARTAMIENTO",
+     "parte": null,
+     "grupo": null
     }
    ],
    "diario": {
@@ -4857,7 +4873,8 @@
     "turnos": 1383,
     "presentes": 0,
     "ausentes": 15,
-    "fuenteUrl": null
+    "provisoria": false,
+    "fuenteUrl": "https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-142/diario_2024112718.pdf"
    },
    "temas": [
     {
@@ -4869,7 +4886,9 @@
      "pagina": 5,
      "ordenDia": null,
      "expedientes": [],
-     "intervenciones": 1
+     "intervenciones": 1,
+     "primeraIntervencion": 1,
+     "votaciones": []
     },
     {
      "id": "HCDN142R18-T002",
@@ -4880,7 +4899,9 @@
      "pagina": null,
      "ordenDia": null,
      "expedientes": [],
-     "intervenciones": 19
+     "intervenciones": 19,
+     "primeraIntervencion": 2,
+     "votaciones": []
     },
     {
      "id": "HCDN142R18-T003",
@@ -4891,7 +4912,9 @@
      "pagina": 5,
      "ordenDia": null,
      "expedientes": [],
-     "intervenciones": 0
+     "intervenciones": 0,
+     "primeraIntervencion": null,
+     "votaciones": []
     },
     {
      "id": "HCDN142R18-T004",
@@ -4902,7 +4925,9 @@
      "pagina": 6,
      "ordenDia": null,
      "expedientes": [],
-     "intervenciones": 0
+     "intervenciones": 0,
+     "primeraIntervencion": null,
+     "votaciones": []
     },
     {
      "id": "HCDN142R18-T005",
@@ -4913,7 +4938,9 @@
      "pagina": 8,
      "ordenDia": null,
      "expedientes": [],
-     "intervenciones": 0
+     "intervenciones": 0,
+     "primeraIntervencion": null,
+     "votaciones": []
     },
     {
      "id": "HCDN142R18-T006",
@@ -4924,7 +4951,9 @@
      "pagina": 9,
      "ordenDia": null,
      "expedientes": [],
-     "intervenciones": 0
+     "intervenciones": 0,
+     "primeraIntervencion": null,
+     "votaciones": []
     },
     {
      "id": "HCDN142R18-T007",
@@ -4935,7 +4964,9 @@
      "pagina": 10,
      "ordenDia": null,
      "expedientes": [],
-     "intervenciones": 0
+     "intervenciones": 0,
+     "primeraIntervencion": null,
+     "votaciones": []
     },
     {
      "id": "HCDN142R18-T008",
@@ -4946,7 +4977,9 @@
      "pagina": 11,
      "ordenDia": null,
      "expedientes": [],
-     "intervenciones": 2
+     "intervenciones": 2,
+     "primeraIntervencion": 21,
+     "votaciones": []
     }
    ],
    "asistenciaDiario": [
@@ -5676,7 +5709,7 @@
      "periodo": 144,
      "reunionNo": 9,
      "numero": 3,
-     "reunionId": null,
+     "reunionId": "HCDN144R09",
      "fechaHora": "2026-10-21T13:04:11",
      "titulo": "APARTAMIENTO DE REGLAMENTO SOLICITADO POR EL DIP. YEDLIN, PABLO RAÚL. EXPTE. 4981-D-2026.",
      "tipo": "NOMINAL",
@@ -5689,9 +5722,13 @@
      "ausentes": 15,
      "presentes": 242,
      "quorum": true,
-     "margen": 9
+     "margen": 9,
+     "fase": "APARTAMIENTO",
+     "parte": null,
+     "grupo": null
     }
-   ]
+   ],
+   "tratamientos": []
   }
  },
  "/analitica/similitud/bloques": {
