@@ -248,8 +248,8 @@ non-browser clients and refuses hotlinking, so they are collected once from a br
 | output | content |
 | --- | --- |
 | `forum-data/raw/hcdn/fotos/<foto_code>.jpg` + `manifest.json` | byte-exact images, HTTP status, size, sha256 |
-| `frontend/public/fotos/<persona_id>.webp` / `s/<persona_id>.webp` | 192 px / 64 px square crops (WebP q80); override the folder with `FORUM_FOTOS_OUT` |
-| `frontend/public/fotos/index.json` | persona ids with a photo: the UI asks only for files that exist |
+| `frontend/fotos/<persona_id>.webp` / `s/<persona_id>.webp` | 192 px / 64 px square crops (WebP q80); override the folder with `FORUM_FOTOS_OUT` |
+| `frontend/fotos/index.json` | persona ids with a photo: the UI asks only for files that exist |
 | `forum-data/normalized/_fotos_report.md` | codes without image, discarded placeholders, personas with a code but no photo |
 
 Keyed by persona (every API reference carries the id). A persona with several codes gets the photo of the code

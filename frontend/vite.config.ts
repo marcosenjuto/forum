@@ -1,10 +1,39 @@
+import { createReadStream, statSync } from 'node:fs'
+import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
+import type { Connect, Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+/** Fotos de diputados: fuera de `public/` para que el build no las recopie (ver scripts/fotos-build.mjs). */
+const FOTOS_DIR = fileURLToPath(new URL('./fotos', import.meta.url))
+const FOTOS_TYPES: Record<string, string> = { '.webp': 'image/webp', '.json': 'application/json' }
+
+/** Sirve `fotos/` en `/fotos/*` con `vite` y `vite preview`, como lo hacía `public/`. */
+function serveFotos(): Plugin {
+  const middleware: Connect.NextHandleFunction = (req, res, next) => {
+    const path = normalize(join(FOTOS_DIR, decodeURIComponent((req.url ?? '/').split('?')[0])))
+    if (!path.startsWith(FOTOS_DIR + sep)) return next()
+    const file = statSync(path, { throwIfNoEntry: false })
+    if (!file?.isFile()) return next()
+    res.setHeader('Content-Type', FOTOS_TYPES[extname(path)] ?? 'application/octet-stream')
+    res.setHeader('Content-Length', file.size)
+    createReadStream(path).pipe(res)
+  }
+  return {
+    name: 'forum:serve-fotos',
+    configureServer: (server) => void server.middlewares.use('/fotos', middleware),
+    configurePreviewServer: (server) => void server.middlewares.use('/fotos', middleware),
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), serveFotos()],
+  build: {
+    // `dist/fotos` se conserva entre builds: lo limpia y sincroniza scripts/fotos-build.mjs (`npm run build`).
+    emptyOutDir: false,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

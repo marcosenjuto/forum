@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 
 /**
- * Fotos oficiales de diputados, autoalojadas: las genera la etapa `fotos` del pipeline en `public/fotos/`
+ * Fotos oficiales de diputados, autoalojadas: las genera la etapa `fotos` del pipeline en `frontend/fotos/`
+ * (fuera de `public/`: el build las sincroniza en `dist/fotos/` sin recopiarlas, ver scripts/fotos-build.mjs)
  * (el sitio de la HCDN no deja hotlinkear sus imágenes). `index.json` lista los ids de persona con foto,
  * así nunca se pide un archivo que no existe; si falta o falla, no se muestran fotos y quedan las iniciales.
  */

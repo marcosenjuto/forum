@@ -7,4 +7,5 @@ coverage/
 .turbo/
 forum-data/
 # Fotos de diputados (las genera pipeline/fotos; se suben con el deploy, no al repo)
+frontend/fotos/
 frontend/public/fotos/

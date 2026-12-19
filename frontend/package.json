@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/fotos-build.mjs clean && tsc -b && vite build && node scripts/fotos-build.mjs sync",
+    "fotos:sync": "node scripts/fotos-build.mjs sync",
     "typecheck": "tsc -b --noEmit",
     "lint": "oxlint",
     "test": "vitest run --project unit --project dom",
