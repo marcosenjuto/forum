@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PersonaDetalle, PersonaListada, VotacionDetalle } from '@/shared/api/contracts'
 import { personName } from '@/shared/lib/names'
@@ -8,6 +8,7 @@ import { displayTitle } from '@/shared/lib/titles'
 import { ThemeProvider } from '@/shared/theme/theme'
 import { TooltipProvider } from '@/shared/ui'
 import { IDS, installApiMock, payload, type ApiMock } from '@/test/mocks/apiMock'
+import { resetSubpageTrail } from './layout/subpages'
 import { routes } from './router'
 
 /**
@@ -16,8 +17,11 @@ import { routes } from './router'
  * errores ni advertencias de React (claves, anidamiento inválido, props desconocidas).
  */
 function renderRoute(path: string) {
+  return renderRouter(createMemoryRouter(routes, { initialEntries: [path] }))
+}
+
+function renderRouter<R extends Parameters<typeof RouterProvider>[0]['router']>(router: R) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
@@ -30,11 +34,16 @@ function renderRoute(path: string) {
   return { router, queryClient }
 }
 
-/** Páginas completas de una sección de Inicio: sin menú principal, con la flecha de vuelta a su ancla. */
-function seccionDe(path: string): string | null {
+/**
+ * Páginas de una sección de Inicio, sin menú principal: la lista completa (flecha de vuelta a su ancla) y la ficha de
+ * cada elemento (flecha de vuelta a la lista cuando no hay historial).
+ */
+function seccionDe(path: string): { seccion: string; detalle: boolean } | null {
   const pathname = path.split(/[?#]/)[0] ?? ''
-  if (['/bloques', '/diputados', '/votaciones', '/proyectos'].includes(pathname)) return pathname.slice(1)
-  if (pathname === '/analisis' || pathname.startsWith('/analisis/')) return 'analisis'
+  if (['/bloques', '/diputados', '/votaciones', '/proyectos'].includes(pathname)) return { seccion: pathname.slice(1), detalle: false }
+  if (pathname === '/analisis' || pathname.startsWith('/analisis/')) return { seccion: 'analisis', detalle: false }
+  const ficha = /^\/(bloques|diputados|votaciones|proyectos)\/[^/]+$/.exec(pathname)
+  if (ficha) return { seccion: ficha[1] as string, detalle: true }
   return null
 }
 
@@ -120,17 +129,24 @@ describe('rutas', () => {
     const pedidas = new Set(apiMock.calls.map((call) => call.split('?')[0]))
     for (const call of calls) expect(pedidas, `falta la consulta a ${call}`).toContain(call)
 
-    // El shell siempre está: navegación (el menú principal o, en las páginas completas de una sección de Inicio, la
+    // El shell siempre está: navegación (el menú principal o, en la lista y las fichas de una sección de Inicio, la
     // barra con la flecha de vuelta), fecha de corte de los datos en el pie (lleva a Metodología) y atribución de la
     // fuente. La cobertura completa vive en Metodología, no en una franja de todas las pantallas.
-    const seccion = seccionDe(path)
-    if (seccion === null) {
+    const ubicacion = seccionDe(path)
+    if (ubicacion === null) {
       expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: /^Volver a Inicio/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('navigation', { name: 'Ubicación' })).not.toBeInTheDocument()
+    } else if (!ubicacion.detalle) {
+      expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /^Volver a Inicio/ })).toHaveAttribute('href', `/#${ubicacion.seccion}`)
     } else {
       expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
-      expect(screen.getByRole('link', { name: /^Volver a Inicio/ })).toHaveAttribute('href', `/#${seccion}`)
+      expect(within(screen.getByRole('navigation', { name: 'Ubicación' })).getByRole('link', { name: /^Volver a / })).toHaveAttribute('href', `/${ubicacion.seccion}`)
     }
+    // Nada en la página lleva a un ancla de Inicio salvo la flecha de una lista.
+    const anclas = screen.queryAllByRole('link').filter((link) => /^\/#/.test(link.getAttribute('href') ?? ''))
+    if (ubicacion?.detalle) expect(anclas).toEqual([])
+    else if (ubicacion) expect(anclas.map((link) => link.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^Volver a Inicio/)])
     expect(await screen.findByRole('link', { name: /^Datos hasta / })).toHaveAttribute('href', '/metodologia')
     expect(screen.queryByText('Identidades anteriores a 2010 reconstruidas desde las actas', { exact: false })).not.toBeInTheDocument()
     expect(screen.queryByText('Datos de muestra')).not.toBeInTheDocument()
@@ -343,26 +359,96 @@ describe('rutas', () => {
     expect(screen.getByRole('link', { name: /^Volver a Inicio/ })).toHaveAttribute('href', '/#analisis')
   })
 
-  it.each([`/bloques/${IDS.bloque}`, `/proyectos/${IDS.proyecto}`, `/diputados/${IDS.persona}`, `/votaciones/${IDS.votacion}`])(
-    '%s (detalle) conserva el menú principal',
-    async (path) => {
-      renderRoute(path)
-      await screen.findByRole('heading', { level: 1 }, { timeout: 25_000 })
-      expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: /^Volver a Inicio/ })).not.toBeInTheDocument()
-    },
-  )
+  it.each([
+    [`/bloques/${IDS.bloque}`, 'bloques', 'Bloques'],
+    [`/proyectos/${IDS.proyecto}`, 'proyectos', 'Proyectos'],
+    [`/diputados/${IDS.persona}`, 'diputados', 'Diputados'],
+    [`/votaciones/${IDS.votacion}`, 'votaciones', 'Votaciones'],
+  ])('%s (ficha) ya no es Inicio: sin menú principal, con la barra y, por enlace directo, la flecha a la lista', async (path, id, label) => {
+    const { router, queryClient } = renderRoute(path)
+    await screen.findByRole('heading', { level: 1 }, { timeout: 25_000 })
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Abrir menú' })).not.toBeInTheDocument()
+    // La barra conserva el logo (a Inicio), la búsqueda y el tema.
+    expect(screen.getByRole('link', { name: 'forum, ir al inicio' })).toHaveAttribute('href', '/')
+    const ubicacion = screen.getByRole('navigation', { name: 'Ubicación' })
+    // Sin historial en la app, la flecha lleva a la lista de la sección y dice adónde; no se repite la sección al lado.
+    const volver = within(ubicacion).getByRole('link', { name: `Volver a ${label}` })
+    expect(volver).toHaveAttribute('href', `/${id}`)
+    expect(volver).toHaveTextContent(label)
+    expect(within(ubicacion).getAllByRole('link')).toHaveLength(1)
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+    fireEvent.click(volver)
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: `/${id}`, hash: '' }))
+    expect(await screen.findByRole('heading', { level: 1, name: label }, { timeout: 25_000 })).toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+  })
+
+  it('lista → ficha → volver: regresa a la lista, que conserva su flecha a Inicio', async () => {
+    const { router, queryClient } = renderRoute('/votaciones')
+    await screen.findAllByText(/de [\d.]+ votaciones/, undefined, { timeout: 25_000 })
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+    // Las filas de la lista abren la ficha.
+    const filas = screen.getAllByRole('link').filter((link) => /^\/votaciones\/\d+$/.test(link.getAttribute('href') ?? ''))
+    expect(filas.length).toBeGreaterThan(0)
+    await router.navigate(`/votaciones/${IDS.votacion}`)
+    expect(await screen.findByRole('heading', { level: 1, name: displayTitle(votacion.titulo) }, { timeout: 25_000 })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Ubicación' })).getByRole('link', { name: 'Volver a Votaciones' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/votaciones'))
+    await screen.findAllByText(/de [\d.]+ votaciones/, undefined, { timeout: 25_000 })
+    expect(screen.getByRole('link', { name: 'Volver a Inicio, sección Votaciones' })).toHaveAttribute('href', '/#votaciones')
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+  })
 
   it.each([
-    [`/diputados/${IDS.persona}`, nombre, 'Diputados'],
-    [`/votaciones/${IDS.votacion}`, displayTitle(votacion.titulo), 'Votaciones'],
-  ])('fuera de Inicio, una ruta de detalle (%s) resalta su ítem del menú', async (path, heading, label) => {
-    renderRoute(path)
-    await screen.findByRole('heading', { level: 1, name: heading }, { timeout: 25_000 })
+    [`/sesiones/${IDS.reunion}`, 'Sesiones'],
+    [`/sesiones/${IDS.reunion}/votacion/${IDS.votacion}`, 'Sesiones'],
+    [`/intervenciones/${IDS.intervencion}`, 'Intervenciones'],
+  ])('%s no es sección de Inicio: conserva el menú principal con su ítem resaltado', async (path, label) => {
+    const { queryClient } = renderRoute(path)
+    await screen.findByRole('heading', { level: 1 }, { timeout: 25_000 })
+    expect(screen.queryByRole('navigation', { name: 'Ubicación' })).not.toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Principal' })
     expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
     expect(within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')).toHaveLength(1)
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+  })
+
+  describe('con el historial del navegador', () => {
+    beforeEach(() => {
+      window.history.replaceState(null, '', '/')
+      resetSubpageTrail()
+    })
+    afterEach(() => {
+      window.history.replaceState(null, '', '/')
+      resetSubpageTrail()
+    })
+
+    it('la ficha vuelve a donde se estaba retrocediendo el historial y lo dice ("← Sesión · Votaciones")', async () => {
+      window.history.replaceState(null, '', `/sesiones/${IDS.reunion}/votacion/${IDS.votacion}`)
+      const { router, queryClient } = renderRouter(createBrowserRouter(routes))
+      await screen.findByRole('navigation', { name: 'Temario de la sesión' }, { timeout: 25_000 })
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+      const desde = (window.history.state as { idx: number }).idx
+      await router.navigate(`/votaciones/${IDS.votacion}`)
+      await screen.findByRole('heading', { level: 1, name: displayTitle(votacion.titulo) }, { timeout: 25_000 })
+      const ubicacion = screen.getByRole('navigation', { name: 'Ubicación' })
+      const volver = within(ubicacion).getByRole('link', { name: 'Volver a Sesión' })
+      expect(volver).toHaveTextContent('Sesión')
+      // El href sigue siendo la lista (abrir en otra pestaña), y al lado va la sección como contexto.
+      expect(volver).toHaveAttribute('href', '/votaciones')
+      expect(within(ubicacion).getByRole('link', { name: 'Votaciones' })).toHaveAttribute('href', '/votaciones')
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+      fireEvent.click(volver)
+      // Retrocedió (misma entrada del historial), no apiló una nueva.
+      await waitFor(() => expect(router.state.location.pathname).toBe(`/sesiones/${IDS.reunion}/votacion/${IDS.votacion}`))
+      expect((window.history.state as { idx: number }).idx).toBe(desde)
+      expect(await screen.findByRole('navigation', { name: 'Principal' }, { timeout: 25_000 })).toBeInTheDocument()
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+      router.dispose()
+    })
   })
 
   it('una ruta inexistente muestra "no encontrado" dentro del shell', async () => {

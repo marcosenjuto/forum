@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useBlocColor } from '@/shared/api/catalog'
 import { Heatmap, type HeatmapCell, type HeatmapItem } from '@/shared/charts'
-import { fmtPct } from '@/shared/lib/format'
+import { fmtPct, normalizeText } from '@/shared/lib/format'
 import { blocName, blocShort } from '@/shared/lib/names'
 import { Card } from '@/shared/ui'
 import { useSimilitudBloques, useTiempoAnalisis } from '../api/queries'
@@ -17,24 +17,34 @@ export interface SimilitudBloquesProps {
   minMiembros?: number
   /** Recorte por bloque (con uno solo, la API devuelve ese bloque y todos los que tienen par con él). */
   bloqueId?: string[]
+  /** Texto: solo quedan las filas y columnas de los bloques cuyo nombre lo contiene (sin distinguir mayúsculas ni acentos). */
+  filtro?: string
   className?: string
 }
 
 /** Matriz bloque×bloque lista para el gráfico: filas con color de bloque, valores y nombres completos para el detalle. */
-function useMatrizBloques({ minComparables, minMiembros, bloqueId }: Required<Pick<SimilitudBloquesProps, 'minComparables' | 'minMiembros'>> & Pick<SimilitudBloquesProps, 'bloqueId'>) {
+function useMatrizBloques({
+  minComparables,
+  minMiembros,
+  bloqueId,
+  filtro,
+}: Required<Pick<SimilitudBloquesProps, 'minComparables' | 'minMiembros'>> & Pick<SimilitudBloquesProps, 'bloqueId' | 'filtro'>) {
   const colorOf = useBlocColor()
   const { tiempo, ready, etiqueta } = useTiempoAnalisis()
   const query = useSimilitudBloques({ ...tiempo, minComparables, minMiembros, bloqueId }, ready)
   const view = useMemo(() => {
     const data = query.data
     if (!data) return null
-    const items: HeatmapItem[] = data.bloques.map((b) => ({ id: b.id, label: blocShort(b.nombre, 22), color: colorOf(b) }))
+    // El filtro recorta la lista de bloques antes de armar la matriz: los pares de los que quedan afuera se ignoran.
+    const t = normalizeText(filtro ?? '')
+    const bloques = t ? data.bloques.filter((b) => normalizeText(`${blocName(b.nombre)} ${blocShort(b.nombre, 22)}`).includes(t)) : data.bloques
+    const items: HeatmapItem[] = bloques.map((b) => ({ id: b.id, label: blocShort(b.nombre, 22), color: colorOf(b) }))
     const values = paresToMatrix(
-      data.bloques.map((b) => b.id),
+      bloques.map((b) => b.id),
       data.pares,
     )
-    return { items, values, pares: data.pares, nombres: new Map(data.bloques.map((b) => [b.id, blocName(b.nombre)])) }
-  }, [query.data, colorOf])
+    return { items, values, pares: data.pares, filtrado: bloques.length < data.bloques.length, nombres: new Map(bloques.map((b) => [b.id, blocName(b.nombre)])) }
+  }, [query.data, colorOf, filtro])
   return { query, view, etiqueta }
 }
 
@@ -47,11 +57,15 @@ export function SimilitudBloques({
   minComparables = SIMILITUD_BLOQUES_DEFAULTS.minComparables,
   minMiembros = SIMILITUD_BLOQUES_DEFAULTS.minMiembros,
   bloqueId,
+  filtro,
   className,
 }: SimilitudBloquesProps) {
-  const { query, view, etiqueta } = useMatrizBloques({ minComparables, minMiembros, bloqueId })
+  const { query, view, etiqueta } = useMatrizBloques({ minComparables, minMiembros, bloqueId, filtro })
   const [cell, setCell] = useState<HeatmapCell | null>(null)
-  const par = cell && view ? findPar(view.pares, String(cell.row.id), String(cell.col.id)) : undefined
+  // Una celda de un bloque que el filtro sacó deja de mostrarse.
+  const visible = cell && view?.nombres.has(String(cell.row.id)) && view.nombres.has(String(cell.col.id)) ? cell : null
+  const par = visible && view ? findPar(view.pares, String(visible.row.id), String(visible.col.id)) : undefined
+  const sinCoincidencias = view?.filtrado === true && view.items.length === 0
 
   return (
     <Card
@@ -75,11 +89,11 @@ export function SimilitudBloques({
             scaleLabels={{ low: 'votan distinto', high: 'votan igual' }}
             onSelect={setCell}
             ariaLabel="Matriz de coincidencia entre bloques"
-            emptyTitle="Sin pares comparables"
-            emptyDescription="Nadie alcanza el mínimo de votaciones comparables en este recorte. Probá bajarlo."
+            emptyTitle={sinCoincidencias ? 'Ningún bloque coincide con esa búsqueda' : 'Sin pares comparables'}
+            emptyDescription={sinCoincidencias ? 'Probá con otra parte del nombre del bloque.' : 'Nadie alcanza el mínimo de votaciones comparables en este recorte. Probá bajarlo.'}
           />
         </div>
-        {cell && cell.row.id !== cell.col.id ? <ParCoincidencia a={view?.nombres.get(String(cell.row.id))} b={view?.nombres.get(String(cell.col.id))} par={par} /> : null}
+        {visible && visible.row.id !== visible.col.id ? <ParCoincidencia a={view?.nombres.get(String(visible.row.id))} b={view?.nombres.get(String(visible.col.id))} par={par} /> : null}
       </div>
     </Card>
   )

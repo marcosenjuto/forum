@@ -8,6 +8,7 @@ import { useDebouncedValue } from '@/shared/lib/hooks'
 import { blocName, personName } from '@/shared/lib/names'
 import { Dialog, ErrorState, PrefetchLink, Snippet, Spinner, Titulo } from '@/shared/ui'
 import { NAV_ITEMS } from './nav'
+import { useSubpageRoute } from './subpages'
 
 const itemClass = 'flex flex-col gap-0.5 rounded-md px-3 py-2 hover:bg-surface-2 focus-visible:bg-surface-2'
 
@@ -38,6 +39,8 @@ export function GlobalSearch() {
   const { data, isFetching: fetchingMain, error, refetch } = useApiQuery<SearchResults>(enabled ? '/search' : null, { q, limit: 5, tipos: 'personas,bloques,votaciones,proyectos' })
   const discursos = useApiQuery<SearchResults>(enabled && !fetchingMain ? '/search' : null, { q, limit: 4, tipos: 'intervenciones' })
   const intervenciones = discursos.data?.q === data?.q ? (discursos.data?.intervenciones ?? []) : []
+  // En la lista o la ficha de una sección de Inicio, "Ir a" lleva a las páginas completas y no a las anclas de Inicio.
+  const onSectionPage = useSubpageRoute() !== null
   const isFetching = fetchingMain || discursos.isFetching
 
   useEffect(() => {
@@ -179,7 +182,7 @@ export function GlobalSearch() {
               <ul>
                 {NAV_ITEMS.filter((item) => item.description).map((item) => (
                   <li key={item.to}>
-                    <Link to={item.to} onClick={close} className="group flex items-center justify-between gap-3 rounded-md px-3 py-2 hover:bg-surface-2">
+                    <Link to={onSectionPage ? (item.page ?? item.to) : item.to} onClick={close} className="group flex items-center justify-between gap-3 rounded-md px-3 py-2 hover:bg-surface-2">
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-ink">{item.label}</span>
                         <span className="block truncate text-xs text-ink-muted">{item.description}</span>

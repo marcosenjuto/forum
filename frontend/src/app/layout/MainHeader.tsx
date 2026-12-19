@@ -10,7 +10,7 @@ import { isNavItemActive, NAV_ITEMS } from './nav'
 import { NavigationProgress } from './NavigationProgress'
 import { ThemeToggle } from './ThemeToggle'
 
-/** Encabezado con el menú principal: Inicio y las páginas de detalle. Las páginas completas de una sección usan `SubpageBar`. */
+/** Encabezado con el menú principal: Inicio y las páginas aparte (Sesiones, Intervenciones, Metodología y sus fichas). Las listas y fichas de una sección de Inicio usan `SubpageBar`. */
 export function MainHeader() {
   const { pathname } = useLocation()
   // En Inicio, Bloques, Diputados, Votaciones, Proyectos y Análisis son secciones: se resalta la que está en pantalla.

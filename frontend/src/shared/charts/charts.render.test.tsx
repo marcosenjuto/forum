@@ -171,6 +171,18 @@ describe('<Hemiciclo> selección de una banca', () => {
     expect(onDeselect).toHaveBeenCalledTimes(1)
   })
 
+  it('`highlighted` deja a pleno esas bancas (y la elegida) y atenúa el resto; vacío no atenúa nada', async () => {
+    const opacidades = (container: HTMLElement) => [...container.querySelectorAll('svg[role="img"] > circle')].map((c) => c.getAttribute('opacity'))
+    const { container, rerender } = render(<Hemiciclo seats={SEATS} ariaLabel="Recinto" showLegend={false} highlighted={['A-1', 'C-3']} selectedId="D-0" />)
+    await screen.findByRole('img', { name: /Recinto/ })
+    const plenas = SEATS.flatMap((seat, i) => (opacidades(container)[i] === '1' ? [seat.id] : []))
+    expect(plenas).toEqual(['A-1', 'C-3', 'D-0'])
+    expect(opacidades(container).filter((o) => o !== '1')).toHaveLength(SEATS.length - 3)
+
+    rerender(<Hemiciclo seats={SEATS} ariaLabel="Recinto" showLegend={false} highlighted={[]} />)
+    expect(opacidades(container).every((o) => o === '1')).toBe(true)
+  })
+
   it('los controles superpuestos se dibujan dentro de la figura', async () => {
     render(<Hemiciclo seats={SEATS} ariaLabel="Recinto" showLegend={false} toolbar={<button type="button">Por voto</button>} />)
     const boton = await screen.findByRole('button', { name: 'Por voto' })
