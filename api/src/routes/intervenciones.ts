@@ -269,7 +269,7 @@ export function registerIntervenciones(app: App) {
     const id = c.req.param('id');
     // Un solo viaje a cada base, en paralelo: la fila, sus expedientes y sus vecinas se resuelven por id.
     const yo = '(SELECT reunion_id, orden, tema_id FROM intervenciones WHERE intervencion_id = ?)';
-    const [[rows, expedientes, anterior, siguiente, posicion], texto] = await Promise.all([
+    const [[rows, expedientes, anterior, siguiente], texto] = await Promise.all([
       batch(c.env.DB, [
         [
           `SELECT ${SELECT}, i.acotaciones, i.fuente_pdf, i.distrito_id, d.nombre AS distrito
@@ -287,7 +287,6 @@ export function registerIntervenciones(app: App) {
             ORDER BY n.orden ASC LIMIT 1`,
           [id],
         ],
-        [`SELECT count(*) AS n FROM ${yo} yo JOIN intervenciones n ON n.reunion_id = yo.reunion_id AND n.orden < yo.orden`, [id]],
       ]),
       c.env.DB_TEXT
         ? c.env.DB_TEXT.prepare('SELECT texto FROM intervenciones_texto WHERE intervencion_id = ?').bind(id).first<{ texto: string }>()
@@ -306,7 +305,6 @@ export function registerIntervenciones(app: App) {
       expedientes: expedientes.map((e) => ({ expediente: e.expediente, proyectoId: e.proyecto_id })),
       anteriorId: anterior[0]?.intervencion_id ?? null,
       siguienteId: siguiente[0]?.intervencion_id ?? null,
-      posicion: Number(posicion[0]?.n ?? 0),
     };
     return ok(c, body);
   });

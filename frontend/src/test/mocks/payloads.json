@@ -3356,7 +3356,20 @@
       "titulo": "PRORROGAR POR CUATRO AÑOS EL PLAZO ESTABLECIDO EN EL ARTICULO 33 DE LA LEY 21499, DE EXPROPIACION, PARA PROMOVER EL JUICIO EN RELACION AL PREDIO CONOCIDO COMO \"REPUBLICA CROMAÑON\", UBICADO EN LA CIUDAD AUTONOMA DE BUENOS AIRES."
      }
     }
-   ]
+   ],
+   "debate": {
+    "diario": true,
+    "criterio": "expediente",
+    "temas": [
+     {
+      "id": "HCDN142R18-T015",
+      "numero": "10",
+      "titulo": "Moción de orden de que la Honorable Cámara se aparte de las prescripciones del Reglamento formulada por la señora diputada Penacca, a fin de considerar sobre tablas el proyecto de ley del que es coautora por el que se prorroga por cuatro años el plazo establecido en el artículo 33 de la ley 21.499, de Expropiaciónes, para promover el juicio en relación al predio conocido como “República Cromañón”, ubicado en la Ciudad Autónoma de Buenos Aires (6.237-D.-2024). Se aprueban ambas mociones",
+      "intervenciones": 5
+     }
+    ],
+    "intervenciones": 5
+   }
   }
  },
  "/votaciones/5473/votos": {
@@ -5163,7 +5176,8 @@
     "temaId": "HCDN143R20-T010",
     "tema": "Continuación de la consideración del asunto al que se refiere el número 5 de este sumario",
     "snippet": "… en función de lo planteado por distintos diputados y diputadas, quiero precisar la continuidad del financiamiento para la <mark>educación</mark> pública, el sostenimiento del sistema de ciencia y tecnología, la innovación tecnológica, el mantenimiento de la <mark>educación</mark> técnico-profesional, y la …",
-    "rank": 6.477338345100001
+    "rank": 6.477338345100001,
+    "texto": "Señor presidente: en función de lo planteado por distintos diputados y diputadas, quiero precisar la continuidad del financiamiento para la educación pública, el sostenimiento del sistema de ciencia y tecnología, la innovación tecnológica, el mantenimiento de la educación técnico-profesional, y la garantía del Fondo Nacional de Defensa –contenido en los artículos 3º, 4º, 5º, 6º, 7º y 8º–, además del régimen de la ley 27.637, de zona fría.\nEstas cuestiones hacen la diferencia entre que exista educación pública, que nuestros niños sigan teniendo el derecho al acceso educativo, que los jóvenes puedan contar con educación técnica para formarse, o que se los empiece a condenar a una especie de intemperie, como la que ya vivimos en la década del 90. El ministerio sin educación y sin escuelas fue la ruina del sistema de educación pública."
    },
    {
     "id": "HCDN138R02-00170",
@@ -5187,7 +5201,8 @@
     "temaId": "HCDN138R02-T011",
     "tema": "Consideración de los dictámenes de la Comisión de Educación en los proyectos de ley del señor diputado Riccardo y otros (1.173-D.-2020), Morales y otros (1.315-D.-2020), Fregonese y otros (1.408-D.-2020), Brawer y otros (1.802-D.-2020) sobre modificación del artículo 109 de la ley 26.206, Ley de Educación Nacional, sobre educación a distancia. Orden del Día N° 30. Se sanciona",
     "snippet": "… El segundo párrafo del dictamen habla de “<mark>educación</mark> obligatoria para menores de dieciocho años de edad”, pero para nosotros tendría que finalizar en “<mark>educación</mark> obligatoria”. Tengamos en cuenta que en <mark>educación</mark> obligatoria podemos tener alumnos y alumnas mayores de dieciocho …",
-    "rank": 6.465439271836972
+    "rank": 6.465439271836972,
+    "texto": "Señor presidente: le pedí la palabra para hacer una aclaración sobre este proyecto que en breve va a ser votado en general y en particular, y que seguramente no va a ser modificado.\nEl segundo párrafo del dictamen habla de “educación obligatoria para menores de dieciocho años de edad”, pero para nosotros tendría que finalizar en “educación obligatoria”. Tengamos en cuenta que en educación obligatoria podemos tener alumnos y alumnas mayores de dieciocho años, como es el caso de la educación técnica, o alumnos y alumnas que puedan llegar a repetir.\nEntiendo que, en términos de la excepcionalidad, y del espíritu de la presidenta de la comisión y del dictamen, el proyecto va en esa sintonía, pero quiero dejar en claro que para mí tendría que terminar en “educación obligatoria”, sin marcar la edad de dieciocho años. Tengamos en cuenta que en educación técnica son seis años. Algunos de los estudiantes pueden haber empezado en junio o julio y estarían sobrepasando los dieciocho años.\nEntiendo el espíritu, pero quería dejar en claro esto, producto de que vamos a votar en general y en particular: la redacción sería mejor si, de acuerdo con los términos de la ley nacional de educación, dejáramos solo “educación obligatoria”."
    },
    {
     "id": "HCDN132R19-00133",
@@ -5211,7 +5226,8 @@
     "temaId": "HCDN132R19-T019",
     "tema": "Consideración del dictamen de las comisiones de Educación y de Presupuesto y Hacienda en el proyecto de ley por el que se declara obligatoria la educación inicial para niños de 4 años, en el Sistema Educativo Nacional (5-P.E.-2014). Orden del Día N° 834. Se sanciona",
     "snippet": "… Esta realidad lleva a la promoción de la <mark>educación</mark> privada. A menudo la oferta educacional en estos tramos es suplantada por una oferta de la <mark>educación</mark> privada que, muchas veces, es subsidiada. No queremos confundir esto con la <mark>educación</mark> pública …",
-    "rank": 6.402583255234628
+    "rank": 6.402583255234628,
+    "texto": "Señora presidenta: ya en el cierre de este debate, vamos a fijar nuestra posición favorable. ¡Cómo no estar de acuerdo con el establecimiento de la obligatoriedad de la educación desde los 4 años! De hecho, también compartimos la consideración como unidad pedagógica de la educación desde los 45 días de vida. Lo mismo ocurre con las salas de 3 años. Para nosotros, forman parte integral de la educación pública, sobre todo teniendo en cuenta que hoy los papás y las mamás deben integrarse a la producción y no pueden estar durante gran parte del día con sus hijos. No queremos que los hijos de la gran mayoría trabajadora del país, nuestros niños, tengan que apelar a guarderías o depósitos de niños –a veces, muy caros–, sino que queremos que tengan en la educación pública nacional la educación desde sus primeros momentos.\nTambién debemos decir, señora presidenta, que del dicho al hecho hay bastante trecho. La ley de educación aprobada en 2006 establece que los principios no son de ejecución necesaria. Los principios de obligatoriedad en la educación son principios que se proclaman, se establecen, pero no necesariamente se cumplen; y ésta es la realidad que tenemos con todo el déficit de la educación pública nacional. En el caso de las salas para niños de 4 años de edad, provincias como Buenos Aires tienen una norma que establece su obligatoriedad. Tenemos la norma pero no los jardines de infantes.\nEsta realidad lleva a la promoción de la educación privada. A menudo la oferta educacional en estos tramos es suplantada por una oferta de la educación privada que, muchas veces, es subsidiada.\nNo queremos confundir esto con la educación pública. Se ha creado un lenguaje moderno por el cual todo es público. Nosotros planteamos una educación pública estatal, gratuita y laica, es decir, una educación pública garantizada por el Estado. Ése es el destino que queremos para esta norma de educación obligatoria desde los 4 años de edad.\nDe manera tal que el problema de la educación desde los 4 años no se va a agotar en la aprobación de este proyecto de ley. Por el contrario, empezará el debate referido al problema de que nuestros niños de esa edad reciban una educación adecuada.\nLa educación tiene múltiples asignaturas pendientes en todos los planos. De hecho, la estadística indica que en la última década la educación pública estatal porcentualmente ha seguido retrocediendo respecto de la privada. Éste no es el destino que queremos para la educación en todos los niveles en la República Argentina.\nEsto responde a una matriz que se ha prolongado durante esta década y que es los años 90, en virtud de la cual la recaudación es nacional y el servicio educativo es provincial. Recuerdo la enorme lucha que dieron los sindicatos que nuclean a los educadores de todo el país durante los años 90 en contra de la llamada “transferencia”. Pues bien, se ha prolongado este régimen en la educación pública, con recursos que en las provincias escasean a pesar de las rimbombantes cifras que tenemos en relación con el producto bruto interno y demás.\nNosotros somos partidarios de la educación pública estatal y, por lo tanto, de la nacionalización de la educación y de la responsabilidad del Estado nacional en esa materia. En este sentido, no compartimos el anuncio de la señora presidenta de la Nación, quien expresó que se van a construir salas de educación para estos jardines de infantes a partir del Plan Argentina Trabaja. Los beneficiarios de dicho plan ganan actualmente 2.000 pesos y a partir del 1° de enero percibirán 2.600 pesos. No estamos de acuerdo con esto. Creemos que la escuela pública debe construirse y que se tienen que asignar los fondos, los que deben licitarse para obras bajo convenios colectivos de trabajo de los trabajadores de la construcción. No podemos pensar que constituye un aporte a la educación pública hacer esto a partir de la superexplotación de desocupados que ganan 2.000 pesos mensuales y que no tienen cobertura social y de seguridad de ningún tipo.\nAsimismo, con los sindicatos docentes, en los que tenemos una fuerte participación en todo el país, lo mismo que con otras organizaciones de la comunidad educacional –como, por ejemplo, los centros de estudiantes secundarios, terciarios y demás–, reclamamos que la docencia y también la que se aplique a los jardines de infantes de niños de 4 años de edad reciban un salario equivalente al valor de una canasta familiar.\nAcompañamos con ellos la reapertura de las paritarias que se está planteando en las provincias de Córdoba y de Buenos Aires, así como también en muchas otras, por parte de las organizaciones docentes. Ello es así en virtud de que el docente es la clave y la primera herramienta para tener la educación pública que queremos para todos los argentinos."
    },
    {
     "id": "HCDN142R13-00048",
@@ -5235,7 +5251,8 @@
     "temaId": "HCDN142R13-T003",
     "tema": "Consideración del decreto 879/24 por el cual se observa totalmente el proyecto de ley registrado bajo el número 27.757, sobre financiamiento de las universidades nacionales. Se acepta la observación o veto total del Poder Ejecutivo",
     "snippet": "… la <mark>educación</mark> pública es un derecho que define a nuestra nación. No es solo un derecho, es el corazón de la identidad argentina. Cuando pienso en <mark>educación</mark>, no pienso en estadísticas o en un presupuesto, pienso en inversión, en personas …",
-    "rank": 6.354965779342035
+    "rank": 6.354965779342035,
+    "texto": "Señor presidente: la educación pública es un derecho que define a nuestra nación. No es solo un derecho, es el corazón de la identidad argentina.\nCuando pienso en educación, no pienso en estadísticas o en un presupuesto, pienso en inversión, en personas, en sueños, en esperanza, en el desarrollo equitativo de la Argentina. Pienso en millones de argentinos que, como yo, encontraron en la educación pública la oportunidad de ser alguien, de hacer algo, de soñar.\nEl 85 por ciento de los docentes universitarios vive por debajo de la línea de pobreza; eso es inaceptable. La educación, señor presidente –usted que habla de economía todo el tiempo–, es nuestra mejor política económica. Escuchen bien: la educación es la mejor política económica en el siglo XXI. Es la clave para el progreso, el desarrollo y la innovación.\nY aclaremos algo: la educación no es solo instruir a las personas en un tema concreto. Es ayudar a las personas a encontrar una brújula confiable en un mundo cambiante e incierto. Es darles las herramientas para navegar con confianza en esta nueva época.\nEl éxito de la educación tiene que ver con la identidad personal, con la capacidad de actuar de manera independiente, de tener un propósito en la vida, de desarrollar curiosidad, coraje, mentes abiertas, con pasión y empatía, algo que usted, señor presidente, no tiene: empatía.\nMovilizar nuestros recursos cognitivos, sociales y emocionales para actuar, eso es educación. Y la educación será, y es, nuestra mayor arma contra la mayor amenaza de nuestro tiempo: la ignorancia, las mentes cerradas, aquellos que odian y gobiernan con miedo, paralizándonos; porque el miedo paraliza.\nCuando Nehru, el arquitecto de la India moderna, empezó a gobernar, invirtió en educación, en ciencia y en tecnología. Los críticos miopes le decían: “Nehru, somos demasiado pobres en la India para invertir en educación y ciencia”. Y Nehru respondía sabiamente: “Justamente porque somos pobres, no podemos dejar de invertir en lo que nos va a sacar de la pobreza”.\nCuando hablamos de educación, hay quienes responden que hay otras prioridades, como la economía, pero la educación, señor presidente, es la cuestión económica clave del siglo XXI. Es fundamental para la cuarta Revolución Industrial que estamos viviendo.\nHoy, la competencia entre países que buscan desarrollarse o mantenerse desarrollados se da en torno a los sistemas educativos, científicos y tecnológicos y la transferencia de esos conocimientos al sector productivo y económico. Cuando los economistas hablan de desarrollo económico…\n[Varios señores diputados hablan a la vez.]"
    }
   ],
   "meta": {
@@ -5246,6 +5263,310 @@
    "sort": "relevancia",
    "order": "desc"
   }
+ },
+ "/intervenciones/oradores": {
+  "data": [
+   {
+    "persona": {
+     "id": "HCDN3107",
+     "nombreCompleto": "MENEM, MARTIN"
+    },
+    "oradorImpreso": "Sr. Presidente (Mene m)",
+    "rol": "PRESIDENTE",
+    "bloque": {
+     "id": "la-libertad-avanza",
+     "nombre": "LA LIBERTAD AVANZA",
+     "familia": null
+    },
+    "turnos": 661,
+    "palabras": 10645
+   },
+   {
+    "persona": {
+     "id": "HCDN2810",
+     "nombreCompleto": "FRADE, MONICA"
+    },
+    "oradorImpreso": "Sra. Frade",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "coalicion-civica",
+     "nombre": "COALICIÓN CÍVICA",
+     "familia": null
+    },
+    "turnos": 78,
+    "palabras": 5715
+   },
+   {
+    "persona": {
+     "id": "HCDN0754",
+     "nombreCompleto": "GIUDICI, SILVANA"
+    },
+    "oradorImpreso": "Sra. Giudici",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "pro",
+     "nombre": "PRO",
+     "familia": "PRO"
+    },
+    "turnos": 33,
+    "palabras": 4503
+   },
+   {
+    "persona": {
+     "id": "HCDN3066",
+     "nombreCompleto": "CASTILLO, CHRISTIAN"
+    },
+    "oradorImpreso": "Sr. Castillo",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "pts-frente-de-izquierda-unidad",
+     "nombre": "PTS-FRENTE DE IZQUIERDA UNIDAD",
+     "familia": "Frente de Izquierda"
+    },
+    "turnos": 20,
+    "palabras": 4100
+   },
+   {
+    "persona": {
+     "id": "HCDN3141",
+     "nombreCompleto": "BIASI, VANINA"
+    },
+    "oradorImpreso": "Sra. Biasi",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "partido-obrero-frente-de-izquierda-y-de-trabajadores-unidad",
+     "nombre": "PARTIDO OBRERO FRENTE DE IZQUIERDA Y DE TRABAJADORES UNIDAD",
+     "familia": "Frente de Izquierda"
+    },
+    "turnos": 11,
+    "palabras": 3119
+   },
+   {
+    "persona": {
+     "id": "HCDN1066",
+     "nombreCompleto": "COBOS, JULIO"
+    },
+    "oradorImpreso": "Sr. Cobos",
+    "rol": "PRESIDENTE",
+    "bloque": {
+     "id": "ucr-union-civica-radical",
+     "nombre": "UCR - UNIÓN CÍVICA RADICAL",
+     "familia": "UCR"
+    },
+    "turnos": 42,
+    "palabras": 1962
+   },
+   {
+    "persona": {
+     "id": "HCDN1447",
+     "nombreCompleto": "BANFI, KARINA"
+    },
+    "oradorImpreso": "Sra. Banfi",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "ucr-union-civica-radical",
+     "nombre": "UCR - UNIÓN CÍVICA RADICAL",
+     "familia": "UCR"
+    },
+    "turnos": 11,
+    "palabras": 1886
+   },
+   {
+    "persona": {
+     "id": "HCDN2787",
+     "nombreCompleto": "FERRARO, MAXIMILIANO"
+    },
+    "oradorImpreso": "Sr. Ferraro",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "coalicion-civica",
+     "nombre": "COALICIÓN CÍVICA",
+     "familia": null
+    },
+    "turnos": 13,
+    "palabras": 1734
+   },
+   {
+    "persona": {
+     "id": "HCDN3063",
+     "nombreCompleto": "MARQUEZ, NADIA"
+    },
+    "oradorImpreso": "Sra. Márquez",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "la-libertad-avanza",
+     "nombre": "LA LIBERTAD AVANZA",
+     "familia": null
+    },
+    "turnos": 6,
+    "palabras": 1670
+   },
+   {
+    "persona": {
+     "id": "HCDN2950",
+     "nombreCompleto": "IPARRAGUIRRE, ROGELIO"
+    },
+    "oradorImpreso": "Sr. Iparraguirre",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "union-por-la-patria",
+     "nombre": "UNIÓN POR LA PATRIA",
+     "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+    },
+    "turnos": 4,
+    "palabras": 1510
+   },
+   {
+    "persona": {
+     "id": "HCDN2896",
+     "nombreCompleto": "TOLOSA PAZ, VICTORIA"
+    },
+    "oradorImpreso": "Sra. Tolosa Paz",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "union-por-la-patria",
+     "nombre": "UNIÓN POR LA PATRIA",
+     "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+    },
+    "turnos": 2,
+    "palabras": 1477
+   },
+   {
+    "persona": {
+     "id": "HCDN2889",
+     "nombreCompleto": "TONIOLLI, EDUARDO"
+    },
+    "oradorImpreso": "Sr. Toniolli",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "union-por-la-patria",
+     "nombre": "UNIÓN POR LA PATRIA",
+     "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+    },
+    "turnos": 5,
+    "palabras": 1441
+   },
+   {
+    "persona": {
+     "id": "HCDN2431",
+     "nombreCompleto": "YEDLIN, PABLO RAUL"
+    },
+    "oradorImpreso": "Sr. Yedlin",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "union-por-la-patria",
+     "nombre": "UNIÓN POR LA PATRIA",
+     "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+    },
+    "turnos": 2,
+    "palabras": 1411
+   },
+   {
+    "persona": {
+     "id": "HCDN1031",
+     "nombreCompleto": "IGLESIAS, FERNANDO ADOLFO"
+    },
+    "oradorImpreso": "Sr. Iglesias",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "pro",
+     "nombre": "PRO",
+     "familia": "PRO"
+    },
+    "turnos": 10,
+    "palabras": 1183
+   },
+   {
+    "persona": {
+     "id": "HCDN1375",
+     "nombreCompleto": "GAILLARD, ANA CAROLINA"
+    },
+    "oradorImpreso": "Sra. Gaillard",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "union-por-la-patria",
+     "nombre": "UNIÓN POR LA PATRIA",
+     "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+    },
+    "turnos": 11,
+    "palabras": 1174
+   },
+   {
+    "persona": {
+     "id": "HCDN1577",
+     "nombreCompleto": "BRÜGGE, JUAN FERNANDO"
+    },
+    "oradorImpreso": "Sr. Brügge",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "encuentro-federal",
+     "nombre": "ENCUENTRO FEDERAL",
+     "familia": null
+    },
+    "turnos": 4,
+    "palabras": 1118
+   },
+   {
+    "persona": {
+     "id": "HCDN2886",
+     "nombreCompleto": "LEDESMA, TOMAS"
+    },
+    "oradorImpreso": "Sr. Ledesma",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "union-por-la-patria",
+     "nombre": "UNIÓN POR LA PATRIA",
+     "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+    },
+    "turnos": 4,
+    "palabras": 1092
+   },
+   {
+    "persona": {
+     "id": "HCDN2937",
+     "nombreCompleto": "ALONSO, CONSTANZA MARIA"
+    },
+    "oradorImpreso": "Sra. Alonso",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "union-por-la-patria",
+     "nombre": "UNIÓN POR LA PATRIA",
+     "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+    },
+    "turnos": 3,
+    "palabras": 1031
+   },
+   {
+    "persona": {
+     "id": "HCDN3018",
+     "nombreCompleto": "AGOST CARREÑO, OSCAR"
+    },
+    "oradorImpreso": "Sr. Agost Carreño",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "encuentro-federal",
+     "nombre": "ENCUENTRO FEDERAL",
+     "familia": null
+    },
+    "turnos": 5,
+    "palabras": 1001
+   },
+   {
+    "persona": {
+     "id": "HCDN0244",
+     "nombreCompleto": "STOLBIZER, MARGARITA"
+    },
+    "oradorImpreso": "Sra. Stolbizer",
+    "rol": "DIPUTADO",
+    "bloque": {
+     "id": "encuentro-federal",
+     "nombre": "ENCUENTRO FEDERAL",
+     "familia": null
+    },
+    "turnos": 4,
+    "palabras": 1000
+   }
+  ]
  },
  "/intervenciones/HCDN142R18-00012": {
   "data": {

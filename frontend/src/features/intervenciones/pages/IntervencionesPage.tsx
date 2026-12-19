@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { PageFilters } from '@/features/catalogo/components/PageFilters'
 import { useAnios, useCatalogos } from '@/shared/api/catalog'
 import { codecs, filtersToQuery, useFilters, usePageParam, useUrlParam } from '@/shared/filters'
@@ -8,6 +9,7 @@ import { Card, EmptyState, ErrorState, PageHeader, Pagination, Select, Skeleton 
 import { useIntervenciones } from '../api/queries'
 import { IntervencionItem } from '../components/IntervencionItem'
 import { ROL_LABEL } from '../roles'
+import { terminosBusqueda } from '../texto'
 
 const ORDENES = ['relevancia', 'fecha', 'palabras'] as const
 const MIN_PALABRAS = [0, 50, 200, 500, 1000] as const
@@ -33,6 +35,7 @@ export function IntervencionesPage() {
     limit: 20,
   })
   const sinTexto = isApiError(error) && error.status === 503
+  const terminos = useMemo(() => terminosBusqueda(buscando ? filters.q : ''), [buscando, filters.q])
 
   return (
     <div className="flex flex-col gap-6">
@@ -55,7 +58,7 @@ export function IntervencionesPage() {
         as="section"
         padding="flush"
         title={data ? `${fmtInt(data.meta.total)} ${data.meta.total === 1 ? 'intervención' : 'intervenciones'}` : 'Intervenciones'}
-        description={buscando ? 'Las coincidencias aparecen resaltadas en cada extracto.' : 'Sin texto de búsqueda se muestra el comienzo de cada intervención.'}
+        description={buscando ? 'Las coincidencias aparecen resaltadas; "Ver más" despliega el texto completo en el lugar.' : 'Cada intervención se lee acá mismo: "Ver más" despliega el texto completo.'}
         footer={data ? <Pagination page={data.meta.page} pageSize={data.meta.limit} total={data.meta.total} onPageChange={setPage} itemsLabel="intervenciones" /> : undefined}
       >
         {sinTexto ? (
@@ -70,7 +73,7 @@ export function IntervencionesPage() {
           <ol className={cn('divide-y divide-line transition-opacity', isFetching && 'opacity-60')}>
             {data.data.map((item) => (
               <li key={item.id}>
-                <IntervencionItem item={item} />
+                <IntervencionItem item={item} terminos={terminos} />
               </li>
             ))}
           </ol>

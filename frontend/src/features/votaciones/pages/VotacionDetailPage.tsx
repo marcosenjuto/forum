@@ -34,6 +34,7 @@ import {
   Titulo,
 } from '@/shared/ui'
 import { useHemiciclo, useVotacion, useVotacionVotos } from '../api/queries'
+import { DebateDeVotacion } from '../components/DebateDeVotacion'
 
 const POSICION: Record<string, string> = { AFIRMATIVO: 'A favor', NEGATIVO: 'En contra', ABSTENCION: 'Abstención', EMPATE: 'Dividido' }
 export function VotacionDetailPage() {
@@ -178,7 +179,7 @@ export function VotacionDetailPage() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
             {votacion.reunionId ? (
               <PrefetchLink to={`/sesiones/${votacion.reunionId}`} className="rounded-sm font-medium text-accent hover:underline">
-                Ver la sesión y sus discursos
+                Ver la sesión completa
               </PrefetchLink>
             ) : null}
             {votacion.presidente.nombre ? <span>Presidió: {votacion.presidente.persona ? <PrefetchLink to={`/diputados/${votacion.presidente.persona.id}`} className="hover:underline">{personName(votacion.presidente.nombre)}</PrefetchLink> : personName(votacion.presidente.nombre)}</span> : null}
@@ -243,6 +244,8 @@ export function VotacionDetailPage() {
           )}
         </Card>
       </div>
+
+      {votacion ? <DebateDeVotacion votacion={votacion} /> : null}
 
       <Card as="section" padding="flush" title="Cómo votó cada bloque">
         <DataTable caption="Votos por bloque" columns={columnasBloque} rows={votacion ? bloquesOrdenados : undefined} rowKey={(b) => b.bloque.id} loading={isPending} dense maxHeight="30rem" empty="El acta no permite desagregar por bloque." />

@@ -717,4 +717,87 @@ export type MetricaRanking = 'presentismo' | 'lealtad' | 'intervenciones' | 'pal
 
 export interface RankingFila {
   posicion: number;
-  persona
+  persona: PersonaRef;
+  bloque: BloqueRef | null;
+  distrito: DistritoRef | null;
+  valor: number | null;
+  votacionesPosibles: number;
+  ausentes: number;
+  presentismo: number | null;
+  lealtadBloque: number | null;
+  rebeldias: number | null;
+  intervenciones: number | null;
+  palabras: number | null;
+  sesionesPosibles: number | null;
+  asistenciaSesiones: number | null;
+}
+
+export interface QuorumPunto {
+  votacionId: number;
+  reunionId: string | null;
+  fechaHora: ISODateTime;
+  presentes: number | null;
+  ausentes: number | null;
+  quorum: boolean | null;
+}
+
+export interface DiferenciaVoto {
+  votacionId: number;
+  fechaHora: ISODateTime;
+  titulo: string;
+  votoA: ValorVoto;
+  votoB: ValorVoto;
+}
+
+export interface ParComparado {
+  a: string;
+  b: string;
+  enComun: number;
+  comparables: number;
+  coincidencias: number;
+  indice: number | null;
+  diferenciasTotal: number;
+  diferencias: DiferenciaVoto[];
+}
+
+export interface Comparacion {
+  desde: ISODate | null;
+  hasta: ISODate | null;
+  personas: (PersonaRef & { votos: number })[];
+  pares: ParComparado[];
+}
+
+export interface Banca {
+  persona: PersonaRef;
+  bloque: BloqueRef | null;
+  distrito: DistritoRef | null;
+  valor: ValorVoto | null;
+}
+
+export interface HemicicloBloque {
+  bloque: BloqueRef | null;
+  bancas: number;
+  afirmativos: number;
+  negativos: number;
+  abstenciones: number;
+  ausentes: number;
+}
+
+export interface Hemiciclo {
+  fecha: ISODate;
+  votacion: VotacionResumen | null;
+  total: number;
+  bancas: Banca[];
+  bloques: HemicicloBloque[];
+}
+
+// ── Búsqueda ────────────────────────────────────────────────────────────────
+
+export interface SearchResults {
+  q: string;
+  personas: PersonaResumen[];
+  bloques: Bloque[];
+  votaciones: VotacionResumen[];
+  intervenciones: IntervencionResumen[];
+  proyectos: ProyectoResumen[];
+}

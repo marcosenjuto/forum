@@ -5,12 +5,9 @@ import { personName } from '@/shared/lib/names'
 import { useIdParam } from '@/shared/lib/params'
 import { Badge, BlocChip, buttonClass, Card, ErrorState, NotFoundState, PageHeader, PersonaCell, PrefetchLink, Skeleton, SkeletonText } from '@/shared/ui'
 import { useIntervencion } from '../api/queries'
+import { enSesionHref } from '../links'
 import { ROL_LABEL } from '../roles'
-
-/** Las acotaciones del diario van entre guiones largos ("–Aplausos.") en párrafo propio: se muestran en cursiva. */
-function esAcotacion(parrafo: string): boolean {
-  return /^[–—-]\s?\S/.test(parrafo) && parrafo.length < 400
-}
+import { esAcotacion } from '../texto'
 
 export function IntervencionDetailPage() {
   const id = useIdParam()
@@ -127,7 +124,7 @@ export function IntervencionDetailPage() {
             <span />
           )}
           {data.reunionId ? (
-            <PrefetchLink to={`/sesiones/${data.reunionId}?vista=discursos${data.temaId ? `&tema=${data.temaId}` : ''}`} className={buttonClass({ variant: 'ghost', size: 'sm' })}>
+            <PrefetchLink to={enSesionHref(data)} className={buttonClass({ variant: 'ghost', size: 'sm' })}>
               Ver en la sesión
             </PrefetchLink>
           ) : null}

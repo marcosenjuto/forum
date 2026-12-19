@@ -1,4 +1,4 @@
-import type { AsistenciaDiarioFila, AsistenciaPersona, IntervencionResumen, ReunionDetalle, ReunionResumen } from '@/shared/api/contracts'
+import type { AsistenciaDiarioFila, AsistenciaPersona, ReunionDetalle, ReunionResumen } from '@/shared/api/contracts'
 import { useApiPage, useApiQuery } from '@/shared/api/hooks'
 import type { QueryParams } from '@/shared/lib/api'
 
@@ -18,8 +18,4 @@ export function useReunionAsistencia(id: string | null, params: QueryParams, ena
 /** Nómina oficial impresa en el Diario de Sesiones. */
 export function useReunionAsistenciaDiario(id: string | null, params: QueryParams, enabled = true) {
   return useApiPage<AsistenciaDiarioFila>(id ? `/reuniones/${id}/asistencia-diario` : null, params, { enabled })
-}
-
-export function useReunionIntervenciones(id: string | null, params: QueryParams, enabled = true) {
-  return useApiPage<IntervencionResumen>(id ? '/intervenciones' : null, { reunionId: id ?? undefined, ...params }, { enabled })
 }

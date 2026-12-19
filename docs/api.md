@@ -358,7 +358,7 @@ responde siempre.
 | Ruta | Notas |
 |---|---|
 | `GET /votaciones` `[lista]` | (fecha↓, margen, afirmativos, negativos, abstenciones, ausentes, presentes). `q` (título), tiempo, `resultado=AFIRMATIVO|NEGATIVO|EMPATE`, `tipo=NOMINAL|SIGNOS`, `tipoMayoria` (texto), `quorum`, `ajustada=N` (margen absoluto ≤ N), `reunionId`, `ordenDia` (número de orden del día, exacto), `expediente`, `proyectoId`, `personaId` (votaciones donde votó), `bloqueId` (donde el bloque tuvo votos). |
-| `GET /votaciones/:id` | `VotacionDetalle`: totales, presidente, enlaces (acta PDF, fuente, video), resumen por bloque con posición mayoritaria y Rice, expedientes vinculados. |
+| `GET /votaciones/:id` | `VotacionDetalle`: totales, presidente, enlaces (acta PDF, fuente, video), resumen por bloque con posición mayoritaria y Rice, expedientes vinculados y `debate` (`VotacionDebate`): los temas del Diario de Sesiones en que se debatió, ubicados por número de Orden del Día, por expediente o —para los apartamientos del reglamento, que no citan nada— por posición entre las mociones de apartamiento, solo si las cantidades coinciden. Se suman los temas "Continuación de la consideración del asunto … número N". `criterio` es `null` si no se pudo ubicar; `diario` dice si la reunión tiene diario procesado. Lógica en `api/src/lib/debate.ts`. |
 | `GET /votaciones/:id/votos` `[lista]` | (nombre, bloque, distrito, valor, orden). `valor`, `bloqueId`, `distritoId`, `q` (nombre). Cada voto trae `disidente` (regla en §5.3), `bloqueFuente`, `bloqueImpresoId`, `bloquePadronId`, `bloqueImpresoRef`, `bloquePadronRef` (`bloqueImpreso` sigue siendo el texto del acta). |
 
 `GET /votaciones` **no acepta `distritoId`** (`400`): en casi todas las votaciones votan los 24
@@ -382,7 +382,8 @@ atribuir a nadie (se conserva `nombreImpreso`).
 
 | Ruta | Notas |
 |---|---|
-| `GET /intervenciones` `[lista]` | `sort=orden` (orden dentro de la sesión, ascendente por defecto) solo con `reunionId`; sin él es `400`. Sin `q`: (fecha↓, palabras, orden), `snippet` = extracto inicial, no consulta la base de texto. Con `q`: (relevancia↓, fecha, palabras, orden), `snippet` con `<mark>`, `rank`. Filtros: tiempo, `personaId`, `bloqueId`, `distritoId`, `rol` (DIPUTADO, PRESIDENTE, SECRETARIO, MINISTRO, OTRO), `reunionId`, `temaId`, `expediente`, `minPalabras`. |
+| `GET /intervenciones` `[lista]` | `sort=orden` (orden dentro de la sesión, ascendente por defecto) solo con `reunionId`; sin él es `400`. Sin `q`: (fecha↓, palabras, orden), `snippet` = extracto inicial, no consulta la base de texto. Con `q`: (relevancia↓, fecha, palabras, orden), `snippet` con `<mark>`, `rank`. Filtros: tiempo, `personaId`, `bloqueId`, `distritoId`, `rol` (DIPUTADO, PRESIDENTE, SECRETARIO, MINISTRO, OTRO), `reunionId`, `temaId` (uno o varios), `expediente`, `minPalabras`, `votacionId` (solo el debate de esa votación: los temas de `VotacionDebate`; 404 si no existe), `voto` + `votoEn` (solo quienes votaron esos valores en la votación `votoEn`; sin `votoEn` usa `votacionId`, y sin ninguno es `400`). `texto=1` agrega a cada fila de la página su `texto` completo (una consulta más a la base de texto; `null` sin `DB_TEXT`). |
+| `GET /intervenciones/oradores` | `OradorResumen[]`: quién habló (persona u orador impreso), rol, bloque, turnos y palabras, de mayor a menor (hasta 500). Mismos filtros que la lista salvo `q` (es la faceta del conjunto, no de la búsqueda); exige al menos uno (`400` si no). |
 | `GET /intervenciones/:id` | `IntervencionDetalle`: texto completo, expedientes del tema, `anteriorId` / `siguienteId` dentro de la reunión. |
 
 ### 5.8 Proyectos

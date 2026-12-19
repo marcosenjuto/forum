@@ -681,7 +681,6 @@ describe('intervenciones', () => {
       expedientes: [{ expediente: '0001-D-2024', proyectoId: 'PR1' }],
       anteriorId: 'R1-00001',
       siguienteId: 'R1-00003',
-      posicion: 1,
     });
     expect(body.data).not.toHaveProperty('snippet');
     expect((await api.get('/intervenciones/R1-00001')).body.data.texto).toContain('<b>merece</b>\nPido'.replace('\n', ' financiamiento.\n'));

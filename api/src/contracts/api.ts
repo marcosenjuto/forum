@@ -629,8 +629,6 @@ export interface IntervencionDetalle extends Omit<IntervencionResumen, 'snippet'
   expedientes: { expediente: string; proyectoId: string | null }[];
   anteriorId: string | null;
   siguienteId: string | null;
-  /** Intervenciones anteriores dentro de la reunión (orden 0-based): ubica la página en la sesión. */
-  posicion: number;
 }
 
 // ── Proyectos ───────────────────────────────────────────────────────────────

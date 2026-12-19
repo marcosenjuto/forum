@@ -1,20 +1,17 @@
 import { useMemo } from 'react'
-import { IntervencionItem } from '@/features/intervenciones/components/IntervencionItem'
+import { IntervencionesExplorer } from '@/features/intervenciones/components/IntervencionesExplorer'
 import { VotacionTitulo } from '@/features/votaciones/components/VotacionRow'
 import type { VotacionResumen } from '@/shared/api/contracts'
-import { usePageParam } from '@/shared/filters'
 import { isApiError } from '@/shared/lib/api'
 import { fmtDate, fmtDateTime, fmtInt } from '@/shared/lib/format'
 import { personName } from '@/shared/lib/names'
 import { useIdParam } from '@/shared/lib/params'
-import { Badge, Card, DataTable, EmptyState, ErrorState, NotFoundState, PageHeader, Pagination, Skeleton, type Column, Titulo } from '@/shared/ui'
-import { useProyecto, useProyectoIntervenciones } from '../api/queries'
+import { Badge, Card, DataTable, ErrorState, NotFoundState, PageHeader, Skeleton, type Column, Titulo } from '@/shared/ui'
+import { useProyecto } from '../api/queries'
 
 export function ProyectoDetailPage() {
   const id = useIdParam()
   const { data: proyecto, isPending, error, refetch } = useProyecto(id)
-  const [page, setPage] = usePageParam()
-  const discursos = useProyectoIntervenciones(proyecto?.expediente, { page, limit: 10 })
   const columns = useMemo<Column<VotacionResumen>[]>(
     () => [
       { id: 'fecha', header: 'Fecha', numeric: true, width: '9.5rem', cell: (v) => <span className="whitespace-nowrap">{fmtDateTime(v.fechaHora)}</span> },
@@ -62,29 +59,18 @@ export function ProyectoDetailPage() {
       <Card as="section" padding="flush" title="Votaciones en el recinto">
         <DataTable caption="Votaciones del proyecto" columns={columns} rows={proyecto?.listaVotaciones} rowKey={(v) => v.id} loading={isPending} empty="Este proyecto no tiene votaciones nominales vinculadas." />
       </Card>
-      <Card
-        as="section"
-        padding="flush"
-        title="Discursos sobre este expediente"
-        description="Intervenciones en temas del Diario de Sesiones que citan el expediente."
-        footer={discursos.data && discursos.data.meta.total > 0 ? <Pagination page={discursos.data.meta.page} pageSize={discursos.data.meta.limit} total={discursos.data.meta.total} onPageChange={setPage} itemsLabel="intervenciones" /> : undefined}
-      >
-        {discursos.error ? (
-          <ErrorState error={discursos.error} onRetry={() => void discursos.refetch()} />
-        ) : discursos.isPending ? (
-          <div className="p-5"><Skeleton className="h-24 w-full" /></div>
-        ) : discursos.data.data.length === 0 ? (
-          <EmptyState compact title="Sin discursos vinculados" description="Ningún tema de los diarios procesados cita este expediente." />
-        ) : (
-          <ol className="divide-y divide-line">
-            {discursos.data.data.map((item) => (
-              <li key={item.id}>
-                <IntervencionItem item={item} />
-              </li>
-            ))}
-          </ol>
-        )}
-      </Card>
+      {proyecto ? (
+        <IntervencionesExplorer
+          scope={{ expediente: proyecto.expediente }}
+          ordenNatural="fecha"
+          facetas
+          limit={10}
+          title="Discursos sobre este expediente"
+          description="Intervenciones en los temas del Diario de Sesiones que citan el expediente."
+          emptyTitle="Sin discursos vinculados"
+          emptyDescription="Ningún tema de los diarios procesados cita este expediente."
+        />
+      ) : null}
     </div>
   )
 }

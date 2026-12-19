@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { IntervencionItem } from '@/features/intervenciones/components/IntervencionItem'
+import { IntervencionesExplorer } from '@/features/intervenciones/components/IntervencionesExplorer'
 import { estadoLabelSingular } from '@/features/sesiones/estados'
 import { useAnios, useBlocColor, useCatalogos } from '@/shared/api/catalog'
 import { useFotoUrl } from '@/shared/api/fotos'
@@ -43,7 +43,7 @@ import {
   Titulo,
 } from '@/shared/ui'
 import { isApiError } from '@/shared/lib/api'
-import { useDiputado, useDiputadoAsistencia, useDiputadoIntervenciones, useDiputadoSimilares, useDiputadoStats, useDiputadoStatsPeriodo, useDiputadoVotos } from '../api/queries'
+import { useDiputado, useDiputadoAsistencia, useDiputadoSimilares, useDiputadoStats, useDiputadoStatsPeriodo, useDiputadoVotos } from '../api/queries'
 import { OrigenFlags } from '../components/OrigenFlags'
 
 const VISTAS = ['resumen', 'votos', 'intervenciones', 'asistencia'] as const
@@ -343,40 +343,16 @@ function Votos({ id }: { id: string }) {
 }
 
 function Intervenciones({ id }: { id: string }) {
-  const [page, setPage] = usePageParam()
-  const [q, setQ] = useUrlParam('q', codecs.string, '')
-  const { data, isPending, isFetching, error, refetch } = useDiputadoIntervenciones(id, { q: q.length >= 2 ? q : undefined, page, limit: 15 })
   return (
-    <Card
-      as="section"
-      padding="flush"
+    <IntervencionesExplorer
+      scope={{ personaId: id }}
+      ordenNatural="fecha"
+      hideSpeaker
+      limit={15}
       title="Sus intervenciones"
-      description="Lo que dijo en el recinto según el Diario de Sesiones. Buscá palabras, una &quot;frase exacta&quot; o excluí con -palabra."
-      footer={data ? <Pagination page={data.meta.page} pageSize={data.meta.limit} total={data.meta.total} onPageChange={setPage} itemsLabel="intervenciones" /> : undefined}
-    >
-      <div className="border-b border-line px-4 py-3 sm:px-5">
-        <SearchInput label="Buscar en sus discursos" value={q} onChange={(value) => setQ(value, { replace: true })} placeholder="educación, &quot;deuda externa&quot;…" className="w-full sm:w-96" />
-      </div>
-      {error ? (
-        <ErrorState error={error} onRetry={() => void refetch()} />
-      ) : isPending ? (
-        <div className="flex flex-col gap-4 p-5">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-20 w-full" />
-          ))}
-        </div>
-      ) : data.data.length === 0 ? (
-        <EmptyState title="Sin intervenciones" description={q ? 'Ninguna intervención coincide con la búsqueda.' : 'No hay intervenciones registradas (los diarios procesados empiezan en 2010).'} />
-      ) : (
-        <ul className={isFetching ? 'divide-y divide-line opacity-60 transition-opacity' : 'divide-y divide-line transition-opacity'}>
-          {data.data.map((item) => (
-            <li key={item.id}>
-              <IntervencionItem item={item} hideSpeaker />
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+      description="Lo que dijo en el recinto según el Diario de Sesiones, para leer acá mismo. Buscá palabras, una &quot;frase exacta&quot; o excluí con -palabra."
+      emptyDescription="No hay intervenciones registradas (los diarios procesados empiezan en 2010)."
+    />
   )
 }
 

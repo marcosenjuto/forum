@@ -17,6 +17,8 @@ export interface IntervencionItemProps {
   hideSession?: boolean
   /** Oculta la fecha (todas las de la lista son de la misma sesión). */
   hideDate?: boolean
+  /** Oculta el tema (la lista lo muestra como encabezado de tramo). */
+  hideTema?: boolean
   /** Términos de búsqueda a resaltar (`terminosBusqueda`). */
   terminos?: readonly string[]
   /** Cómo votó el orador en la votación de referencia (debate de una votación, filtro por voto). */
@@ -34,7 +36,7 @@ export interface IntervencionItemProps {
  * (hasta dos tweets, con "Ver más" en el lugar) y los cruces (cómo votó, la
  * sesión, el enlace permanente). El ancla `#i-<id>` la ubica y la resalta.
  */
-export function IntervencionItem({ item, hideSpeaker = false, hideSession = false, hideDate = false, terminos, voto, votoContexto, onTemaClick, expanded }: IntervencionItemProps) {
+export function IntervencionItem({ item, hideSpeaker = false, hideSession = false, hideDate = false, hideTema = false, terminos, voto, votoContexto, onTemaClick, expanded }: IntervencionItemProps) {
   const { hash } = useLocation()
   const anchor = `i-${item.id}`
   const focused = hash === `#${anchor}`
@@ -50,4 +52,58 @@ export function IntervencionItem({ item, hideSpeaker = false, hideSession = fals
           {hideSpeaker ? null : item.persona ? (
             <PersonaCell persona={item.persona} size="xs" />
           ) : (
-            <span className="text-sm font-medium text-ink" title="Orador tal 
+            <span className="text-sm font-medium text-ink" title="Orador tal como figura en el diario">
+              {item.oradorImpreso}
+            </span>
+          )}
+        </span>
+        {hideSpeaker || !item.bloque ? null : <BlocChip bloque={item.bloque} size="sm" short />}
+        {item.rol !== 'DIPUTADO' ? <Badge variant="outline">{ROL_LABEL[item.rol]}</Badge> : null}
+        {voto ? (
+          <span className="inline-flex items-center gap-1 text-xs text-ink-muted" title={votoContexto ? `Su voto en: ${votoContexto}` : undefined}>
+            votó <VoteBadge voto={voto} />
+          </span>
+        ) : null}
+        {hideDate ? null : <span className="num text-xs text-ink-muted">{fmtDate(item.fecha)}</span>}
+        <span className="num text-xs text-ink-subtle">{fmtInt(item.palabras)} palabras</span>
+      </header>
+      {item.tema && !hideTema ? (
+        <p className="line-clamp-2 text-xs font-medium text-ink-muted" title={item.tema}>
+          Tema:{' '}
+          {onTemaClick && item.temaId ? (
+            <button type="button" onClick={() => onTemaClick(item.temaId as string)} className="rounded-sm text-left hover:text-accent hover:underline">
+              {item.tema}
+            </button>
+          ) : !hideSession && item.reunionId && item.temaId ? (
+            <PrefetchLink to={`/sesiones/${item.reunionId}?vista=discursos&tema=${item.temaId}`} className="rounded-sm hover:text-accent hover:underline">
+              {item.tema}
+            </PrefetchLink>
+          ) : (
+            item.tema
+          )}
+        </p>
+      ) : null}
+      <IntervencionTexto
+        key={expanded || focused ? 'abierta' : 'cerrada'}
+        id={item.id}
+        texto={item.texto}
+        snippet={item.snippet}
+        palabras={item.palabras}
+        terminos={terminos}
+        defaultExpanded={expanded || focused}
+      />
+      <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+        {!hideSession && item.reunionId ? (
+          <PrefetchLink to={enSesionHref(item)} className="rounded-sm font-medium text-accent hover:underline">
+            Ver en la sesión
+          </PrefetchLink>
+        ) : null}
+        <PrefetchLink to={`/intervenciones/${item.id}`} className="inline-flex items-center gap-1 rounded-sm text-ink-muted hover:text-ink hover:underline" title="Enlace permanente a esta intervención">
+          <Link2 className="size-3.5" aria-hidden />
+          Enlace
+        </PrefetchLink>
+        {item.paginaInicio != null ? <span className="num text-ink-subtle">Diario, pág. {item.paginaInicio}</span> : null}
+      </footer>
+    </article>
+  )
+}

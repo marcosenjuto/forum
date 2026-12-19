@@ -44,7 +44,8 @@ const ENDPOINTS = [
   [`/reuniones/${REUNION}`, (d) => ({ ...d, listaVotaciones: cut(d.listaVotaciones, 4), temas: cut(d.temas, 8) })],
   [`/reuniones/${REUNION}/asistencia?limit=5`],
   [`/reuniones/${REUNION}/asistencia-diario?limit=8`],
-  ['/intervenciones?limit=4&q=educación'],
+  ['/intervenciones?limit=4&q=educación&texto=1'],
+  [`/intervenciones/oradores?reunionId=${REUNION}`, (d) => cut(d, 20)],
   [`/intervenciones/${INTERVENCION}`],
   ['/proyectos?limit=4&conVotacion=true'],
   [null], // marcador: el detalle de proyecto usa el id de la lista anterior
@@ -83,7 +84,7 @@ let proyectoId = null
 for (const [path, trim] of ENDPOINTS) {
   const real = path ?? `/proyectos/${proyectoId}`
   const body = await get(real)
-  if (trim && !Array.isArray(body.data)) body.data = trim(body.data)
+  if (trim) body.data = trim(body.data)
   if (real.startsWith('/proyectos?')) proyectoId = body.data[0].id
   const pathname = real.split('?')[0]
   out[pathname === `/proyectos/${proyectoId}` ? '/proyectos/:id' : pathname] = body

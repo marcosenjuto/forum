@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import { IntervencionItem } from '@/features/intervenciones/components/IntervencionItem'
+import { IntervencionesExplorer } from '@/features/intervenciones/components/IntervencionesExplorer'
 import { VotacionTitulo } from '@/features/votaciones/components/VotacionRow'
-import { useBlocColor } from '@/shared/api/catalog'
 import type { AsistenciaDiarioFila, AsistenciaPersona, TemaResumen, VotacionResumen } from '@/shared/api/contracts'
 import { TimeSeries } from '@/shared/charts'
 import { QUORUM } from '@/shared/domain/votes'
@@ -9,7 +8,6 @@ import { codecs, usePageParam, useUrlParam } from '@/shared/filters'
 import { isApiError } from '@/shared/lib/api'
 import { cn } from '@/shared/lib/cn'
 import { fmtDateLong, fmtDateTime, fmtDuration, fmtInt, fmtPct, fmtTime, isoToDate } from '@/shared/lib/format'
-import { personName } from '@/shared/lib/names'
 import { useIdParam } from '@/shared/lib/params'
 import {
   Badge,
@@ -34,7 +32,7 @@ import {
   type Column,
   type SortState,
 } from '@/shared/ui'
-import { useReunion, useReunionAsistencia, useReunionAsistenciaDiario, useReunionIntervenciones } from '../api/queries'
+import { useReunion, useReunionAsistencia, useReunionAsistenciaDiario } from '../api/queries'
 import { estadoLabel, sesionTitulo } from '../estados'
 
 const VISTAS = ['votaciones', 'discursos', 'asistencia'] as const
@@ -77,41 +75,20 @@ function Votaciones({ votaciones }: { votaciones: VotacionResumen[] }) {
   )
 }
 
-function Discursos({ reunionId, temas, conDiario }: { reunionId: string; temas: TemaResumen[]; conDiario: boolean }) {
-  const colorOf = useBlocColor()
+function Discursos({ reunionId, temas, votaciones, conDiario }: { reunionId: string; temas: TemaResumen[]; votaciones: VotacionResumen[]; conDiario: boolean }) {
   const [temaId, setTemaId] = useUrlParam('tema', codecs.id, '')
-  const [page, setPage] = usePageParam()
-  const [q, setQ] = useUrlParam('q', codecs.string, '')
   const conTurnos = useMemo(() => temas.filter((t) => t.intervenciones > 0), [temas])
   const tema = temas.find((t) => t.id === temaId)
-  const { data, isPending, isFetching, error, refetch } = useReunionIntervenciones(
-    reunionId,
-    // Sin búsqueda se lee en el orden en que ocurrió (`sort=orden`); con búsqueda, por relevancia.
-    { temaId: temaId || undefined, q: q.length >= 2 ? q : undefined, sort: q.length >= 2 ? undefined : 'orden', page, limit: 50 },
-    conDiario,
-  )
-  const items = useMemo(() => data?.data ?? [], [data])
-  const oradores = useMemo(() => {
-    const map = new Map<string, { item: (typeof items)[number]; turnos: number; palabras: number }>()
-    for (const item of items) {
-      const key = item.persona?.id ?? item.oradorImpreso
-      const prev = map.get(key)
-      if (prev) {
-        prev.turnos += 1
-        prev.palabras += item.palabras
-      } else map.set(key, { item, turnos: 1, palabras: item.palabras })
-    }
-    return [...map.values()].sort((a, b) => b.palabras - a.palabras)
-  }, [items])
 
   if (!conDiario) return <EmptyState title="Diario de sesiones no procesado" description="Todavía no tenemos el Diario de Sesiones de esta reunión, así que no hay discursos para mostrar." />
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-      <Card as="section" padding="flush" title="Temario" description="Elegí un tema para ver quiénes hablaron.">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+      <Card as="section" padding="flush" title="Temario" description="Elegí un tema para leer solo ese tramo." className="lg:sticky lg:top-20">
         <ul className="max-h-[36rem] overflow-y-auto py-1 text-sm">
           <li>
-            <button type="button" onClick={() => setTemaId('')} className={cn('flex w-full items-baseline justify-between gap-2 px-4 py-2 text-left hover:bg-surface-2', temaId === '' && 'bg-accent-soft font-medium text-accent')}>
+            <button type="button" onClick={() => setTemaId('')} aria-current={temaId === ''} className={cn('flex w-full items-baseline justify-between gap-2 px-4 py-2 text-left hover:bg-surface-2', temaId === '' && 'bg-accent-soft font-medium text-accent')}>
               <span>Toda la sesión</span>
+              <span className="num shrink-0 text-xs text-ink-subtle">{fmtInt(conTurnos.reduce((sum, t) => sum + t.intervenciones, 0))}</span>
             </button>
           </li>
           {conTurnos.map((t) => (
@@ -133,10 +110,15 @@ function Discursos({ reunionId, temas, conDiario }: { reunionId: string; temas: 
           ))}
         </ul>
       </Card>
-      <Card
-        as="section"
-        padding="flush"
-        title={tema ? (tema.titulo ?? 'Tema') : 'Discursos de la sesión'}
+      <IntervencionesExplorer
+        scope={{ reunionId }}
+        conTema
+        ordenNatural="sesion"
+        facetas
+        votaciones={votaciones.filter((v) => v.tipo === 'NOMINAL')}
+        hideSession
+        hideDate
+        title={tema ? (tema.titulo ?? 'Tema') : 'Transcripción de la sesión'}
         description={
           tema ? (
             <span className="flex flex-wrap gap-x-3">
@@ -151,53 +133,18 @@ function Discursos({ reunionId, temas, conDiario }: { reunionId: string; temas: 
                 ),
               )}
             </span>
+          ) : (
+            'Todo lo que se dijo, en orden. Filtrá por palabra, por quién habla o por cómo votó en cualquiera de las votaciones de la sesión.'
+          )
+        }
+        actions={
+          tema ? (
+            <button type="button" onClick={() => setTemaId('')} className="rounded-sm text-sm font-medium text-accent hover:underline">
+              Ver toda la sesión
+            </button>
           ) : undefined
         }
-        footer={data ? <Pagination page={data.meta.page} pageSize={data.meta.limit} total={data.meta.total} onPageChange={setPage} itemsLabel="intervenciones" /> : undefined}
-      >
-        <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:px-5">
-          <SearchInput label="Buscar en los discursos de esta sesión" value={q} onChange={(value) => setQ(value, { replace: true })} placeholder="palabra o &quot;frase exacta&quot;" className="w-full sm:w-96" />
-          {oradores.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5" aria-label="Oradores de esta página">
-              {oradores.slice(0, 24).map(({ item, turnos, palabras }) => {
-                const nombre = item.persona ? personName(item.persona.nombreCompleto) : item.oradorImpreso
-                const chip = (
-                  <>
-                    <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: colorOf(item.bloque) }} />
-                    {nombre}
-                    <span className="num text-ink-subtle">{fmtInt(turnos)}</span>
-                  </>
-                )
-                const cls = 'inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2 py-0.5 text-xs text-ink'
-                return item.persona ? (
-                  <PrefetchLink key={item.persona.id} to={`/diputados/${item.persona.id}`} className={`${cls} hover:border-line-strong`} title={`${fmtInt(turnos)} turnos · ${fmtInt(palabras)} palabras`}>
-                    {chip}
-                  </PrefetchLink>
-                ) : (
-                  <span key={item.oradorImpreso} className={cls} title={`${fmtInt(turnos)} turnos · ${fmtInt(palabras)} palabras`}>
-                    {chip}
-                  </span>
-                )
-              })}
-            </div>
-          ) : null}
-        </div>
-        {error ? (
-          <ErrorState error={error} onRetry={() => void refetch()} />
-        ) : isPending ? (
-          <div className="flex flex-col gap-4 p-5">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 w-full" />)}</div>
-        ) : items.length === 0 ? (
-          <EmptyState title="Sin intervenciones" description="No hay intervenciones para este tema o búsqueda." />
-        ) : (
-          <ol className={cn('divide-y divide-line transition-opacity', isFetching && 'opacity-60')}>
-            {items.map((item) => (
-              <li key={item.id}>
-                <IntervencionItem item={item} hideSession />
-              </li>
-            ))}
-          </ol>
-        )}
-      </Card>
+      />
     </div>
   )
 }
@@ -319,7 +266,7 @@ export function SesionDetailPage() {
           <TabsTrigger value="asistencia">Asistencia</TabsTrigger>
         </TabsList>
         <TabsContent value="votaciones">{reunion && id ? <Votaciones votaciones={reunion.listaVotaciones} /> : <Skeleton className="h-64 w-full" />}</TabsContent>
-        <TabsContent value="discursos">{reunion && id && vista === 'discursos' ? <Discursos reunionId={id} temas={reunion.temas} conDiario={conDiario} /> : null}</TabsContent>
+        <TabsContent value="discursos">{reunion && id && vista === 'discursos' ? <Discursos reunionId={id} temas={reunion.temas} votaciones={reunion.listaVotaciones} conDiario={conDiario} /> : null}</TabsContent>
         <TabsContent value="asistencia">{reunion && id && vista === 'asistencia' ? <Asistencia reunionId={id} resumen={reunion.asistenciaDiario} conDiario={conDiario} /> : null}</TabsContent>
       </Tabs>
     </div>
