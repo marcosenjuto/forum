@@ -1,19 +1,17 @@
-import { ExternalLink, FileText, Video } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useBlocColor } from '@/shared/api/catalog'
 import type { BloqueRef, ValorVoto, VotacionBloque, VotoDeVotacion } from '@/shared/api/contracts'
 import { Hemiciclo, StackedShareBar, type HemicicloSeat } from '@/shared/charts'
 import { METRICAS } from '@/shared/domain/metricas'
-import { BANCAS, conteoSegments, QUORUM, VALORES_VOTO, VOTO_META } from '@/shared/domain/votes'
+import { conteoSegments, VALORES_VOTO, VOTO_META } from '@/shared/domain/votes'
 import { isApiError } from '@/shared/lib/api'
-import { fmtDateTime, fmtInt, fmtPct, normalizeText } from '@/shared/lib/format'
+import { fmtInt, fmtPct, normalizeText } from '@/shared/lib/format'
 import { blocName, blocShort, personName } from '@/shared/lib/names'
 import { useNumericIdParam } from '@/shared/lib/params'
 import {
   Badge,
   BlocChip,
   BloqueFuenteMark,
-  buttonClass,
   Card,
   DataTable,
   ErrorState,
@@ -22,19 +20,19 @@ import {
   PageHeader,
   PersonaCell,
   PrefetchLink,
-  QuorumBadge,
   ResultadoBadge,
   SearchInput,
   Segmented,
   Select,
   Skeleton,
-  Stat,
   VoteBadge,
   type Column,
   Titulo,
 } from '@/shared/ui'
 import { useHemiciclo, useVotacion, useVotacionVotos } from '../api/queries'
 import { DebateDeVotacion } from '../components/DebateDeVotacion'
+import { VotacionMeta } from '../components/VotacionMeta'
+import { VotacionTotales } from '../components/VotacionTotales'
 
 const POSICION: Record<string, string> = { AFIRMATIVO: 'A favor', NEGATIVO: 'En contra', ABSTENCION: 'Abstención', EMPATE: 'Dividido' }
 export function VotacionDetailPage() {
@@ -63,7 +61,8 @@ export function VotacionDetailPage() {
       .map((banca) => ({
         id: banca.persona.id,
         label: personName(banca.persona.nombreCompleto),
-        sublabel: `${blocName(banca.bloque?.nombre) || 'Sin bloque'} · ${banca.valor ? VOTO_META[banca.valor].label : 'Sin voto'}`,
+        voto: banca.valor,
+        bloque: banca.bloque,
         color: colorear === 'voto' ? (banca.valor ? VOTO_META[banca.valor].color : 'var(--line-strong)') : colorOf(banca.bloque),
         group: colorear === 'voto' ? (banca.valor ?? 'SIN') : (banca.bloque?.id ?? 'sin-bloque'),
         groupLabel: colorear === 'voto' ? (banca.valor ? VOTO_META[banca.valor].label : 'Sin voto') : blocShort(banca.bloque?.nombre) || 'Sin bloque',
@@ -131,81 +130,14 @@ export function VotacionDetailPage() {
   if (id === null || (isApiError(error) && error.isNotFound)) return <NotFoundState title="No encontramos esa votación" description="Puede que el enlace esté incompleto." />
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
 
-  const presentes = votacion?.presentes ?? null
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        breadcrumbs={[{ label: 'Votaciones', to: '/votaciones' }, { label: votacion ? `Acta ${votacion.numero ?? votacion.id}` : '…' }]}
-        eyebrow={votacion ? `Período ${votacion.periodo} · Reunión ${votacion.reunionNo}${votacion.numero != null ? ` · Acta ${votacion.numero}` : ''}` : undefined}
-        title={isPending ? <Skeleton className="h-10 w-full max-w-2xl" /> : <Titulo className="text-balance" texto={votacion.titulo} />}
-        lede={
-          votacion ? (
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-2 text-base">
-              <ResultadoBadge resultado={votacion.resultado} />
-              <QuorumBadge quorum={votacion.quorum} />
-              <span className="num">{fmtDateTime(votacion.fechaHora)}</span>
-              {votacion.tipoMayoria ? (
-                <span>
-                  Mayoría: {votacion.tipoMayoria}
-                  {votacion.baseMayoria ? ` de ${votacion.baseMayoria.toLowerCase()}` : ''}
-                </span>
-              ) : null}
-            </span>
-          ) : undefined
-        }
-        actions={
-          votacion ? (
-            <div className="flex flex-wrap gap-2">
-              {votacion.fuenteUrl ? (
-                <a href={votacion.fuenteUrl} target="_blank" rel="noreferrer noopener" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
-                  <ExternalLink className="size-3.5" aria-hidden /> Acta oficial
-                </a>
-              ) : null}
-              {votacion.pdfUrl ? (
-                <a href={votacion.pdfUrl} target="_blank" rel="noreferrer noopener" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
-                  <FileText className="size-3.5" aria-hidden /> PDF
-                </a>
-              ) : null}
-              {votacion.videoUrl ? (
-                <a href={votacion.videoUrl} target="_blank" rel="noreferrer noopener" className={buttonClass({ variant: 'ghost', size: 'sm' })}>
-                  <Video className="size-3.5" aria-hidden /> Video
-                </a>
-              ) : null}
-            </div>
-          ) : undefined
-        }
-      >
-        {votacion ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
-            {votacion.reunionId ? (
-              <PrefetchLink to={`/sesiones/${votacion.reunionId}`} className="rounded-sm font-medium text-accent hover:underline">
-                Ver la sesión completa
-              </PrefetchLink>
-            ) : null}
-            {votacion.presidente.nombre ? <span>Presidió: {votacion.presidente.persona ? <PrefetchLink to={`/diputados/${votacion.presidente.persona.id}`} className="hover:underline">{personName(votacion.presidente.nombre)}</PrefetchLink> : personName(votacion.presidente.nombre)}</span> : null}
-            {votacion.ordenDia ? <span>Orden del Día {votacion.ordenDia}</span> : null}
-            {votacion.observaciones ? <span>Obs.: {votacion.observaciones}</span> : null}
-          </div>
-        ) : null}
+      {/* Sin migas: el renglón de metadatos ya enlaza la sesión y la navegación principal lleva a Votaciones. */}
+      <PageHeader title={isPending ? <Skeleton className="h-10 w-full max-w-2xl" /> : <Titulo className="text-balance" texto={votacion.titulo} />}>
+        {votacion ? <VotacionMeta votacion={votacion} /> : <Skeleton className="h-5 w-full max-w-xl" />}
       </PageHeader>
 
-      <Card as="section" title="Totales oficiales del acta">
-        {isPending ? (
-          <Skeleton className="h-24 w-full" />
-        ) : (
-          <div className="flex flex-col gap-5">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
-              <Stat label="A favor" value={<span className="text-vote-afirmativo-ink">{fmtInt(votacion.afirmativos)}</span>} />
-              <Stat label="En contra" value={<span className="text-vote-negativo-ink">{fmtInt(votacion.negativos)}</span>} />
-              <Stat label="Abstenciones" value={fmtInt(votacion.abstenciones)} />
-              <Stat label="Ausentes" value={fmtInt(votacion.ausentes)} />
-              <Stat label="Presentes" value={fmtInt(presentes)} hint={presentes != null ? `quórum: ${QUORUM} de ${BANCAS}` : 'el acta no lo informa'} />
-              <Stat label="Margen" value={votacion.margen != null ? fmtInt(votacion.margen) : '—'} hint="afirmativos − negativos" />
-            </div>
-            {votacion.afirmativos != null ? <StackedShareBar size="lg" showLegend showValues ariaLabel="Reparto de los votos" segments={conteoSegments(votacion)} /> : <p className="text-sm text-ink-muted">El acta de esta votación no publica los totales.</p>}
-          </div>
-        )}
-      </Card>
+      <VotacionTotales votacion={votacion} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
         <Card

@@ -3,9 +3,10 @@ import { useBuildInfo, useCobertura } from '@/shared/api/catalog'
 import type { CoberturaAnual } from '@/shared/api/contracts'
 import { StackedBars } from '@/shared/charts'
 import { METRICAS } from '@/shared/domain/metricas'
-import { fmtDate, fmtDecimal, fmtInt } from '@/shared/lib/format'
+import { fmtDecimal, fmtInt } from '@/shared/lib/format'
 import { inlineText, parseMarkdown } from '@/shared/lib/markdown'
 import { Card, DataTable, ErrorState, Markdown, PageHeader, SkeletonText, type Column } from '@/shared/ui'
+import { CoberturaDatos } from '../components/CoberturaDatos'
 
 const pct = (value: number | null) => (value == null ? '—' : `${fmtDecimal(value, 1)} %`)
 
@@ -55,14 +56,9 @@ export function MetodologiaPage() {
       <PageHeader
         title="Metodología"
         lede="De dónde salen los datos, qué cubren, cómo se calcula cada indicador y cuáles son sus límites. Si un número te llama la atención, la explicación debería estar acá."
-      >
-        {data ? (
-          <p className="num text-sm text-ink-muted">
-            Datos hasta el {fmtDate(data.dataHasta)} · versión de la base {data.buildId}
-            {build.data ? ` · esquema ${build.data.schemaVersion}` : ''}
-          </p>
-        ) : null}
-      </PageHeader>
+      />
+
+      <CoberturaDatos cobertura={data} build={build.data} loading={isPending} />
 
       <Card as="section" title="Indicadores" description="Las mismas definiciones que acompañan a cada columna y gráfico del sitio.">
         <dl className="grid gap-x-8 gap-y-4 md:grid-cols-2">

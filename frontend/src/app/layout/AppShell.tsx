@@ -1,18 +1,13 @@
 import { Menu, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router-dom'
+import { Link, Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router-dom'
 import { cn } from '@/shared/lib/cn'
+import { useActiveSection } from '@/shared/lib/sectionNav'
 import { useTheme } from '@/shared/theme/theme'
 import { Drawer, IconButton } from '@/shared/ui'
-import { CoverageBadge } from './CoverageBadge'
+import { DatosHastaLink } from './DatosHastaLink'
 import { GlobalSearch } from './GlobalSearch'
-import { NAV_ITEMS, type NavItem } from './nav'
-
-function isActive(item: NavItem, pathname: string): boolean {
-  if (item.end) return pathname === item.to
-  const prefix = item.match ?? item.to
-  return pathname === prefix || pathname.startsWith(`${prefix}/`)
-}
+import { isNavItemActive, NAV_ITEMS } from './nav'
 
 function Brand() {
   return (
@@ -56,6 +51,8 @@ function NavigationProgress() {
 
 function Header() {
   const { pathname } = useLocation()
+  // En Inicio, Diputados, Bloques, Proyectos y Análisis son secciones: se resalta la que está en pantalla.
+  const section = useActiveSection()
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => setMenuOpen(false), [pathname])
@@ -67,12 +64,11 @@ function Header() {
         <nav aria-label="Principal" className="ml-3 hidden min-w-0 flex-1 min-[1100px]:block">
           <ul className="flex items-center gap-0.5">
             {NAV_ITEMS.map((item) => {
-              const active = isActive(item, pathname)
+              const active = isNavItemActive(item, pathname, section)
               return (
                 <li key={item.to}>
-                  <NavLink
+                  <Link
                     to={item.to}
-                    end={item.end}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'relative inline-flex h-14 items-center px-2.5 text-sm font-medium transition-colors duration-150',
@@ -84,7 +80,7 @@ function Header() {
                       aria-hidden
                       className={cn('absolute inset-x-2.5 bottom-0 h-0.5 bg-accent transition-opacity duration-150', active ? 'opacity-100' : 'opacity-0')}
                     />
-                  </NavLink>
+                  </Link>
                 </li>
               )
             })}
@@ -110,12 +106,11 @@ function Header() {
         <nav aria-label="Principal (móvil)" className="p-2">
           <ul className="flex flex-col">
             {NAV_ITEMS.map((item) => {
-              const active = isActive(item, pathname)
+              const active = isNavItemActive(item, pathname, section)
               return (
                 <li key={item.to}>
-                  <NavLink
+                  <Link
                     to={item.to}
-                    end={item.end}
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setMenuOpen(false)}
                     className={cn(
@@ -125,7 +120,7 @@ function Header() {
                   >
                     <span className="text-base font-medium">{item.label}</span>
                     {item.description ? <span className={cn('text-xs', active ? 'text-accent' : 'text-ink-muted')}>{item.description}</span> : null}
-                  </NavLink>
+                  </Link>
                 </li>
               )
             })}
@@ -155,13 +150,14 @@ function Footer() {
             </Link>
             .
           </p>
+          <DatosHastaLink />
         </div>
         <nav aria-label="Secciones">
           <p className="text-2xs font-semibold tracking-wider text-ink-subtle uppercase">Explorar</p>
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             {NAV_ITEMS.slice(1, 7).map((item) => (
               <li key={item.to}>
-                <Link to={item.to} className="rounded-sm text-ink-muted hover:text-ink hover:underline">
+                <Link to={item.page ?? item.to} className="rounded-sm text-ink-muted hover:text-ink hover:underline">
                   {item.label}
                 </Link>
               </li>
@@ -202,7 +198,6 @@ export function AppShell() {
         Saltar al contenido
       </a>
       <Header />
-      <CoverageBadge />
       <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-8 pb-4 outline-none sm:px-6 sm:pt-10">
         <Outlet />
       </main>

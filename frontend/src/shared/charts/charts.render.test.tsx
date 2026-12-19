@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Heatmap } from './Heatmap'
 import { Hemiciclo, type HemicicloSeat } from './Hemiciclo'
 
@@ -68,6 +69,66 @@ describe('<Hemiciclo> (SVG emitido)', () => {
       expect(derecha[0]).toBeLessThan(izquierda[0])
     }
     expect(screen.getByText('257')).toBeInTheDocument()
+  })
+})
+
+describe('<Hemiciclo> vista previa de la banca', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const bloque = { id: 'b1', nombre: 'UNIÓN POR LA PATRIA', familia: null }
+  const conVoto: HemicicloSeat[] = [
+    { id: 'p1', label: 'Moreau, Cecilia', voto: 'NEGATIVO', bloque, color: 'var(--vote-negativo)', group: 'NEGATIVO', groupLabel: 'Negativo' },
+    { id: 'p2', label: 'Pérez, Juan', voto: null, bloque: null, color: 'var(--line-strong)', group: 'SIN', groupLabel: 'Sin voto' },
+  ]
+
+  function renderConQuery(seats: HemicicloSeat[]) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    return render(
+      <QueryClientProvider client={client}>
+        <Hemiciclo seats={seats} ariaLabel="Recinto" showLegend={false} />
+      </QueryClientProvider>,
+    )
+  }
+
+  it('muestra foto, nombre, voto y bloque una sola vez', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(['p1']), { status: 200 })))
+    const { container } = renderConQuery(conVoto)
+    const svg = await screen.findByRole('img', { name: /Recinto/ })
+    fireEvent.keyDown(svg, { key: 'ArrowRight' })
+
+    const tooltip = container.querySelector('[aria-hidden].z-20') as HTMLElement
+    expect(tooltip).not.toBeNull()
+    expect(within(tooltip).getByText('Moreau, Cecilia')).toBeInTheDocument()
+    expect(within(tooltip).getAllByText('Negativo')).toHaveLength(1)
+    expect(within(tooltip).getByText('Unión por la Patria')).toBeInTheDocument()
+    // La foto sale del índice autoalojado (nunca de la HCDN).
+    await vi.waitFor(() => expect(tooltip.querySelector('img')?.getAttribute('src')).toMatch(/fotos\/s\/p1\.webp$/))
+    expect(screen.getByText('Moreau, Cecilia, Negativo, Unión por la Patria')).toBeInTheDocument()
+  })
+
+  it('sin foto quedan las iniciales; sin voto ni bloque lo dice', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })))
+    const { container } = renderConQuery(conVoto)
+    const svg = await screen.findByRole('img', { name: /Recinto/ })
+    fireEvent.keyDown(svg, { key: 'End' })
+
+    const tooltip = container.querySelector('[aria-hidden].z-20') as HTMLElement
+    expect(within(tooltip).getByText('Pérez, Juan')).toBeInTheDocument()
+    expect(within(tooltip).getByText('PJ')).toBeInTheDocument()
+    expect(within(tooltip).getByText('Sin voto')).toBeInTheDocument()
+    expect(within(tooltip).getByText('Sin bloque')).toBeInTheDocument()
+    expect(tooltip.querySelector('img')).toBeNull()
+  })
+
+  it('sin datos estructurados usa la marca y el texto del grupo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })))
+    const { container } = renderConQuery([{ id: 'p3', label: 'Gómez, Ana', sublabel: 'Córdoba', color: '#3d8fd1', group: 'b1', groupLabel: 'UxP' }])
+    const svg = await screen.findByRole('img', { name: /Recinto/ })
+    fireEvent.keyDown(svg, { key: 'Home' })
+
+    const tooltip = container.querySelector('[aria-hidden].z-20') as HTMLElement
+    expect(within(tooltip).getByText('UxP')).toBeInTheDocument()
+    expect(within(tooltip).getByText('Córdoba')).toBeInTheDocument()
   })
 })
 

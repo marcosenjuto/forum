@@ -1,15 +1,25 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import type { BloqueRef, ValorVoto } from '@/shared/api/contracts'
+import { VOTO_META } from '@/shared/domain/votes'
 import type { ElementSize } from '@/shared/lib/hooks'
-import { ChartFrame, ChartLiveRegion, ChartTooltip, Legend, TooltipTitle, type ChartStateProps, type LegendItem } from './ChartFrame'
+import { blocName } from '@/shared/lib/names'
+import { ChartFrame, ChartLiveRegion, ChartTooltip, Legend, type ChartStateProps, type LegendItem } from './ChartFrame'
 import { BANCAS_DIPUTADOS, computeHemiciclo } from './hemicicloGeometry'
+import { HemicicloSeatPreview } from './HemicicloSeatPreview'
 
 export type SeatId = string | number
 
 export interface HemicicloSeat {
+  /** Id de la persona que ocupa la banca: con él la vista previa busca la foto (sin foto, iniciales). */
   id: SeatId
   /** Nombre de quien ocupa la banca. */
   label: string
+  /** Renglón extra de la vista previa (por ejemplo, el distrito). */
   sublabel?: string
+  /** Sentido del voto, para la vista previa. `null`: la banca no registra voto. */
+  voto?: ValorVoto | null
+  /** Bloque de quien ocupa la banca, para la vista previa. `null`: sin bloque. */
+  bloque?: BloqueRef | null
   /** Color ya resuelto por quien llama: por bloque (`blocColor`) o por voto (`VOTO_META[voto].color`). */
   color: string
   /** Clave y texto de leyenda (bloque o sentido del voto). */
@@ -37,6 +47,19 @@ export interface HemicicloProps extends ChartStateProps {
 }
 
 const VIEW_PAD = 0.04
+
+/** Lo que anuncia la región viva: los mismos datos que la vista previa, sin repetir. */
+function seatSummary(seat: HemicicloSeat): string {
+  const estructurado = seat.voto !== undefined || seat.bloque !== undefined
+  const partes = estructurado
+    ? [
+        seat.label,
+        seat.voto === undefined ? null : seat.voto ? VOTO_META[seat.voto].label : 'Sin voto',
+        seat.bloque === undefined ? null : blocName(seat.bloque?.nombre) || 'Sin bloque',
+      ]
+    : [seat.label, seat.groupLabel ?? seat.group]
+  return [...partes, seat.sublabel].filter(Boolean).join(', ')
+}
 
 interface PlotProps extends Pick<HemicicloProps, 'seats' | 'ariaLabel' | 'onSelect' | 'selectedId' | 'renderTooltip' | 'center'> {
   size: ElementSize
@@ -133,23 +156,10 @@ function Plot({ seats, total, size, ariaLabel, highlighted, selectedId, onSelect
 
       {activeSeat && activePos ? (
         <ChartTooltip x={px(activePos.x)} y={py(activePos.y) - seatR} bounds={size}>
-          {renderTooltip ? (
-            renderTooltip(activeSeat)
-          ) : (
-            <>
-              <TooltipTitle>{activeSeat.label}</TooltipTitle>
-              <p className="flex items-center gap-1.5 text-ink-muted">
-                <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: activeSeat.color }} />
-                {activeSeat.groupLabel ?? activeSeat.group}
-              </p>
-              {activeSeat.sublabel ? <p className="text-ink-muted">{activeSeat.sublabel}</p> : null}
-            </>
-          )}
+          {renderTooltip ? renderTooltip(activeSeat) : <HemicicloSeatPreview seat={activeSeat} />}
         </ChartTooltip>
       ) : null}
-      <ChartLiveRegion>
-        {activeSeat ? `${activeSeat.label}, ${activeSeat.groupLabel ?? activeSeat.group}${activeSeat.sublabel ? `, ${activeSeat.sublabel}` : ''}` : ''}
-      </ChartLiveRegion>
+      <ChartLiveRegion>{activeSeat ? seatSummary(activeSeat) : ''}</ChartLiveRegion>
     </>
   )
 }

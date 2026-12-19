@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PersonaDetalle, PersonaListada, VotacionDetalle } from '@/shared/api/contracts'
@@ -45,7 +45,8 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  { path: '/', heading: 'Cómo vota y qué dice cada diputado', settled: /809\.293/, calls: ['/meta/build', '/meta/cobertura', '/analitica/hemiciclo', '/votaciones'] },
+  { path: '/', heading: 'Cómo vota y qué dice cada diputado', settled: /809\.293/, calls: ['/meta/build', '/meta/cobertura', '/analitica/hemiciclo', '/votaciones', '/personas', '/proyectos'] },
+  { path: '/#bloques', heading: 'Cómo vota y qué dice cada diputado', settled: 'Bancas por bloque', calls: ['/analitica/hemiciclo'] },
   { path: '/diputados', heading: 'Diputados', settled: personName(primeraPersona.nombreCompleto), calls: ['/personas'] },
   { path: '/diputados?vista=padron', heading: 'Diputados', settled: 'Padrón histórico', calls: ['/personas'] },
   { path: `/diputados/${IDS.persona}`, heading: nombre, settled: /Con quiénes votó más y menos parecido en 2025/, calls: [`/personas/${IDS.persona}`, `/personas/${IDS.persona}/stats`, `/personas/${IDS.persona}/similares`] },
@@ -109,15 +110,24 @@ describe('rutas', () => {
     const pedidas = new Set(apiMock.calls.map((call) => call.split('?')[0]))
     for (const call of calls) expect(pedidas, `falta la consulta a ${call}`).toContain(call)
 
-    // El shell siempre está: navegación, cobertura de datos (con la versión de la base) y atribución de la fuente.
+    // El shell siempre está: navegación, fecha de corte de los datos en el pie (lleva a Metodología) y atribución de la fuente.
+    // La cobertura completa vive en Metodología, no en una franja de todas las pantallas.
     expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
-    expect(await screen.findByText('Cobertura de datos')).toBeInTheDocument()
-    expect(screen.getAllByText(/base e329e22f/).length).toBeGreaterThan(0)
+    expect(await screen.findByRole('link', { name: /^Datos hasta / })).toHaveAttribute('href', '/metodologia')
+    expect(screen.queryByText('Identidades anteriores a 2010 reconstruidas desde las actas', { exact: false })).not.toBeInTheDocument()
     expect(screen.queryByText('Datos de muestra')).not.toBeInTheDocument()
     expect(screen.getByText('Datos abiertos de la H. Cámara de Diputados de la Nación')).toBeInTheDocument()
 
     expect(errorSpy.mock.calls.map((call: unknown[]) => String(call[0]))).toEqual([])
     expect(warnSpy.mock.calls.map((call: unknown[]) => String(call[0]))).toEqual([])
+  })
+
+  it('Metodología muestra la cobertura de datos con la fecha de corte y la versión de la base', async () => {
+    const { queryClient } = renderRoute('/metodologia')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cobertura de datos' }, { timeout: 25_000 })).toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+    expect(screen.getByText('e329e22f')).toBeInTheDocument()
+    expect(screen.getByText(/antes de esa fecha, la identidad de muchos votantes se reconstruye desde las actas/)).toBeInTheDocument()
   })
 
   it('las listas piden página, límite y orden al servidor; nunca listas sin tope', async () => {
@@ -208,6 +218,34 @@ describe('rutas', () => {
     renderRoute('/votaciones?anio=1990')
     expect(await screen.findByText('anio: debe estar entre 1983 y 2100', undefined, { timeout: 25_000 })).toBeInTheDocument()
     expect(screen.getByText('Algún filtro de la dirección no es válido:')).toBeInTheDocument()
+  })
+
+  it('Diputados, Bloques, Proyectos y Análisis son secciones de Inicio: el menú lleva a sus anclas', async () => {
+    const { queryClient } = renderRoute('/')
+    await screen.findAllByText(personName(primeraPersona.nombreCompleto), undefined, { timeout: 25_000 })
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    for (const [label, id] of [['Diputados', 'diputados'], ['Bloques', 'bloques'], ['Proyectos', 'proyectos'], ['Análisis', 'analisis']] as const) {
+      expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('href', `/#${id}`)
+      expect(document.getElementById(id)).toHaveClass('scroll-mt-20')
+      expect(screen.getByRole('region', { name: label })).toBe(document.getElementById(id))
+    }
+    expect(within(nav).getByRole('link', { name: 'Votaciones' })).toHaveAttribute('href', '/votaciones')
+    expect(within(nav).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
+    // El pie sigue enlazando a las páginas completas.
+    const pie = screen.getByRole('navigation', { name: 'Secciones' })
+    expect(within(pie).getByRole('link', { name: 'Diputados' })).toHaveAttribute('href', '/diputados')
+    // "Ver todos" abre la tabla completa con el mismo orden.
+    const diputados = screen.getByRole('region', { name: 'Diputados' })
+    expect(within(diputados).getByRole('link', { name: /Ver todos/ }).getAttribute('href')).toMatch(/^\/diputados\?.*orden=presentismo%3Adesc/)
+  })
+
+  it('fuera de Inicio, una ruta de detalle resalta su ítem del menú', async () => {
+    renderRoute(`/diputados/${IDS.persona}`)
+    await screen.findByRole('heading', { level: 1, name: nombre }, { timeout: 25_000 })
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(within(nav).getByRole('link', { name: 'Diputados' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
   })
 
   it('una ruta inexistente muestra "no encontrado" dentro del shell', async () => {
