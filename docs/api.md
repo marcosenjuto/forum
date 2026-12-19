@@ -99,6 +99,16 @@ al 76 % del límite: si crece, lo primero a mover a una tercera base es `similit
   mientras se construye (otra etapa del pipeline escribiendo), el resultado se descarta y falla.
   Termina con `PRAGMA integrity_check`, `foreign_key_check`, `ANALYZE` y `VACUUM`, y deja el
   resumen en `forum-data/build/build.json`.
+- `votacion_temas` no viene de un CSV: el constructor la calcula después de cargar todo
+  (`pipeline/sqlite_build/debate.py`) con la regla de `VotacionDebate`; su código entra en el
+  hash del `build_id`. `api/test/debate-reference.ts` guarda la versión que la API corría por
+  request y `api/test/parity.test.ts` verifica que la tabla dé lo mismo (con
+  `FORUM_PARITY_DB=<ruta a forum.db>` lo hace sobre una base real completa).
+- **Migraciones.** `api/schema.sql` es la forma final; una base ya publicada (D1) se lleva a esa
+  forma con los archivos de `api/migrations/` en orden (`wrangler d1 execute forum --remote
+  --file migrations/0001_recinto.sql`) y después se cargan las filas (reimportación o delta).
+  Las columnas nuevas van al final de cada tabla, así migrada y reconstruida coinciden
+  (`pipeline/tests/test_migrations.py`).
 
 ---
 
@@ -359,8 +369,8 @@ responde siempre.
 
 | Ruta | Notas |
 |---|---|
-| `GET /votaciones` `[lista]` | (fecha↓, margen, afirmativos, negativos, abstenciones, ausentes, presentes). `q` (título), tiempo, `resultado=AFIRMATIVO|NEGATIVO|EMPATE`, `tipo=NOMINAL|SIGNOS`, `tipoMayoria` (texto), `quorum`, `ajustada=N` (margen absoluto ≤ N), `reunionId`, `ordenDia` (número de orden del día, exacto), `expediente`, `proyectoId`, `personaId` (votaciones donde votó), `bloqueId` (donde el bloque tuvo votos). |
-| `GET /votaciones/:id` | `VotacionDetalle`: totales, presidente, enlaces (acta PDF, fuente, video), resumen por bloque con posición mayoritaria y Rice, expedientes vinculados y `debate` (`VotacionDebate`): los temas del Diario de Sesiones en que se debatió, ubicados por número de Orden del Día, por expediente o —para los apartamientos del reglamento, que no citan nada— por posición entre las mociones de apartamiento si las cantidades coinciden y, si no, por el apellido de quien lo pidió cuando una única moción lo nombra. Se suman los temas "Continuación de la consideración del asunto … número N". `criterio` es `null` si no se pudo ubicar; `diario` dice si la reunión tiene diario procesado. Lógica en `api/src/lib/debate.ts`. |
+| `GET /votaciones` `[lista]` | (fecha↓, margen, afirmativos, negativos, abstenciones, ausentes, presentes). `q` (título), tiempo, `resultado=AFIRMATIVO|NEGATIVO|EMPATE`, `tipo=NOMINAL|SIGNOS`, `tipoMayoria` (texto), `quorum`, `ajustada=N` (margen absoluto ≤ N), `reunionId`, `ordenDia` (número de orden del día, exacto), `grupo` (la votación en general y sus particulares: `VotacionResumen.grupo`), `expediente`, `proyectoId`, `personaId` (votaciones donde votó), `bloqueId` (donde el bloque tuvo votos). Cada votación trae `fase` (GENERAL, PARTICULAR, MOCION, APARTAMIENTO, OTRA), `parte` ('Título II', 'Artículo 8'…) y `grupo`, leídos del título por `pipeline/votes/fase.py`. |
+| `GET /votaciones/:id` | `VotacionDetalle`: totales, presidente, enlaces (acta PDF, fuente, video), resumen por bloque con posición mayoritaria y Rice, expedientes vinculados y `debate` (`VotacionDebate`): los temas del Diario de Sesiones en que se debatió, ubicados por número de Orden del Día, por expediente o —para los apartamientos del reglamento, que no citan nada— por posición entre las mociones de apartamiento si las cantidades coinciden y, si no, por el apellido de quien lo pidió cuando una única moción lo nombra. Se suman los temas "Continuación de la consideración del asunto … número N". `criterio` es `null` si no se pudo ubicar; `diario` dice si la reunión tiene diario procesado. El cruce lo calcula el pipeline al construir la base (`pipeline/sqlite_build/debate.py` → tabla `votacion_temas`); la API solo lo lee. `grupoVotaciones`: las votaciones de su `grupo`, esta incluida. |
 | `GET /votaciones/:id/votos` `[lista]` | (nombre, bloque, distrito, valor, orden). `valor`, `bloqueId`, `distritoId`, `q` (nombre). Cada voto trae `disidente` (regla en §5.3), `bloqueFuente`, `bloqueImpresoId`, `bloquePadronId`, `bloqueImpresoRef`, `bloquePadronRef` (`bloqueImpreso` sigue siendo el texto del acta). |
 
 `GET /votaciones` **no acepta `distritoId`** (`400`): en casi todas las votaciones votan los 24
@@ -376,7 +386,7 @@ atribuir a nadie (se conserva `nombreImpreso`).
 | Ruta | Notas |
 |---|---|
 | `GET /reuniones` `[lista]` | (inicio↓, periodo, votaciones, intervenciones). Tiempo, `q` (subcadena del tipo), `tipo` (exacto; valores de `/meta/catalogos` → `tiposReunion`), `camara=DIPUTADOS|SENADO|ASAMBLEA`, `conVotaciones`, `conIntervenciones`. |
-| `GET /reuniones/:id` | `ReunionDetalle`: estadísticas de quórum, votaciones, diario de sesiones, temario con expedientes y resumen de la nómina del diario. Cada tema trae `primeraIntervencion` (`orden` de su primera intervención: ubica su página en la transcripción) y `votaciones` (ids de las votaciones de la reunión cuyo debate es ese tema, con la misma regla que `VotacionDebate`). |
+| `GET /reuniones/:id` | `ReunionDetalle`: estadísticas de quórum, votaciones, diario de sesiones, temario con expedientes y resumen de la nómina del diario. Cada tema trae `primeraIntervencion` (`orden` de su primera intervención: ubica su página en la transcripción) y `votaciones` (ids de las votaciones de la reunión cuyo debate es ese tema, de `votacion_temas`, la misma regla que `VotacionDebate`). `diario.provisoria` marca una versión taquigráfica provisoria. |
 | `GET /reuniones/:id/asistencia` `[lista]` | (nombre, presencia, ausentes, bloque). Presencia **derivada de las votaciones nominales** de la reunión. `q`, `bloqueId`, `distritoId`, `personaId`. |
 | `GET /reuniones/:id/asistencia-diario` `[lista]` | (nombre, estado). Nómina **impresa en el diario**. `estado` (PRESENTE, AUSENTE_CON_AVISO, LICENCIA, LICENCIA_PENDIENTE, MISION_OFICIAL, OTRO), `q`, `personaId`. |
 
@@ -393,7 +403,7 @@ atribuir a nadie (se conserva `nombreImpreso`).
 | Ruta | Notas |
 |---|---|
 | `GET /proyectos` `[lista]` | (fecha↓, expediente). `q` (expediente exacto o palabras del título), `autor`, `tipo`, `conLey`, `conVotacion`, tiempo. |
-| `GET /proyectos/:id` | `ProyectoDetalle`: leyes sancionadas y votaciones vinculadas. |
+| `GET /proyectos/:id` | `ProyectoDetalle`: leyes sancionadas, votaciones vinculadas y `tratamientos`: los temas de los diarios que citan el expediente (se haya votado o no), con su reunión, fecha y las votaciones de ese tema. |
 
 ### 5.9 Analítica
 
@@ -444,12 +454,13 @@ limita los grupos. Con `q` de menos de 2 caracteres devuelve todo vacío.
 
 - **No hay escritura** ni endpoints de administración: los datos se cambian reconstruyendo.
 - **No hay autenticación, usuarios, favoritos ni comentarios** (ver §4.7).
-- **No hay enlace al PDF oficial de los diarios.** `fuenteUrl` existe en `DiarioInfo` (dentro de
-  `GET /reuniones/:id`) y en `IntervencionDetalle`, pero hoy es siempre `null`: los datos solo
-  traen el nombre del archivo local (`fuentePdf`, p. ej. `diario_201003172.pdf`) y ni el
-  pipeline ni las fuentes guardan la URL de origen. No se arma una URL "probable": cuando el
-  pipeline registre la URL real de descarga, el campo se llenará sin cambiar el contrato. Las
-  votaciones sí tienen `pdfUrl` y `fuenteUrl` porque la fuente los publica.
+- **El enlace al PDF oficial de los diarios sale del nombre del archivo.** `fuenteUrl` de
+  `DiarioInfo` (en `GET /reuniones/:id`) y de `IntervencionDetalle` es
+  `https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-NNN/<fuentePdf>`, con NNN
+  el período parlamentario de la fecha del archivo (1 de marzo a fin de febrero; el 128 empieza
+  en 2010). Es la URL de la que se bajó cada PDF: la regla coincide con las 357 descargas de
+  `forum-data/pdf/download*.ps1` (`pipeline/speeches/run.py`, `fuente_url`). Las versiones
+  provisorias publicadas en el mismo índice siguen la misma forma.
 - Un diario cuya reunión no existe en la tabla de reuniones no tiene página propia
   (`/reuniones/:id` da 404); sus intervenciones sí se listan y se buscan.
 

@@ -49,12 +49,13 @@ PR1,0001-D-2024,LEY,Ley de financiamiento de la educación universitaria,2024-03
 PR2,0002-D-2024,RESOLUCION,Declarar de interés el día del árbol,2024-03-06,DIPUTADOS,,,"LOPEZ, JUAN"`,
   leyes: `ley_numero,proyecto_id,expediente,fecha_sancion,camara_sancionadora,primera_media_sancion,segunda_media_sancion
 27999,PR1,0001-D-2024,2024-09-01,SENADO,2024-04-10,`,
-  votaciones: `votacion_id,periodo,reunion_no,sesion_no,numero,reunion_id,fecha_hora,anio,titulo,tipo,resultado,tipo_mayoria,base_mayoria,presidente_nombre,presidente_persona_id,afirmativos,negativos,abstenciones,ausentes,sin_votar,presentes,quorum,margen,orden_dia,observaciones,detalle,n_expedientes,pdf_url,fuente_url,video_url
-100,142,1,1,1,R1,2024-04-10T15:00:00,2024,Ley de financiamiento de la educación universitaria - en general,NOMINAL,AFIRMATIVO,Más de la mitad,Votos Emitidos,"LÓPEZ, Juan",P2,2,1,0,1,0,3,true,1,OD 1,,,1,https://example.org/100.pdf,https://example.org/100,
-101,142,1,1,2,R1,2024-04-10T16:00:00,2024,Presupuesto - artículo 3,NOMINAL,NEGATIVO,Dos tercios,,,,1,2,0,0,0,3,true,-1,,,,0,,,
-90,141,5,,1,R2,2023-06-01T12:00:00,2023,Moción de orden,SIGNOS,AFIRMATIVO,,,,,,,,,,,,,,,,0,,,
-91,141,5,,2,R2,2023-06-01T13:00:00,2023,Régimen de promoción del árbol nativo,NOMINAL,AFIRMATIVO,,,,,2,0,0,0,0,2,true,2,,,,0,,,
-80,140,9,,1,,2022-05-04T18:00:00,2022,Sesión sin número suficiente,NOMINAL,NEGATIVO,,,,,0,0,0,0,0,0,false,0,,,,0,,,`,
+  votaciones: `votacion_id,periodo,reunion_no,sesion_no,numero,reunion_id,fecha_hora,anio,titulo,tipo,resultado,tipo_mayoria,base_mayoria,presidente_nombre,presidente_persona_id,afirmativos,negativos,abstenciones,ausentes,sin_votar,presentes,quorum,margen,orden_dia,observaciones,detalle,n_expedientes,pdf_url,fuente_url,video_url,fase,parte,grupo
+100,142,1,1,1,R1,2024-04-10T15:00:00,2024,Ley de financiamiento de la educación universitaria - en general,NOMINAL,AFIRMATIVO,Más de la mitad,Votos Emitidos,"LÓPEZ, Juan",P2,2,1,0,1,0,3,true,1,OD 1,,,1,https://example.org/100.pdf,https://example.org/100,,GENERAL,,
+101,142,1,1,2,R1,2024-04-10T16:00:00,2024,Presupuesto - artículo 3,NOMINAL,NEGATIVO,Dos tercios,,,,1,2,0,0,0,3,true,-1,,,,0,,,,PARTICULAR,Artículo 3,
+90,141,5,,1,R2,2023-06-01T12:00:00,2023,Moción de orden,SIGNOS,AFIRMATIVO,,,,,,,,,,,,,,,,0,,,,MOCION,,
+91,141,5,,2,R2,2023-06-01T13:00:00,2023,Régimen de promoción del árbol nativo,NOMINAL,AFIRMATIVO,,,,,2,0,0,0,0,2,true,2,,,,0,,,,OTRA,,141-5-Tbf82fec710
+92,141,5,,3,R2,2023-06-01T14:00:00,2023,Régimen de promoción del árbol nativo - artículo 2,SIGNOS,AFIRMATIVO,,,,,,,,,,,,,,,,0,,,,PARTICULAR,Artículo 2,141-5-Tbf82fec710
+80,140,9,,1,,2022-05-04T18:00:00,2022,Sesión sin número suficiente,NOMINAL,NEGATIVO,,,,,0,0,0,0,0,0,false,0,,,,0,,,,OTRA,,`,
   votos: `votacion_id,orden,persona_id,bloque_id,distrito_id,valor,nombre_impreso,bloque_impreso,foto_code,match_metodo,es_placeholder,bloque_padron_id,bloque_id_impreso,bloque_fuente
 100,1,P1,azul,AR-B,AFIRMATIVO,"GARCÍA, Ana",P. Azul,,exact,false,azul,ruido,PADRON
 100,2,P2,rojo,AR-C,NEGATIVO,"LÓPEZ, Juan",U. Roja,,exact,false,
@@ -68,8 +69,8 @@ PR2,0002-D-2024,RESOLUCION,Declarar de interés el día del árbol,2024-03-06,DI
   votacion_expedientes: `votacion_id,expediente,proyecto_id,fuente
 100,0001-D-2024,PR1,titulo
 101,9999-D-2099,,titulo`,
-  diarios: `diario_id,fuente_pdf,sha256,fecha,periodo,reunion_no,tipo,tipo_impreso,reunion_id,reunion_match,paginas,quorum_inicial_n,turnos,presentes_n,ausentes_n
-R1,diario_1.pdf,abc,2024-04-10,142,1,sesión,1ª SESIÓN ESPECIAL,R1,exact,10,,3,3,0`,
+  diarios: `diario_id,fuente_pdf,sha256,fecha,periodo,reunion_no,tipo,tipo_impreso,reunion_id,reunion_match,paginas,quorum_inicial_n,turnos,presentes_n,ausentes_n,provisoria,fuente_url
+R1,diario_1.pdf,abc,2024-04-10,142,1,sesión,1ª SESIÓN ESPECIAL,R1,exact,10,,3,3,0,false,https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-142/diario_1.pdf`,
   temas: `tema_id,fuente_pdf,reunion_id,orden,numero,nivel,titulo,pagina,expedientes,orden_dia
 R1-T001,diario_1.pdf,R1,1,1,1,Financiamiento universitario,2,0001-D-2024,OD 1`,
   tema_expedientes: `tema_id,expediente,proyecto_id

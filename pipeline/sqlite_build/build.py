@@ -25,9 +25,11 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
 from pipeline import paths
+from pipeline.sqlite_build.debate import fill_votacion_temas
 
 SCHEMA_PATH = paths.REPO_ROOT / "api" / "schema.sql"
 SCHEMA_TEXT_PATH = paths.REPO_ROOT / "api" / "schema_text.sql"
+DEBATE_PATH = Path(__file__).with_name("debate.py")
 BUILD_DIR = paths.DATA_ROOT / "build"
 
 EXTRACTO_CHARS = 280
@@ -50,6 +52,8 @@ NOT_LOADED = {
 }
 #: Tables whose CSV may legitimately not exist yet (no warning).
 OPTIONAL_TABLES = {"cobertura_anual", "persona_id_alias", "persona_coords_anual"}
+#: Tables the build computes from the others after DERIVED (sqlite_build/debate.py); no CSV.
+COMPUTED_TABLES = {"votacion_temas"}
 
 csv.field_size_limit(2**31 - 1)
 _SPACES = re.compile(r"\s+")
@@ -443,7 +447,8 @@ def build(
     # Other pipeline stages rewrite these files: a build that reads them half
     # written must fail, not publish a truncated database.
     stamps = {path: (path.stat().st_size, path.stat().st_mtime_ns) for path in inputs}
-    result = BuildResult(build_id=compute_build_id([*inputs, SCHEMA_PATH, SCHEMA_TEXT_PATH]))
+    # debate.py is code that writes data (votacion_temas): a change there is a new build.
+    result = BuildResult(build_id=compute_build_id([*inputs, SCHEMA_PATH, SCHEMA_TEXT_PATH, DEBATE_PATH]))
 
     def warn(message: str) -> None:
         result.warnings.append(message)
@@ -453,6 +458,9 @@ def build(
     con.execute("BEGIN")
     for table in tables:
         path = normalized_dir / f"{table}.csv"
+        if table in COMPUTED_TABLES:
+            result.rows[table] = 0
+            continue
         if not path.exists():
             if table not in OPTIONAL_TABLES:
                 warn(f"{table}.csv no existe: la tabla queda vacía")
@@ -481,6 +489,7 @@ def build(
     t0 = time.perf_counter()
     for statement in DERIVED:
         con.execute(statement)
+    result.rows["votacion_temas"] = fill_votacion_temas(con)
     for fts in FTS_TABLES:
         con.execute(f"INSERT INTO {fts} ({fts}) VALUES ('rebuild')")
         con.execute(f"INSERT INTO {fts} ({fts}) VALUES ('optimize')")

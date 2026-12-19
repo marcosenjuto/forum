@@ -228,7 +228,12 @@ CREATE TABLE votaciones (
   fuente_url            TEXT,
   video_url             TEXT,
   fecha                 TEXT,               -- derivada: date(fecha_hora)
-  margen_abs            INTEGER             -- derivada: |margen|
+  margen_abs            INTEGER,            -- derivada: |margen|
+  -- Etapa del tratamiento, leída del título (pipeline/votes/fase.py). Al final
+  -- de la tabla porque api/migrations/0001 las agrega con ALTER TABLE.
+  fase                  TEXT CHECK (fase IN ('GENERAL', 'PARTICULAR', 'MOCION', 'APARTAMIENTO', 'OTRA')),
+  parte                 TEXT,               -- 'Título II', 'Artículo 8', 'Artículos 72, 74, 75 y 76'…
+  grupo                 TEXT                -- misma reunión y mismo proyecto/OD: la votación en general y sus particulares
 ) STRICT;
 CREATE INDEX votaciones_fecha ON votaciones (fecha_hora);
 CREATE INDEX votaciones_anio ON votaciones (anio, fecha_hora);
@@ -236,6 +241,7 @@ CREATE INDEX votaciones_periodo ON votaciones (periodo, fecha_hora);
 CREATE INDEX votaciones_reunion ON votaciones (reunion_id, fecha_hora);
 CREATE INDEX votaciones_resultado ON votaciones (resultado, fecha_hora);
 CREATE INDEX votaciones_margen ON votaciones (margen_abs, fecha_hora);
+CREATE INDEX votaciones_grupo ON votaciones (grupo, fecha_hora) WHERE grupo IS NOT NULL;
 
 -- Una fila por banca impresa en el acta. persona_id es NULL en los renglones
 -- que el pipeline no pudo identificar (es_placeholder = 1).
@@ -286,7 +292,9 @@ CREATE TABLE diarios (
   quorum_inicial_n INTEGER,
   turnos           INTEGER,
   presentes_n      INTEGER,
-  ausentes_n       INTEGER
+  ausentes_n       INTEGER,
+  provisoria       INTEGER NOT NULL DEFAULT 0,   -- 1: "versión taquigráfica provisoria", no el diario definitivo
+  fuente_url       TEXT                          -- PDF oficial en www3.hcdn.gob.ar
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX diarios_reunion ON diarios (reunion_id);
 
@@ -311,6 +319,20 @@ CREATE TABLE tema_expedientes (
   PRIMARY KEY (tema_id, expediente)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX tema_expedientes_expediente ON tema_expedientes (expediente);
+CREATE INDEX tema_expedientes_proyecto ON tema_expedientes (proyecto_id);
+
+-- Derivada: el constructor la calcula (pipeline/sqlite_build/debate.py) con los
+-- temas del diario de la reunión de cada votación; no hay CSV. criterio es el
+-- de la votación (orden_dia | expediente | apartamiento) y continuacion = 1
+-- marca los tramos "Continuación de la consideración…" sumados al tema elegido.
+CREATE TABLE votacion_temas (
+  votacion_id  INTEGER NOT NULL REFERENCES votaciones (votacion_id),
+  tema_id      TEXT NOT NULL REFERENCES temas (tema_id),
+  criterio     TEXT NOT NULL CHECK (criterio IN ('orden_dia', 'expediente', 'apartamiento')),
+  continuacion INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (votacion_id, tema_id)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX votacion_temas_tema ON votacion_temas (tema_id, votacion_id);
 
 CREATE TABLE asistencia (
   reunion_id        TEXT NOT NULL,

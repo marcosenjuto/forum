@@ -5,6 +5,8 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from typing import Any, Mapping, Sequence
 
+from pipeline.votes import fase
+
 ROSTER_COMPLETE_FROM = date(2009, 12, 10)
 EXTRAPOLATED_FROM = 141           # periods whose `reuniones` dates were corrected by extrapolation
 RECENT_FROM = 2016
@@ -205,6 +207,15 @@ def render(stats: Mapping[str, Any]) -> str:
             f"- the index declares expedientes for {e['declaran_expedientes']} votaciones; none found in the texts for "
             f"{e['declaran_y_no_se_hallo']}, fewer than declared for {e['menos_que_declarados']}.",
             f"- `orden_dia` extracted for {e['orden_dia']} votaciones.", ""]
+    votaciones = tables["votaciones"]
+    fases = Counter(str(v["fase"]) for v in votaciones)
+    grupos = Counter(str(v["grupo"]) for v in votaciones if v.get("grupo"))
+    out += ["## Stage of the treatment (`fase`, `parte`, `grupo`)", "",
+            "Read from the title by `pipeline/votes/fase.py`. `grupo` = same sitting and same Orden del Día "
+            "(else first file number, else title without its part); only groups of two or more.", ""]
+    out += _table(["fase", "votaciones"], [(f, fases[f]) for f in fase.FASES])
+    out += [f"`parte` named in {sum(1 for v in votaciones if v.get('parte'))} of {fases['PARTICULAR']} PARTICULAR votes; "
+            f"{len(grupos)} groups holding {sum(grupos.values())} votaciones (largest: {max(grupos.values(), default=0)}).", ""]
     out += DECISIONS
     return "\n".join(out) + "\n"
 

@@ -15,7 +15,7 @@ from pipeline.csvio import Row, read_csv, write_csv
 from pipeline.tables import TableSpec, write_table
 from pipeline.text import normalize_key
 from pipeline.votes import bloques as vote_blocs
-from pipeline.votes import identidad, parse, report
+from pipeline.votes import fase, identidad, parse, report
 from pipeline.votes.unpack import load_raw, unpack_votes
 
 QUORUM = 129
@@ -38,7 +38,8 @@ SPECS = {spec.name: spec for spec in (
         "votacion_id", "periodo", "reunion_no", "sesion_no", "numero", "reunion_id", "fecha_hora", "anio", "titulo",
         "tipo", "resultado", "tipo_mayoria", "base_mayoria", "presidente_nombre", "presidente_persona_id",
         "afirmativos", "negativos", "abstenciones", "ausentes", "sin_votar", "presentes", "quorum", "margen",
-        "orden_dia", "observaciones", "detalle", "n_expedientes", "pdf_url", "fuente_url", "video_url"],
+        "orden_dia", "observaciones", "detalle", "n_expedientes", "pdf_url", "fuente_url", "video_url",
+        "fase", "parte", "grupo"],
         {"votacion_id": "int", "periodo": "int", "reunion_no": "int", "sesion_no": "int", "numero": "int",
          "fecha_hora": "datetime", "anio": "int", "afirmativos": "int", "negativos": "int", "abstenciones": "int",
          "ausentes": "int", "sin_votar": "int", "presentes": "int", "quorum": "bool", "margen": "int",
@@ -461,6 +462,11 @@ def build(raw: Mapping[str, Any], core: Mapping[str, Sequence[Row]]) -> tuple[di
         exp_stats["menos_que_declarados"] += 0 < len(found) < entry["n_expedientes"]
         exp_stats["orden_dia"] += votaciones[-1]["orden_dia"] is not None
         stat["exp"] += len(found)
+
+    cited: dict[object, list[str]] = defaultdict(list)
+    for row in expedientes:
+        cited[row["votacion_id"]].append(str(row["expediente"]))
+    fase.asignar(votaciones, cited)
 
     # --- catalog side effects -------------------------------------------------------------------
     review = [dict(r) for r in core["bloques_review"] if not r.get("origen", "").startswith(votes.ORIGIN)]

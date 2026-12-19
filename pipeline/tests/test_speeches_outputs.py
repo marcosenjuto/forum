@@ -62,6 +62,15 @@ def test_every_pdf_has_one_diary_row(out):
     assert all(re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) for row in out["diarios"])
 
 
+def test_provisional_versions_and_source_urls(out):
+    provisorias = sorted(row["fuente_pdf"] for row in out["diarios"] if row["provisoria"] == "true")
+    assert provisorias == ["diario_202610219.pdf", "diario_2026112611.pdf", "diario_2026120212.pdf", "diario_2026121613.pdf"]
+    assert {row["provisoria"] for row in out["diarios"]} == {"true", "false"}
+    for row in out["diarios"]:
+        assert row["fuente_url"] == speeches_run.fuente_url(row["fuente_pdf"])
+        assert row["fuente_url"].startswith("https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-1")
+
+
 def test_intervention_ids_are_unique_and_well_formed(out):
     rows = out["intervenciones"]
     ids = [row["intervencion_id"] for row in rows]

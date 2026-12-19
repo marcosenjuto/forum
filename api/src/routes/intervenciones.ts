@@ -272,7 +272,11 @@ export function registerIntervenciones(app: App) {
     const [[rows, expedientes, anterior, siguiente], texto] = await Promise.all([
       batch(c.env.DB, [
         [
-          `SELECT ${SELECT}, i.acotaciones, i.fuente_pdf, i.distrito_id, d.nombre AS distrito
+          // diario_id = reunion_id del diario o, si no se vinculó, el nombre del PDF sin extensión: búsqueda por clave.
+          `SELECT ${SELECT}, i.acotaciones, i.fuente_pdf, i.distrito_id, d.nombre AS distrito,
+                  (SELECT dd.fuente_url FROM diarios dd
+                    WHERE dd.diario_id IN (i.reunion_id, substr(i.fuente_pdf, 1, length(i.fuente_pdf) - 4)) AND dd.fuente_pdf = i.fuente_pdf
+                    LIMIT 1) AS fuente_url
              FROM ${FROM} LEFT JOIN distritos d ON d.distrito_id = i.distrito_id WHERE i.intervencion_id = ?`,
           [id],
         ],
@@ -301,7 +305,7 @@ export function registerIntervenciones(app: App) {
       acotaciones: r.acotaciones,
       distrito: distritoRef(r.distrito_id, r.distrito),
       fuentePdf: r.fuente_pdf,
-      fuenteUrl: null,
+      fuenteUrl: r.fuente_url ?? null,
       expedientes: expedientes.map((e) => ({ expediente: e.expediente, proyectoId: e.proyecto_id })),
       anteriorId: anterior[0]?.intervencion_id ?? null,
       siguienteId: siguiente[0]?.intervencion_id ?? null,

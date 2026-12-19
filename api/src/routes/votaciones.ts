@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { PosicionBloque, VotacionBloque, VotacionDetalle, VotacionResumen, VotoDeVotacion } from '../contracts/api';
+import type { FaseVotacion, PosicionBloque, VotacionBloque, VotacionDetalle, VotacionResumen, VotoDeVotacion } from '../contracts/api';
 import { ok, tableRows, timeWindow, type App } from '../lib/context';
 import { notFound } from '../lib/errors';
 import { ftsQuery } from '../lib/fts';
@@ -11,7 +11,8 @@ import { resolverDebate } from '../lib/debate';
 import { batch, bloqueRef, bool, distritoRef, paged, personaRef, Where, type Row } from '../lib/sql';
 
 export const VOTACION_COLS = `v.votacion_id, v.periodo, v.reunion_no, v.numero, v.reunion_id, v.fecha_hora, v.titulo, v.tipo,
-  v.resultado, v.tipo_mayoria, v.base_mayoria, v.afirmativos, v.negativos, v.abstenciones, v.ausentes, v.presentes, v.quorum, v.margen`;
+  v.resultado, v.tipo_mayoria, v.base_mayoria, v.afirmativos, v.negativos, v.abstenciones, v.ausentes, v.presentes, v.quorum, v.margen,
+  v.fase, v.parte, v.grupo`;
 
 export function toVotacion(r: Row): VotacionResumen {
   return {
@@ -33,6 +34,9 @@ export function toVotacion(r: Row): VotacionResumen {
     presentes: r.presentes,
     quorum: bool(r.quorum),
     margen: r.margen,
+    fase: (r.fase as FaseVotacion | null) ?? null,
+    parte: r.parte ?? null,
+    grupo: r.grupo ?? null,
   };
 }
 
@@ -87,6 +91,8 @@ const listShape = {
   reunionId: optText(1, 24),
   expediente: optUpper(32),
   proyectoId: optText(1, 16),
+  /** Clave de grupo (VotacionResumen.grupo): la votación en general y sus particulares. */
+  grupo: optText(1, 40),
 };
 
 const votosShape = { ...commonShape, valor: enumList(VALORES_VOTO) };
@@ -120,6 +126,7 @@ export function registerVotaciones(app: App) {
     if (q.ajustada !== undefined) w.add('v.margen_abs <= ?', q.ajustada);
     if (q.reunionId) w.add('v.reunion_id = ?', q.reunionId);
     if (q.ordenDia) w.add('v.orden_dia = ?', q.ordenDia);
+    if (q.grupo) w.add('v.grupo = ?', q.grupo);
     if (q.expediente) w.add('v.votacion_id IN (SELECT votacion_id FROM votacion_expedientes WHERE expediente = ?)', q.expediente);
     if (q.proyectoId) w.add('v.votacion_id IN (SELECT votacion_id FROM votacion_expedientes WHERE proyecto_id = ?)', q.proyectoId);
     const result = await paged(
@@ -133,7 +140,7 @@ export function registerVotaciones(app: App) {
   app.get('/votaciones/:id', async (c) => {
     const id = Number(c.req.param('id'));
     if (!/^\d{1,9}$/.test(c.req.param('id'))) throw notFound(`la votación ${c.req.param('id')}`);
-    const [[head, bloques, expedientes], debate] = await Promise.all([
+    const [[head, bloques, expedientes, grupo], debate] = await Promise.all([
       batch(c.env.DB, [
       [
         `SELECT ${VOTACION_COLS}, v.sin_votar, v.presidente_nombre, v.presidente_persona_id, pp.nombre_completo AS presidente,
@@ -152,6 +159,11 @@ export function registerVotaciones(app: App) {
         `SELECT ve.expediente, pr.proyecto_id, pr.tipo, pr.titulo
            FROM votacion_expedientes ve LEFT JOIN proyectos pr ON pr.proyecto_id = ve.proyecto_id
           WHERE ve.votacion_id = ? ORDER BY ve.expediente`,
+        [id],
+      ],
+      [
+        `SELECT ${VOTACION_COLS} FROM votaciones v WHERE v.grupo = (SELECT grupo FROM votaciones WHERE votacion_id = ?)
+          ORDER BY v.fecha_hora, v.votacion_id LIMIT 500`,
         [id],
       ],
       ]),
@@ -185,6 +197,7 @@ export function registerVotaciones(app: App) {
         proyecto: e.proyecto_id ? { id: e.proyecto_id, tipo: e.tipo, titulo: e.titulo } : null,
       })),
       debate: { diario: debate.diario, criterio: debate.criterio, temas: debate.temas, intervenciones: debate.intervenciones },
+      grupoVotaciones: grupo.map(toVotacion),
     };
     return ok(c, body);
   });

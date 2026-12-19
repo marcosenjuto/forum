@@ -4,7 +4,7 @@ import { errorBody, HttpError } from '../src/lib/errors';
 import { asExpediente, ftsQuery } from '../src/lib/fts';
 import { combineWindow, commonShape, enumList, optBool, parseQuery, rawQuery, VALORES_VOTO } from '../src/lib/query';
 import { Where } from '../src/lib/sql';
-import { elegirTemas, numeroOrdenDia } from '../src/lib/debate';
+import { elegirTemas, numeroOrdenDia } from './debate-reference';
 
 const url = (query: string) => `http://x/api/v1/t?${query}`;
 const messages = (fn: () => unknown): string[] => {

@@ -7,7 +7,6 @@ import { commonShape, optBool, optEnum, optText, parseQuery } from '../lib/query
 import { batch, bloqueRef, distritoRef, first, paged, personaRef, Where, type Row } from '../lib/sql';
 import { z } from 'zod';
 import { toVotacion, VOTACION_COLS } from './votaciones';
-import { temasPorVotacion } from '../lib/debate';
 
 const SORT: SortOptions = {
   columns: { inicio: 'r.inicio', periodo: 'r.periodo', votaciones: 'r.n_votaciones', intervenciones: 'r.n_intervenciones' },
@@ -103,7 +102,7 @@ export function registerReuniones(app: App) {
 
   app.get('/reuniones/:id', async (c) => {
     const id = c.req.param('id');
-    const [head, stats, votaciones, diario, temas, expedientes, asistencia, votosDebate, expedientesVotacion, primeras] = await batch(c.env.DB, [
+    const [head, stats, votaciones, diario, temas, expedientes, asistencia, debates, primeras] = await batch(c.env.DB, [
       ['SELECT * FROM reuniones WHERE reunion_id = ?', [id]],
       [`SELECT rs.*, ${SIN_QUORUM_SQL} FROM reunion_stats rs WHERE rs.reunion_id = ? ORDER BY rs.fecha LIMIT 1`, [id]],
       [`SELECT ${VOTACION_COLS} FROM votaciones v WHERE v.reunion_id = ? ORDER BY v.fecha_hora, v.votacion_id LIMIT 1000`, [id]],
@@ -115,11 +114,10 @@ export function registerReuniones(app: App) {
         [id],
       ],
       ['SELECT estado, count(*) AS personas FROM asistencia WHERE reunion_id = ? GROUP BY estado ORDER BY personas DESC', [id]],
-      ['SELECT votacion_id, orden_dia, titulo FROM votaciones WHERE reunion_id = ? ORDER BY fecha_hora, votacion_id LIMIT 1000', [id]],
+      // Vínculo votación ↔ tema calculado por el pipeline (votacion_temas), en el orden de las votaciones.
       [
-        `SELECT DISTINCT ve.votacion_id, te.tema_id FROM votaciones v JOIN votacion_expedientes ve ON ve.votacion_id = v.votacion_id
-           JOIN tema_expedientes te ON te.expediente = ve.expediente JOIN temas t ON t.tema_id = te.tema_id AND t.reunion_id = v.reunion_id
-          WHERE v.reunion_id = ?`,
+        `SELECT vt.votacion_id, vt.tema_id FROM votaciones v JOIN votacion_temas vt ON vt.votacion_id = v.votacion_id
+          WHERE v.reunion_id = ? ORDER BY v.fecha_hora, v.votacion_id LIMIT 5000`,
         [id],
       ],
       ['SELECT tema_id, min(orden) AS primera FROM intervenciones WHERE reunion_id = ? AND tema_id IS NOT NULL GROUP BY tema_id', [id]],
@@ -130,9 +128,11 @@ export function registerReuniones(app: App) {
       if (!porTema.has(e.tema_id)) porTema.set(e.tema_id, []);
       porTema.get(e.tema_id)?.push({ expediente: e.expediente, proyectoId: e.proyecto_id });
     }
-    const debates = temasPorVotacion(votosDebate, temas, expedientesVotacion);
     const votacionesDeTema = new Map<string, number[]>();
-    for (const [votacionId, ids] of debates) for (const temaId of ids) votacionesDeTema.set(temaId, [...(votacionesDeTema.get(temaId) ?? []), votacionId]);
+    for (const { votacion_id: votacionId, tema_id: temaId } of debates) {
+      if (!votacionesDeTema.has(temaId)) votacionesDeTema.set(temaId, []);
+      votacionesDeTema.get(temaId)?.push(votacionId);
+    }
     const primeraDe = new Map(primeras.map((r) => [r.tema_id, r.primera as number]));
     const d = diario[0];
     const body: ReunionDetalle = {
@@ -150,7 +150,8 @@ export function registerReuniones(app: App) {
             turnos: d.turnos,
             presentes: d.presentes_n,
             ausentes: d.ausentes_n,
-            fuenteUrl: null,
+            provisoria: Boolean(d.provisoria),
+            fuenteUrl: d.fuente_url,
           }
         : null,
       temas: temas.map((t) => ({

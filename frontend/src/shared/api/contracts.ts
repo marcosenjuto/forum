@@ -409,6 +409,15 @@ export interface PersonaSimilares {
 
 // ── Votaciones ──────────────────────────────────────────────────────────────
 
+/**
+ * Etapa del tratamiento, leída del título del acta (pipeline/votes/fase.py):
+ * GENERAL (incluye "en general y en particular", una sola votación), PARTICULAR
+ * (un artículo, título o capítulo), MOCION (de orden, preferencia, sobre tablas,
+ * emplazamiento, vuelta a comisión, reconsideración), APARTAMIENTO (del
+ * reglamento) y OTRA (el resto: títulos que solo nombran la ley, insistencias…).
+ */
+export type FaseVotacion = 'GENERAL' | 'PARTICULAR' | 'MOCION' | 'APARTAMIENTO' | 'OTRA';
+
 export interface VotacionResumen {
   id: number;
   periodo: number;
@@ -430,6 +439,16 @@ export interface VotacionResumen {
   quorum: boolean | null;
   /** afirmativos − negativos. */
   margen: number | null;
+  /** null solo en bases anteriores a la migración 0001. */
+  fase: FaseVotacion | null;
+  /** Qué parte se votó, si el título lo dice: 'Título II', 'Artículo 8', 'Artículos 72-74-75 y 76'. Solo en PARTICULAR. */
+  parte: string | null;
+  /**
+   * Agrupa, dentro de una reunión, la votación en general con sus particulares del mismo
+   * proyecto (misma OD; si no, mismo primer expediente; si no, mismo título sin la parte).
+   * null si la votación queda sola o es una moción. Filtra `/votaciones?grupo=`.
+   */
+  grupo: string | null;
 }
 
 export interface VotacionBloque {
@@ -460,9 +479,11 @@ export interface VotacionDetalle extends VotacionResumen {
   expedientes: VotacionExpediente[];
   /** Tramo del Diario de Sesiones en que se debatió (ver VotacionDebate). */
   debate: VotacionDebate;
+  /** Las votaciones de su `grupo` (esta incluida), en orden; vacío sin grupo. */
+  grupoVotaciones: VotacionResumen[];
 }
 
-/** Cómo se cruzó la votación con los temas del diario (ver api/src/lib/debate.ts). */
+/** Cómo se cruzó la votación con los temas del diario (lo calcula pipeline/sqlite_build/debate.py → votacion_temas). */
 export type CriterioDebate = 'orden_dia' | 'expediente' | 'apartamiento';
 
 export interface VotacionDebate {
@@ -540,7 +561,9 @@ export interface DiarioInfo {
   turnos: number | null;
   presentes: number | null;
   ausentes: number | null;
-  /** URL oficial del PDF. Siempre null por ahora: los datos no la traen y no se inventa (ver docs/api.md). */
+  /** "Versión taquigráfica provisoria": se publica antes del diario definitivo; sin sumario, temas desde sus secciones. */
+  provisoria: boolean;
+  /** URL oficial del PDF en www3.hcdn.gob.ar (carpeta del período parlamentario de la fecha del archivo). */
   fuenteUrl: string | null;
 }
 
@@ -628,7 +651,7 @@ export interface IntervencionDetalle extends Omit<IntervencionResumen, 'snippet'
   acotaciones: number | null;
   distrito: DistritoRef | null;
   fuentePdf: string | null;
-  /** URL oficial del diario. Siempre null por ahora (ver DiarioInfo.fuenteUrl). */
+  /** URL oficial del PDF del diario (ver DiarioInfo.fuenteUrl). */
   fuenteUrl: string | null;
   expedientes: { expediente: string; proyectoId: string | null }[];
   anteriorId: string | null;
@@ -660,6 +683,18 @@ export interface ProyectoDetalle extends ProyectoResumen {
     segundaMediaSancion: ISODate | null;
   }[];
   listaVotaciones: VotacionResumen[];
+  /** Temas del diario que citan el expediente, en orden de sesión: aparece aunque no se haya votado. */
+  tratamientos: ProyectoTratamiento[];
+}
+
+export interface ProyectoTratamiento {
+  /** Fecha de la sesión (la del diario cuando la reunión no está en `reuniones`). */
+  fecha: ISODate | null;
+  /** null si el diario no se pudo vincular a una reunión. */
+  reunion: { id: string; periodo: number; reunionNo: number; tipo: string | null } | null;
+  tema: { id: string; numero: string | null; titulo: string | null; ordenDia: string | null; intervenciones: number };
+  /** Votaciones cuyo debate es este tema (votacion_temas), en orden; vacío si no se votó ahí. */
+  votaciones: number[];
 }
 
 // ── Analítica ───────────────────────────────────────────────────────────────

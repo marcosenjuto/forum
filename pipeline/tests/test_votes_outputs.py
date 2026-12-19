@@ -14,7 +14,7 @@ import pytest
 from pipeline import paths
 from pipeline.csvio import Row, read_csv
 from pipeline.votes import bloques as vote_blocs
-from pipeline.votes import parse
+from pipeline.votes import fase, parse
 from pipeline.votes.run import (FUENTES, JUNK_BLOCS_PATH, LAG_DAYS, MERGES_PATH, OWN_TABLES, QUORUM, SEATS, SPECS,
                                 load_families, load_overrides, run_votes)
 
@@ -135,6 +135,23 @@ def test_header_totals_reconcile_with_rows(t: dict[str, list[Row]], por_acta: di
         assert int(votacion["margen"]) == int(votacion["afirmativos"]) - int(votacion["negativos"])
     assert mismatched == issues["totales_no_reconcilian"]
     assert len(mismatched) < 30
+
+
+def test_fase_parte_and_grupo(t: dict[str, list[Row]]) -> None:
+    by_id = {v["votacion_id"]: v for v in t["votaciones"]}
+    assert {v["fase"] for v in t["votaciones"]} == set(fase.FASES)
+    assert all(v["parte"] == "" for v in t["votaciones"] if v["fase"] != "PARTICULAR")
+    assert all(v["grupo"] == "" for v in t["votaciones"] if v["fase"] in fase.SIN_GRUPO)
+    # OD 1005: the vote in general and five particular votes of the same sitting
+    od1005 = [by_id[str(i)] for i in range(2070, 2076)]
+    assert [v["fase"] for v in od1005] == ["GENERAL"] + ["PARTICULAR"] * 5
+    assert od1005[1]["parte"] == "Artículo 8" and od1005[5]["parte"] == "Artículos 72-74-75 y 76"
+    assert {v["grupo"] for v in od1005} == {"126-26-OD1005"}
+    # OD 699 (R13 of period 144): in general, then Título II
+    assert (by_id["6118"]["fase"], by_id["6119"]["fase"], by_id["6119"]["parte"]) == ("GENERAL", "PARTICULAR", "Título II")
+    assert by_id["6118"]["grupo"] == by_id["6119"]["grupo"] != ""
+    sizes = Counter(v["grupo"] for v in t["votaciones"] if v["grupo"])
+    assert min(sizes.values()) >= 2
 
 
 def test_anchor_acta_6119(t: dict[str, list[Row]], por_acta: dict[str, Votos]) -> None:

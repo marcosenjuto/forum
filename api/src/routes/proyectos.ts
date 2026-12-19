@@ -89,13 +89,28 @@ export function registerProyectos(app: App) {
 
   app.get('/proyectos/:id', async (c) => {
     const id = c.req.param('id');
-    const [head, leyes, votaciones] = await batch(c.env.DB, [
+    const [head, leyes, votaciones, tratamientos] = await batch(c.env.DB, [
       [`SELECT ${COLS}, pr.expediente_senado, pr.publicacion_id FROM proyectos pr WHERE pr.proyecto_id = ?`, [id]],
       ['SELECT * FROM leyes WHERE proyecto_id = ? ORDER BY ley_numero', [id]],
       [
         `SELECT ${VOTACION_COLS} FROM votaciones v
           WHERE v.votacion_id IN (SELECT votacion_id FROM votacion_expedientes WHERE proyecto_id = ?)
           ORDER BY v.fecha_hora, v.votacion_id LIMIT 500`,
+        [id],
+      ],
+      // Temas del diario que citan el expediente, se haya votado o no. diario_id = reunion_id del tema o,
+      // sin reunión vinculada, el PDF sin extensión (misma clave que arma el pipeline).
+      [
+        `SELECT t.tema_id, t.numero, t.titulo, t.orden_dia, t.n_intervenciones, r.reunion_id, r.periodo, r.reunion_no, r.tipo,
+                coalesce(substr(r.inicio, 1, 10), d.fecha) AS fecha,
+                (SELECT json_group_array(votacion_id) FROM (
+                   SELECT vt.votacion_id FROM votacion_temas vt JOIN votaciones v ON v.votacion_id = vt.votacion_id
+                    WHERE vt.tema_id = t.tema_id ORDER BY v.fecha_hora, v.votacion_id)) AS votaciones
+           FROM tema_expedientes te JOIN temas t ON t.tema_id = te.tema_id
+           LEFT JOIN reuniones r ON r.reunion_id = t.reunion_id
+           LEFT JOIN diarios d ON d.diario_id = coalesce(t.reunion_id, substr(t.fuente_pdf, 1, length(t.fuente_pdf) - 4))
+          WHERE te.proyecto_id = ?
+          ORDER BY fecha, t.orden LIMIT 200`,
         [id],
       ],
     ]);
@@ -112,6 +127,12 @@ export function registerProyectos(app: App) {
         segundaMediaSancion: l.segunda_media_sancion,
       })),
       listaVotaciones: votaciones.map(toVotacion),
+      tratamientos: tratamientos.map((t) => ({
+        fecha: t.fecha,
+        reunion: t.reunion_id ? { id: t.reunion_id, periodo: t.periodo, reunionNo: t.reunion_no, tipo: t.tipo } : null,
+        tema: { id: t.tema_id, numero: t.numero, titulo: t.titulo, ordenDia: t.orden_dia, intervenciones: t.n_intervenciones },
+        votaciones: JSON.parse(t.votaciones ?? '[]') as number[],
+      })),
     };
     return ok(c, body);
   });

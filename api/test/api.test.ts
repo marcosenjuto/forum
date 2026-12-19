@@ -27,7 +27,7 @@ describe('meta, sobre y caché', () => {
 
   it('GET /meta/build: build_id, filas por tabla y tamaños', async () => {
     const { body } = await api.get('/meta/build');
-    expect(body.data.tablas).toMatchObject({ personas: 4, persona_id_alias: 1, votaciones: 5, votos: 9, intervenciones: 3, intervenciones_texto: 3 });
+    expect(body.data.tablas).toMatchObject({ personas: 4, persona_id_alias: 1, votaciones: 6, votos: 9, intervenciones: 3, intervenciones_texto: 3 });
     expect(body.data.dataHasta).toBe('2024-04-10');
     expect(body.data.bytes.forum).toBeGreaterThan(0);
     expect(body.data.bytes.forumText).toBeGreaterThan(0);
@@ -40,12 +40,12 @@ describe('meta, sobre y caché', () => {
       { valor: 'Más de la mitad', cantidad: 1 },
     ]);
     expect(body.data.resultados).toEqual([
-      { valor: 'AFIRMATIVO', cantidad: 3 },
+      { valor: 'AFIRMATIVO', cantidad: 4 },
       { valor: 'NEGATIVO', cantidad: 2 },
     ]);
     expect(body.data.tiposVotacion).toEqual([
       { valor: 'NOMINAL', cantidad: 4 },
-      { valor: 'SIGNOS', cantidad: 1 },
+      { valor: 'SIGNOS', cantidad: 2 },
     ]);
     expect(body.data.tiposReunion).toEqual([
       { valor: 'Especial', cantidad: 1 },
@@ -346,7 +346,7 @@ describe('personas', () => {
 describe('votaciones', () => {
   it('GET /votaciones', async () => {
     const { body } = await api.get('/votaciones');
-    expect(ids(body)).toEqual([101, 100, 91, 90, 80]);
+    expect(ids(body)).toEqual([101, 100, 92, 91, 90, 80]);
     expect(body.data[1]).toEqual({
       id: 100,
       periodo: 142,
@@ -366,23 +366,29 @@ describe('votaciones', () => {
       presentes: 3,
       quorum: true,
       margen: 1,
+      fase: 'GENERAL',
+      parte: null,
+      grupo: null,
     });
-    expect(body.data[3]).toMatchObject({ id: 90, tipo: 'SIGNOS', afirmativos: null, quorum: null });
+    expect(body.data[4]).toMatchObject({ id: 90, tipo: 'SIGNOS', afirmativos: null, quorum: null, fase: 'MOCION' });
+    expect(body.data[0]).toMatchObject({ id: 101, fase: 'PARTICULAR', parte: 'Artículo 3', grupo: null });
   });
 
   it('filtros', async () => {
     const total = async (query: string) => (await api.get(`/votaciones?${query}`)).body.meta.total;
     expect(await total('q=educacion universitaria')).toBe(1);
-    expect(await total('anio=2023')).toBe(2);
+    expect(await total('anio=2023')).toBe(3);
     expect(await total('periodo=142')).toBe(2);
     expect(await total('desde=2024-04-10&hasta=2024-04-10')).toBe(2);
     expect(await total('resultado=negativo')).toBe(2);
-    expect(await total('tipo=signos')).toBe(1);
+    expect(await total('tipo=signos')).toBe(2);
     expect(await total('tipoMayoria=dos tercios')).toBe(1);
     expect(await total('quorum=true')).toBe(3);
     expect(await total('quorum=false')).toBe(1);
     expect(await total('ajustada=1')).toBe(3); // incluye la 80 (0 a 0, sin quórum)
-    expect(await total('reunionId=R2')).toBe(2);
+    expect(await total('reunionId=R2')).toBe(3);
+    expect(ids((await api.get('/votaciones?grupo=141-5-Tbf82fec710&sort=fecha&order=asc')).body)).toEqual([91, 92]);
+    expect(await total('grupo=nada')).toBe(0);
     expect(await total('expediente=0001-d-2024')).toBe(1);
     expect(await total('proyectoId=PR1')).toBe(1);
     expect(await total('personaId=DER-1')).toBe(1);
@@ -423,6 +429,13 @@ describe('votaciones', () => {
     });
     expect((await api.get('/votaciones/101')).body.data.debate).toEqual({ diario: true, criterio: null, temas: [], intervenciones: 0 });
     expect((await api.get('/votaciones/80')).body.data.debate).toEqual({ diario: false, criterio: null, temas: [], intervenciones: 0 });
+    expect(body.data.grupoVotaciones).toEqual([]);
+    const particular = (await api.get('/votaciones/92')).body.data;
+    expect(particular).toMatchObject({ fase: 'PARTICULAR', parte: 'Artículo 2', grupo: '141-5-Tbf82fec710' });
+    expect(particular.grupoVotaciones.map((v: { id: number; fase: string }) => [v.id, v.fase])).toEqual([
+      [91, 'OTRA'],
+      [92, 'PARTICULAR'],
+    ]);
     expect((await api.get('/votaciones/1')).status).toBe(404);
     expect((await api.get('/votaciones/abc')).status).toBe(404);
   });
@@ -481,7 +494,7 @@ describe('reuniones', () => {
     expect(ids((await api.get('/reuniones?tipo=Especial')).body)).toEqual(['R1']);
     expect(ids((await api.get('/reuniones?tipo=Espec')).body)).toEqual([]); // exacto, no subcadena
     expect(ids((await api.get('/reuniones?tipo=Ordinaria&q=ordin')).body)).toEqual(['R2']);
-    expect(ids((await api.get('/reuniones?hasta=2024-04-10&sort=votaciones&order=asc')).body)).toEqual(['R2', 'R1']);
+    expect(ids((await api.get('/reuniones?hasta=2024-04-10&sort=votaciones&order=asc')).body)).toEqual(['R1', 'R2']); // 2 y 3 votaciones
     await expect400('/reuniones?camara=lores');
   });
 
@@ -489,7 +502,15 @@ describe('reuniones', () => {
     const { body } = await api.get('/reuniones/R1');
     expect(body.data.stats).toMatchObject({ votaciones: 2, presentesMin: 3, presentesMediana: 3, duracionMin: 60 });
     expect(ids({ data: body.data.listaVotaciones })).toEqual([100, 101]);
-    expect(body.data.diario).toMatchObject({ id: 'R1', fuentePdf: 'diario_1.pdf', paginas: 10, presentes: 3, fuenteUrl: null });
+    expect(body.data.diario).toMatchObject({
+      id: 'R1',
+      fuentePdf: 'diario_1.pdf',
+      paginas: 10,
+      presentes: 3,
+      provisoria: false,
+      fuenteUrl: 'https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-142/diario_1.pdf',
+    });
+    expect(body.data.listaVotaciones[0]).toMatchObject({ id: 100, fase: 'GENERAL', parte: null, grupo: null });
     expect(body.data.stats).toMatchObject({ sinQuorum: false });
     expect(body.data.temas).toEqual([
       {
@@ -680,6 +701,7 @@ describe('intervenciones', () => {
       acotaciones: 1,
       distrito: { id: 'AR-C', nombre: 'Ciudad Autónoma de Buenos Aires' },
       fuentePdf: 'diario_1.pdf',
+      fuenteUrl: 'https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-142/diario_1.pdf',
       expedientes: [{ expediente: '0001-D-2024', proyectoId: 'PR1' }],
       anteriorId: 'R1-00001',
       siguienteId: 'R1-00003',
@@ -797,6 +819,15 @@ describe('proyectos', () => {
       { leyNumero: 27999, fechaSancion: '2024-09-01', camaraSancionadora: 'SENADO', primeraMediaSancion: '2024-04-10', segundaMediaSancion: null },
     ]);
     expect(ids({ data: body.data.listaVotaciones })).toEqual([100]);
+    expect(body.data.tratamientos).toEqual([
+      {
+        fecha: '2024-04-10',
+        reunion: { id: 'R1', periodo: 142, reunionNo: 1, tipo: 'Especial' },
+        tema: { id: 'R1-T001', numero: '1', titulo: 'Financiamiento universitario', ordenDia: 'OD 1', intervenciones: 2 },
+        votaciones: [100],
+      },
+    ]);
+    expect((await api.get('/proyectos/PR2')).body.data.tratamientos).toEqual([]);
     expect((await api.get('/proyectos/NOPE')).status).toBe(404);
   });
 });

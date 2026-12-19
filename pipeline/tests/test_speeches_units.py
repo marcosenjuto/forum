@@ -19,7 +19,7 @@ from pipeline.speeches import parse as P
 from pipeline.speeches.extract import Document, Page
 from pipeline.speeches.layout import SOFT_HYPHEN, layout_page
 from pipeline.speeches.resolve import SpeakerResolver, split_chair
-from pipeline.speeches.run import assign_temas, match_reunion
+from pipeline.speeches.run import assign_temas, fuente_url, match_reunion
 
 FIXTURES = Path(__file__).parent / "fixtures" / "speeches"
 
@@ -429,3 +429,17 @@ def test_provisional_summary_marks_motions_to_set_the_rules_aside_with_the_reque
              turn(4, "20", "DIPUTADO", "Martínez", "Señor presidente: pido votación nominal.")]
     titles = [item.titulo for item in P.provisional_summary(sections, turns)]
     assert titles == ["MOCIÓN DE ORDEN [apartamiento del reglamento solicitado por Campo]", "MOCIÓN DE ORDEN"]
+
+
+@pytest.mark.parametrize("archivo, periodo", [
+    ("diario_201003101.pdf", 128),               # first diary of period 128
+    ("diario_2026021221.pdf", 143),              # February extraordinary sitting: still the previous period
+    ("diario_202603011asamblea.pdf", 144),       # 1 March assembly opens the new one
+    ("diario_2026121613.pdf", 144),              # a provisional version
+])
+def test_fuente_url_folder_is_the_period_of_the_file_date(archivo, periodo):
+    assert fuente_url(archivo) == f"https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-{periodo}/{archivo}"
+
+
+def test_fuente_url_needs_a_diary_file_name():
+    assert fuente_url("otro.pdf") is None

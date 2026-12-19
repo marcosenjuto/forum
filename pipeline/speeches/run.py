@@ -28,9 +28,9 @@ from pipeline.tables import TableSpec, write_table
 SPECS: dict[str, TableSpec] = {spec.name: spec for spec in (
     TableSpec("diarios", ["diario_id", "fuente_pdf", "sha256", "fecha", "periodo", "reunion_no", "tipo", "tipo_impreso",
                           "reunion_id", "reunion_match", "paginas", "quorum_inicial_n", "turnos", "presentes_n",
-                          "ausentes_n"],
+                          "ausentes_n", "provisoria", "fuente_url"],
               {"fecha": "date", "periodo": "int", "reunion_no": "int", "paginas": "int", "quorum_inicial_n": "int",
-               "turnos": "int", "presentes_n": "int", "ausentes_n": "int"}),
+               "turnos": "int", "presentes_n": "int", "ausentes_n": "int", "provisoria": "bool"}),
     TableSpec("intervenciones", ["intervencion_id", "reunion_id", "fuente_pdf", "fecha", "orden", "persona_id",
                                  "orador_impreso", "rol", "distrito_id", "texto", "pagina_inicio", "pagina_fin",
                                  "palabras", "acotaciones", "tema_id", "tema_metodo", "match_metodo",
@@ -46,6 +46,9 @@ SPECS: dict[str, TableSpec] = {spec.name: spec for spec in (
 )}
 
 _FILE_YEAR = re.compile(r"diario_(\d{4})")
+_FILE_DATE = re.compile(r"diario_(\d{4})(\d{2})\d{2}")
+#: Where the Dirección de Taquígrafos publishes every diary and provisional version (one folder per period).
+FUENTE_URL = "https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-{periodo}/{archivo}"
 _CAPITAL = {"CAPITAL", "LA CAPITAL", "CAPITAL FEDERAL", "CIUDAD DE BUENOS AIRES"}
 _resolver: SpeakerResolver | None = None
 
@@ -57,6 +60,22 @@ def list_pdfs(years: Sequence[int] | None = None, limit: int | None = None) -> l
         wanted = {str(year) for year in years}
         found = [p for p in found if _FILE_YEAR.match(p.name).group(1) in wanted]
     return found[:limit] if limit else found
+
+
+def fuente_url(archivo: str) -> str | None:
+    """Official URL of a diary PDF, from its file name (`diario_YYYYMMDDNN[asamblea].pdf`).
+
+    The folder is the parliamentary period of the file's date: periods run from
+    1 March to the end of February, period 128 starting in 2010 (a February
+    extraordinary sitting of 2026 is in `periodo-143`, the 1 March assembly in
+    `periodo-144`). Not the cover's period, which provisional versions do not
+    print and a few diaries print as the next one.
+    """
+    match = _FILE_DATE.match(archivo)
+    if not match:
+        return None
+    year, month = int(match[1]), int(match[2])
+    return FUENTE_URL.format(periodo=year - 1882 - (month < 3), archivo=archivo)
 
 
 def district_id(printed: str) -> str | None:
@@ -118,7 +137,8 @@ def _process(task: tuple[str, bool]) -> dict:
 
 def _process_file(path: Path, extract_only: bool, started: float) -> dict:
     document, cached = extract.load_document(path)
-    result: dict = {"archivo": path.name, "sha256": document.sha256, "cached": cached, "paginas": len(document.pages)}
+    result: dict = {"archivo": path.name, "sha256": document.sha256, "cached": cached, "paginas": len(document.pages),
+                    "provisoria": extract.is_provisional(document.cover)}
     if not extract_only:
         diary = parse_document(document, path.name)
         roster, turnos = resolve_diary(diary, _resolver)
@@ -227,7 +247,8 @@ def build_tables(results: Sequence[dict]) -> tuple[dict[str, list[dict]], list[d
             "periodo": cover.periodo, "reunion_no": cover.reunion_no or cover.reunion_no_archivo, "tipo": cover.tipo,
             "tipo_impreso": cover.tipo_impreso, "reunion_id": reunion_id, "reunion_match": how,
             "paginas": result["paginas"], "quorum_inicial_n": result["quorum"], "turnos": len(result["turnos"]),
-            "presentes_n": presentes if diputados else None, "ausentes_n": len(diputados) - presentes if diputados else None})
+            "presentes_n": presentes if diputados else None, "ausentes_n": len(diputados) - presentes if diputados else None,
+            "provisoria": result["provisoria"], "fuente_url": fuente_url(archivo)})
         tema_ids = {}
         for item in result["sumario"]:
             tema_id = f"{key}-T{item.orden:03d}"
