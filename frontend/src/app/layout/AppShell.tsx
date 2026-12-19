@@ -2,16 +2,18 @@ import { Outlet, ScrollRestoration } from 'react-router-dom'
 import { Footer } from './Footer'
 import { MainHeader } from './MainHeader'
 import { SubpageBar } from './SubpageBar'
-import { useSubpageSection, useSubpageTrail } from './subpages'
+import { useSubpageRoute, useSubpageTrail } from './subpages'
 
 /**
- * Marco de todas las rutas. Inicio y las páginas de detalle llevan el menú principal; las páginas completas de una
- * sección de Inicio (`/bloques`, `/diputados`, `/votaciones`, `/proyectos`, `/analisis/*`) llevan en su lugar una
- * barra con la flecha de vuelta a esa sección, para que quede claro que se salió de Inicio.
+ * Marco de todas las rutas. Inicio y las páginas aparte (Sesiones, Intervenciones, Metodología y sus fichas) llevan el
+ * menú principal. Las páginas de una sección de Inicio, la lista completa (`/bloques`, `/diputados`, `/votaciones`,
+ * `/proyectos`, `/analisis/*`) y la ficha de cada elemento (`/votaciones/:id`…), llevan en su lugar una barra con la
+ * flecha de vuelta, para que quede claro que se salió de Inicio.
  */
 export function AppShell() {
-  const subpage = useSubpageSection()
-  useSubpageTrail(subpage)
+  const subpage = useSubpageRoute()
+  // El rastro de vuelta a Inicio es de las listas: una ficha no lo toca.
+  useSubpageTrail(subpage !== null && !subpage.detail ? subpage.section : null)
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -21,7 +23,7 @@ export function AppShell() {
       >
         Saltar al contenido
       </a>
-      {subpage !== null ? <SubpageBar section={subpage} /> : <MainHeader />}
+      {subpage !== null ? <SubpageBar section={subpage.section} detail={subpage.detail} /> : <MainHeader />}
       <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-8 pb-4 outline-none sm:px-6 sm:pt-10">
         <Outlet />
       </main>

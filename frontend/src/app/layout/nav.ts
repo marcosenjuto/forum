@@ -73,8 +73,8 @@ const PRIMERA_SECCION = NAV_ITEMS.find((item) => item.section !== undefined)?.se
 
 /**
  * Ítem activo. En Inicio, los ítems de sección se resaltan según la sección en pantalla (la primera si todavía no
- * hay ninguna); el ítem Inicio solo lleva a lo alto de la página. En el resto de las rutas, por prefijo
- * (`/diputados/:id` resalta Diputados, `/votaciones/:id` resalta Votaciones).
+ * hay ninguna); el ítem Inicio solo lleva a lo alto de la página. En el resto de las rutas con menú, por prefijo
+ * (`/sesiones/:id` resalta Sesiones). Las listas y fichas de una sección de Inicio no llevan el menú (ver `SubpageBar`).
  */
 export function isNavItemActive(item: NavItem, pathname: string, section: string | null): boolean {
   if (pathname === '/') return item.section !== undefined && item.section === (section ?? PRIMERA_SECCION)

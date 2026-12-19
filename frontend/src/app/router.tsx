@@ -21,10 +21,20 @@ function page<Name extends string>(
 
 /**
  * Página completa de una sección de Inicio: el shell la muestra sin el menú principal, con la flecha de vuelta a
- * `/#seccion` (ver `SubpageBar`). Las rutas de detalle no la usan.
+ * `/#seccion` (ver `SubpageBar`).
  */
 function subpage(section: SeccionInicio, route: RouteObject): RouteObject {
   const handle: SubpageHandle = { subpageOf: section }
+  return { ...route, handle }
+}
+
+/**
+ * Ficha de un elemento de una sección de Inicio (`/votaciones/:id`…): ya no es Inicio, así que va sin el menú
+ * principal, con la barra de la sección y una flecha que vuelve a donde se estaba (o a la lista, sin historial).
+ * Sesiones, Intervenciones y Metodología no son secciones de Inicio: sus fichas conservan el menú.
+ */
+function detail(section: SeccionInicio, route: RouteObject): RouteObject {
+  const handle: SubpageHandle = { subpageOf: section, detail: true }
   return { ...route, handle }
 }
 
@@ -32,13 +42,13 @@ const pages: RouteObject[] = [
   { index: true, lazy: async () => ({ Component: (await import('@/features/inicio/pages/HomePage')).HomePage }) },
 
   subpage('bloques', page('bloques', () => import('@/features/bloques/pages/BloquesPage'), 'BloquesPage')),
-  page('bloques/:id', () => import('@/features/bloques/pages/BloqueDetailPage'), 'BloqueDetailPage'),
+  detail('bloques', page('bloques/:id', () => import('@/features/bloques/pages/BloqueDetailPage'), 'BloqueDetailPage')),
 
   subpage('diputados', page('diputados', () => import('@/features/diputados/pages/DiputadosPage'), 'DiputadosPage')),
-  page('diputados/:id', () => import('@/features/diputados/pages/DiputadoDetailPage'), 'DiputadoDetailPage'),
+  detail('diputados', page('diputados/:id', () => import('@/features/diputados/pages/DiputadoDetailPage'), 'DiputadoDetailPage')),
 
   subpage('votaciones', page('votaciones', () => import('@/features/votaciones/pages/VotacionesPage'), 'VotacionesPage')),
-  page('votaciones/:id', () => import('@/features/votaciones/pages/VotacionDetailPage'), 'VotacionDetailPage'),
+  detail('votaciones', page('votaciones/:id', () => import('@/features/votaciones/pages/VotacionDetailPage'), 'VotacionDetailPage')),
 
   page('sesiones', () => import('@/features/sesiones/pages/SesionesPage'), 'SesionesPage'),
   // Explorador de una sesión: la sesión entera, un tema del temario o una votación (con su debate), cada uno con su URL.
@@ -52,7 +62,7 @@ const pages: RouteObject[] = [
   page('intervenciones/:id', () => import('@/features/intervenciones/pages/IntervencionDetailPage'), 'IntervencionDetailPage'),
 
   subpage('proyectos', page('proyectos', () => import('@/features/proyectos/pages/ProyectosPage'), 'ProyectosPage')),
-  page('proyectos/:id', () => import('@/features/proyectos/pages/ProyectoDetailPage'), 'ProyectoDetailPage'),
+  detail('proyectos', page('proyectos/:id', () => import('@/features/proyectos/pages/ProyectoDetailPage'), 'ProyectoDetailPage')),
 
   subpage(
     'analisis',

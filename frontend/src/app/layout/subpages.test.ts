@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SeccionInicio } from '@/shared/lib/inicioSecciones'
-import { recordLocation, resetSubpageTrail, stepsBackToInicio } from './subpages'
+import { pageLabel, previousInApp, recordLocation, resetSubpageTrail, stepsBackToInicio } from './subpages'
 
 /** Historial mínimo (este proyecto de pruebas corre sin DOM): solo `history.state`, donde React Router guarda `idx`. */
 const history: { state: unknown } = { state: null }
@@ -71,5 +71,109 @@ describe('rastro de entrada a las páginas completas de una sección', () => {
     recordLocation('x', '/', null)
     recordLocation('y', '/bloques', 'bloques')
     expect(stepsBackToInicio('bloques')).toBeNull()
+  })
+})
+
+describe('vuelta desde una ficha (`previousInApp`)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', { history })
+    resetSubpageTrail()
+  })
+  afterEach(() => {
+    history.state = null
+    vi.unstubAllGlobals()
+  })
+
+  /** La ficha en pantalla: el historial ya está en su entrada, pero el shell todavía no la registró (se calcula en el render). */
+  function render(idx: number) {
+    history.state = { idx, key: `k${++n}` }
+  }
+
+  it('desde la lista: retrocede una entrada y dice "Votaciones"', () => {
+    visit(4, '/votaciones', 'votaciones')
+    render(5)
+    expect(previousInApp('/votaciones/123')).toEqual({ steps: -1, pathname: '/votaciones' })
+    expect(pageLabel('/votaciones')).toBe('Votaciones')
+  })
+
+  it('desde Inicio, una sesión u otra ficha: vuelve ahí', () => {
+    visit(0, '/')
+    render(1)
+    expect(previousInApp('/votaciones/1')).toEqual({ steps: -1, pathname: '/' })
+    visit(1, '/votaciones/1')
+    visit(2, '/sesiones/R13/votacion/2')
+    render(3)
+    expect(previousInApp('/votaciones/2')).toEqual({ steps: -1, pathname: '/sesiones/R13/votacion/2' })
+    visit(3, '/votaciones/2')
+    render(4)
+    expect(previousInApp('/diputados/X')).toEqual({ steps: -1, pathname: '/votaciones/2' })
+  })
+
+  it('las pestañas de la misma ficha (?vista=) no cuentan: se sale de la ficha', () => {
+    visit(2, '/diputados', 'diputados')
+    visit(3, '/diputados/X')
+    visit(4, '/diputados/X')
+    render(5)
+    expect(previousInApp('/diputados/X')).toEqual({ steps: -3, pathname: '/diputados' })
+  })
+
+  it('lista → ficha → atrás → lista conserva la vuelta a Inicio', () => {
+    visit(0, '/')
+    visit(1, '/votaciones', 'votaciones')
+    render(2)
+    expect(previousInApp('/votaciones/9')?.steps).toBe(-1)
+    visit(2, '/votaciones/9')
+    visit(1, '/votaciones', 'votaciones')
+    expect(stepsBackToInicio('votaciones')).toBe(-1)
+  })
+
+  it('enlace directo, pestaña nueva o recarga: no se sabe adónde volver (la flecha va a la lista)', () => {
+    render(0)
+    expect(previousInApp('/votaciones/1')).toBeNull()
+    // Recarga en la entrada 7: las anteriores no se vieron en esta carga.
+    visit(7, '/votaciones/1')
+    render(8)
+    expect(previousInApp('/votaciones/2')).toEqual({ steps: -1, pathname: '/votaciones/1' })
+    resetSubpageTrail()
+    render(8)
+    expect(previousInApp('/votaciones/2')).toBeNull()
+  })
+
+  it('volver atrás y navegar a otra cosa reemplaza lo registrado para esa entrada', () => {
+    visit(0, '/votaciones', 'votaciones')
+    visit(1, '/votaciones/1')
+    visit(0, '/votaciones', 'votaciones')
+    visit(0, '/sesiones')
+    render(1)
+    expect(previousInApp('/votaciones/1')).toEqual({ steps: -1, pathname: '/sesiones' })
+  })
+
+  it('fuera del navegador (sin índice de historial) no se sabe', () => {
+    history.state = null
+    recordLocation('x', '/votaciones', 'votaciones')
+    expect(previousInApp('/votaciones/1')).toBeNull()
+  })
+})
+
+describe('nombre de la página a la que se vuelve', () => {
+  it.each([
+    ['/', 'Inicio'],
+    ['/votaciones', 'Votaciones'],
+    ['/diputados/', 'Diputados'],
+    ['/analisis/mapa', 'Análisis'],
+    ['/sesiones', 'Sesiones'],
+    ['/sesiones/R13', 'Sesión'],
+    ['/sesiones/R13/votacion/5', 'Sesión'],
+    ['/votaciones/5', 'Votación'],
+    ['/diputados/X', 'Diputado'],
+    ['/bloques/pro', 'Bloque'],
+    ['/proyectos/1', 'Proyecto'],
+    ['/intervenciones', 'Intervenciones'],
+    ['/intervenciones/7', 'Intervención'],
+    ['/metodologia', 'Metodología'],
+    ['/_kit', null],
+    ['/otra/cosa', null],
+  ])('%s → %s', (pathname, label) => {
+    expect(pageLabel(pathname)).toBe(label)
   })
 })

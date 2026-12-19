@@ -10,6 +10,8 @@ export interface SearchInputProps {
   /** Se llama con el valor ya "debounced". */
   onChange: (value: string) => void
   delayMs?: number
+  /** Enter: se llama con el texto tal cual está (el valor ya se emitió sin esperar el debounce). */
+  onSubmit?: (value: string) => void
   placeholder?: string
   className?: string
 }
@@ -18,7 +20,7 @@ export interface SearchInputProps {
  * Campo de búsqueda con debounce.
  * El borrador es local (tipeo fluido) y se resincroniza si `value` cambia desde afuera (atrás/adelante, "limpiar").
  */
-export function SearchInput({ label, hideLabel, value, onChange, delayMs = 300, placeholder, className }: SearchInputProps) {
+export function SearchInput({ label, hideLabel, value, onChange, delayMs = 300, onSubmit, placeholder, className }: SearchInputProps) {
   const [draft, setDraft] = useState(value)
   const lastEmitted = useRef(value)
   const onChangeRef = useRef(onChange)
@@ -62,7 +64,10 @@ export function SearchInput({ label, hideLabel, value, onChange, delayMs = 300, 
           spellCheck={false}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') flush(draft)
+            if (event.key === 'Enter') {
+              flush(draft)
+              onSubmit?.(draft)
+            }
             if (event.key === 'Escape' && draft) {
               event.preventDefault()
               flush('')
