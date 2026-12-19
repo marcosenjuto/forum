@@ -224,23 +224,28 @@ export function VotacionDetailPage() {
             center={votacion ? <ResultadoBadge resultado={votacion.resultado} /> : undefined}
           />
         </Card>
-        <Card as="section" title={`Votaron distinto a su bloque (${fmtInt(disidentes.length)})`} description="Diputados que votaron a favor, en contra o se abstuvieron distinto a la mayoría de su bloque. No cuentan las ausencias, los bloques de un solo integrante ni los que quedaron empatados.">
+        <Card as="section" padding="flush" title={`Votaron distinto a su bloque (${fmtInt(disidentes.length)})`} description="Diputados que votaron a favor, en contra o se abstuvieron distinto a la mayoría de su bloque. No cuentan las ausencias, los bloques de un solo integrante ni los que quedaron empatados.">
           {votos.isPending ? (
-            <Skeleton className="h-40 w-full" />
+            <Skeleton className="m-4 h-40 sm:m-5" />
           ) : disidentes.length === 0 ? (
-            <p className="text-sm text-ink-muted">Nadie rompió con su bloque en esta votación.</p>
+            <p className="px-4 pb-4 text-sm text-ink-muted sm:px-5 sm:pb-5">Nadie rompió con su bloque en esta votación.</p>
           ) : (
-            <ul className="-mx-1 flex max-h-[26rem] flex-col gap-3 overflow-y-auto overscroll-contain p-1 pr-2">
-              {disidentes.map((v) => (
-                <li key={v.persona?.id ?? v.nombreImpreso} className="flex items-center justify-between gap-3">
-                  <PersonaCell persona={v.persona} fallback={v.nombreImpreso} bloque={v.bloque} />
-                  <span className="flex shrink-0 flex-col items-end gap-0.5">
-                    <VoteBadge voto={v.valor} />
-                    <span className="text-2xs text-ink-subtle">bloque: {POSICION[posiciones.get(v.bloque?.id ?? '')?.posicionMayoritaria ?? ''] ?? '—'}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            // Sangrado: la lista ocupa todo el ancho de la tarjeta y lleva su propio padding, así la barra queda
+            // pegada al borde y el anillo de los avatares no se recorta. En dos columnas (xl) llena el alto que
+            // marca el hemiciclo en vez de cortarse a 26rem y dejar un hueco abajo.
+            <div className="xl:relative xl:h-full">
+              <ul className="scroll-fade flex max-h-[26rem] flex-col gap-3 px-4 pt-1 pb-4 sm:px-5 sm:pb-5 xl:absolute xl:inset-0 xl:max-h-none">
+                {disidentes.map((v) => (
+                  <li key={v.persona?.id ?? v.nombreImpreso} className="flex items-center justify-between gap-3">
+                    <PersonaCell persona={v.persona} fallback={v.nombreImpreso} bloque={v.bloque} />
+                    <span className="flex shrink-0 flex-col items-end gap-0.5">
+                      <VoteBadge voto={v.valor} />
+                      <span className="text-2xs text-ink-subtle">bloque: {POSICION[posiciones.get(v.bloque?.id ?? '')?.posicionMayoritaria ?? ''] ?? '—'}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </Card>
       </div>

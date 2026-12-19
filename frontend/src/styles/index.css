@@ -142,11 +142,34 @@
     border-color: var(--line);
   }
 
-  /* Scrollbars internas finas y del color del sistema (sin flechas ni carril gris de Windows).
-     El scroll de la página (html) queda con la barra nativa. */
-  :where(body *) {
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-strong) transparent;
+  /* Scrollbars internas: finas, sin flechas ni carril, del color del sistema. El scroll de la página (html)
+     queda nativo. Chrome ignora ::-webkit-scrollbar si el elemento tiene scrollbar-width/scrollbar-color
+     (y con `thin` sigue dibujando flechas en Windows), así que esas dos van solo donde no hay -webkit-. */
+  :where(body *)::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  :where(body *)::-webkit-scrollbar-track,
+  :where(body *)::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  :where(body *)::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-color: var(--line-strong);
+    background-clip: padding-box;
+  }
+  :where(body *)::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ink-subtle);
+  }
+  :where(body *)::-webkit-scrollbar-button {
+    display: none;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    :where(body *) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-strong) transparent;
+    }
   }
 
   ::selection {
@@ -228,5 +251,42 @@
   }
   & :where(strong) {
     font-weight: 600;
+  }
+}
+
+/* Lista con scroll propio dentro de una tarjeta: las filas se funden en el borde por donde hay más contenido
+   en vez de cortarse en seco. El fundido sigue al scroll (scroll-driven animation): arriba aparece recién
+   cuando se bajó y abajo desaparece al llegar al final. Si no hay scroll, la animación no corre y no hay
+   fundido. La franja de la barra (10px a la derecha) queda fuera de la máscara para que no se desvanezca.
+   Sin soporte de animation-timeline (Firefox) queda el corte normal. */
+@property --scroll-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-fade {
+  0% { --scroll-fade-top: 0px; --scroll-fade-bottom: 2rem; }
+  6% { --scroll-fade-top: 2rem; }
+  94% { --scroll-fade-bottom: 2rem; }
+  100% { --scroll-fade-top: 2rem; --scroll-fade-bottom: 0px; }
+}
+
+@utility scroll-fade {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  @supports (animation-timeline: scroll()) {
+    mask-image:
+      linear-gradient(to bottom, transparent, #000 var(--scroll-fade-top), #000 calc(100% - var(--scroll-fade-bottom)), transparent),
+      linear-gradient(#000, #000);
+    mask-size: calc(100% - 10px) 100%, 10px 100%;
+    mask-position: left top, right top;
+    mask-repeat: no-repeat;
+    animation: scroll-fade linear both;
+    animation-timeline: scroll(self);
   }
 }
