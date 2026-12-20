@@ -82,6 +82,23 @@ export function blocName(nombre: string | null | undefined): string {
   return nombre ? titleCaseEs(nombre.trim(), { keepSiglas: true }) : ''
 }
 
+/**
+ * "BICAMERAL DE LA DEFENSORIA (LEY 24284)" → "Bicameral de la Defensoria (Ley 24284)". Lo que va entre paréntesis se trata
+ * aparte: algunas comisiones vienen en mayúsculas con la ley ya en minúsculas, que se deja como está.
+ */
+export function comisionName(nombre: string): string {
+  return nombre
+    .trim()
+    .split(/(\([^)]*\))/)
+    .map((tramo) => titleCaseEs(tramo))
+    .join('')
+}
+
+/** Primera letra en mayúscula y el resto como está: "abogado" → "Abogado". */
+export function upperFirst(text: string): string {
+  return text.charAt(0).toLocaleUpperCase('es') + text.slice(1)
+}
+
 const SHORT_BY_NAME: ReadonlyArray<readonly [RegExp, string]> = [
   [/^uni[oó]n por la patria$/i, 'UxP'],
   [/^la libertad avanza$/i, 'LLA'],

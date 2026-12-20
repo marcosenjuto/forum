@@ -259,6 +259,22 @@ describe('personas', () => {
     expect((await api.get('/personas/NOPE')).status).toBe(404);
   });
 
+  it('GET /personas/:id trae la ficha oficial, o null si no la tiene', async () => {
+    expect((await api.get('/personas/OLD-1')).body.data.fichaOficial).toEqual({
+      profesion: 'docente',
+      nacimiento: '1980-02-03',
+      email: 'agarcia@example.org',
+      url: 'https://www.hcdn.gob.ar/diputados/agarcia/',
+      comisiones: [
+        { nombre: 'EDUCACION', cargo: 'Presidencia' },
+        { nombre: 'BICAMERAL DE PRUEBA (LEY 1)', cargo: 'Vocal' },
+      ],
+      fechaSnapshot: '2024-09-01',
+    });
+    expect((await api.get('/personas/P3')).body.data.fichaOficial).toMatchObject({ profesion: null, nacimiento: null, email: null, comisiones: [] });
+    expect((await api.get('/personas/P2')).body.data.fichaOficial).toBeNull();
+  });
+
   it('un id viejo (alias) se resuelve al canónico, también en los subrecursos', async () => {
     const { status, body } = await api.get('/personas/OLD-1');
     expect(status).toBe(200);

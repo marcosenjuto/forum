@@ -90,6 +90,25 @@ CREATE TABLE persona_codigos (
   PRIMARY KEY (persona_id, foto_code)
 ) STRICT, WITHOUT ROWID;
 
+-- Ficha oficial (hcdn.gob.ar) de los diputados en ejercicio el día de la recolección: foto actual, sin historial.
+CREATE TABLE persona_fichas (
+  persona_id     TEXT PRIMARY KEY REFERENCES personas (persona_id),
+  slug           TEXT NOT NULL,      -- hcdn.gob.ar/diputados/<slug>/
+  profesion      TEXT,
+  nacimiento     TEXT,
+  email          TEXT,
+  fecha_snapshot TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE persona_comisiones (
+  persona_id  TEXT NOT NULL REFERENCES personas (persona_id),
+  orden       INTEGER NOT NULL,      -- por jerarquía del cargo y después alfabético
+  comision    TEXT NOT NULL,
+  comision_id TEXT,                  -- id del catálogo de datos abiertos; null si la comisión no figura ahí
+  cargo       TEXT NOT NULL,
+  PRIMARY KEY (persona_id, orden)
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE mandatos (
   mandato_id  TEXT PRIMARY KEY,
   persona_id  TEXT NOT NULL REFERENCES personas (persona_id),

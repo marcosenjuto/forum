@@ -51,7 +51,8 @@ NOT_LOADED = {
     "temas": {"expedientes"},  # already exploded into tema_expedientes
 }
 #: Tables whose CSV may legitimately not exist yet (no warning).
-OPTIONAL_TABLES = {"cobertura_anual", "persona_id_alias", "persona_coords_anual", "reunion_videos", "votacion_videos"}
+OPTIONAL_TABLES = {"cobertura_anual", "persona_id_alias", "persona_coords_anual", "reunion_videos", "votacion_videos",
+                   "persona_fichas", "persona_comisiones"}
 #: Tables the build computes from the others after DERIVED (sqlite_build/debate.py); no CSV.
 COMPUTED_TABLES = {"votacion_temas"}
 

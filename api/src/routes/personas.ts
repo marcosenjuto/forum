@@ -247,7 +247,7 @@ export function registerPersonas(app: App) {
   app.get('/personas/:id', async (c) => {
     const pedido = c.req.param('id');
     const id = await canonicalId(c.env.DB, pedido);
-    const [head, mandatos, derivados, bloques, interbloque, anios, fotos] = await batch(c.env.DB, [
+    const [head, mandatos, derivados, bloques, interbloque, anios, fotos, fichas, comisiones] = await batch(c.env.DB, [
       [
         `SELECT ${PERSONA_COLS}, p.bloque_id, b.nombre AS bloque, b.familia AS bloque_familia, p.distrito_id, d.nombre AS distrito
            FROM personas p LEFT JOIN bloques b ON b.bloque_id = p.bloque_id LEFT JOIN distritos d ON d.distrito_id = p.distrito_id
@@ -276,9 +276,12 @@ export function registerPersonas(app: App) {
       ],
       ['SELECT anio FROM persona_stats_anual WHERE persona_id = ? ORDER BY anio', [id]],
       ['SELECT foto_code FROM persona_codigos WHERE persona_id = ? ORDER BY foto_code', [id]],
+      ['SELECT slug, profesion, nacimiento, email, fecha_snapshot FROM persona_fichas WHERE persona_id = ?', [id]],
+      ['SELECT comision, cargo FROM persona_comisiones WHERE persona_id = ? ORDER BY orden', [id]],
     ]);
     if (!head[0]) throw notFound(`la persona ${id}`);
     const ib = interbloque[0];
+    const ficha = fichas[0];
     const body: PersonaDetalle = {
       ...toPersona(head[0]),
       canonicalId: id,
@@ -304,6 +307,16 @@ export function registerPersonas(app: App) {
       bloques: bloques.map((m) => ({ bloque: { id: m.bloque_id, nombre: m.nombre, familia: m.familia ?? null }, inicio: m.inicio, fin: m.fin })),
       interbloqueActual: ib ? { id: ib.interbloque_id, nombre: ib.nombre, fechaSnapshot: ib.fecha_snapshot } : null,
       aniosConDatos: anios.map((a) => a.anio),
+      fichaOficial: ficha
+        ? {
+            profesion: ficha.profesion,
+            nacimiento: ficha.nacimiento,
+            email: ficha.email,
+            url: `https://www.hcdn.gob.ar/diputados/${ficha.slug}/`,
+            comisiones: comisiones.map((m) => ({ nombre: m.comision, cargo: m.cargo })),
+            fechaSnapshot: ficha.fecha_snapshot,
+          }
+        : null,
     };
     return ok(c, body);
   });

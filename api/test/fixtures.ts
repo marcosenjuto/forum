@@ -27,6 +27,12 @@ DER-1,PÉREZ,LUIS,"PÉREZ, LUIS",PEREZ LUIS,M,DERIVADA`,
 OLD-1,P1,A0001,Mismo código de foto en ambos tramos`,
   persona_codigos: `persona_id,foto_code
 P1,A0001`,
+  persona_fichas: `persona_id,slug,profesion,nacimiento,email,fecha_snapshot
+P1,agarcia,docente,1980-02-03,agarcia@example.org,2024-09-01
+P3,emuller,,,,2024-09-01`,
+  persona_comisiones: `persona_id,orden,comision,comision_id,cargo
+P1,1,EDUCACION,C1,Presidencia
+P1,2,BICAMERAL DE PRUEBA (LEY 1),,Vocal`,
   mandatos: `mandato_id,persona_id,distrito_id,inicio,fin,juramento,cese,desde,hasta
 M1,P1,AR-B,2023-12-10,2027-12-09,2023-12-07,,2023-12-10,2027-12-09
 M2,P2,AR-C,2021-12-10,2025-12-09,,,2021-12-10,2025-12-09

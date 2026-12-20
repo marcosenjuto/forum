@@ -84,8 +84,20 @@ def _videos() -> None:
         print(f"  {name:<26}{rows:>8}")
 
 
-STAGES.update({"votes": _votes, "videos": _videos, "analytics": _analytics, "speeches_join": _speeches_join, "caveats": _caveats})
-PIPELINES["all"] = (*PIPELINES["core"], "votes", "videos", "analytics", "speeches_join", "caveats")
+def _fichas() -> None:
+    """hcdn_diputados_fichas.json (saved from the browser) -> occupation, e-mail and committees of the deputies in office."""
+    from pipeline.fichas.run import run_fichas
+
+    if not paths.FICHAS_BUNDLE_PATH.exists():
+        print(f"fichas: skipped (no {paths.FICHAS_BUNDLE_PATH.name}; collect it with pipeline/fichas/collector.js)")
+        return
+    print(f"fichas -> {paths.NORMALIZED_DIR} (report: _fichas_report.md)")
+    for name, rows in run_fichas().items():
+        print(f"  {name:<26}{rows:>8}")
+
+
+STAGES.update({"votes": _votes, "fichas": _fichas, "videos": _videos, "analytics": _analytics, "speeches_join": _speeches_join, "caveats": _caveats})
+PIPELINES["all"] = (*PIPELINES["core"], "votes", "fichas", "videos", "analytics", "speeches_join", "caveats")
 
 
 def _sqlite() -> None:
