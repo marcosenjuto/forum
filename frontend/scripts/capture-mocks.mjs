@@ -57,6 +57,7 @@ const ENDPOINTS = [
       return { ...d, bloques, pares: d.pares.filter((p) => ids.has(p.a) && ids.has(p.b)) }
     },
   ],
+  [`/analitica/similitud/bloques/votaciones?anio=${ANIO}&bloqueId=${BLOQUE},union-por-la-patria&limit=4`],
   [
     `/analitica/similitud/personas?anio=${ANIO}&bloqueId=${BLOQUE}`,
     (d) => {

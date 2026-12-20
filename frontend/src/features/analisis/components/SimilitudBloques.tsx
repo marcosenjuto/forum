@@ -8,6 +8,7 @@ import { useSimilitudBloques, useTiempoAnalisis } from '../api/queries'
 import { findPar, paresToMatrix } from '../matrix'
 import { NotaPeriodo } from './NotaPeriodo'
 import { ParCoincidencia } from './ParCoincidencia'
+import { VotacionesDePar } from './VotacionesDePar'
 
 /** Umbrales por defecto: pares con al menos 30 votaciones comparables, bloques de 3 miembros o más. */
 export const SIMILITUD_BLOQUES_DEFAULTS = { minComparables: 30, minMiembros: 3 } as const
@@ -43,7 +44,7 @@ function useMatrizBloques({
       bloques.map((b) => b.id),
       data.pares,
     )
-    return { items, values, pares: data.pares, filtrado: bloques.length < data.bloques.length, nombres: new Map(bloques.map((b) => [b.id, blocName(b.nombre)])) }
+    return { items, values, anio: data.anio, pares: data.pares, filtrado: bloques.length < data.bloques.length, refs: new Map(bloques.map((b) => [b.id, b])) }
   }, [query.data, colorOf, filtro])
   return { query, view, etiqueta }
 }
@@ -51,6 +52,7 @@ function useMatrizBloques({
 /**
  * Coincidencia entre bloques: qué tan seguido coincidió la posición mayoritaria de cada par de bloques.
  * El recorte temporal sale de los filtros de la URL (`anio` o `periodo`); sin filtro, el último año completo.
+ * Al elegir una celda se listan abajo las votaciones que cuenta ese par, con cómo votó cada bloque.
  * En pantallas angostas la matriz conserva un ancho mínimo legible y se desplaza de costado.
  */
 export function SimilitudBloques({
@@ -63,8 +65,9 @@ export function SimilitudBloques({
   const { query, view, etiqueta } = useMatrizBloques({ minComparables, minMiembros, bloqueId, filtro })
   const [cell, setCell] = useState<HeatmapCell | null>(null)
   // Una celda de un bloque que el filtro sacó deja de mostrarse.
-  const visible = cell && view?.nombres.has(String(cell.row.id)) && view.nombres.has(String(cell.col.id)) ? cell : null
-  const par = visible && view ? findPar(view.pares, String(visible.row.id), String(visible.col.id)) : undefined
+  const a = cell ? view?.refs.get(String(cell.row.id)) : undefined
+  const b = cell ? view?.refs.get(String(cell.col.id)) : undefined
+  const elegido = view && a && b && a.id !== b.id ? { a, b, anio: view.anio, par: findPar(view.pares, a.id, b.id) } : null
   const sinCoincidencias = view?.filtrado === true && view.items.length === 0
 
   return (
@@ -72,7 +75,7 @@ export function SimilitudBloques({
       as="section"
       className={className}
       title={`Coincidencia entre bloques, ${etiqueta}`}
-      description="Cada celda: proporción de votaciones en las que la posición mayoritaria de ambos bloques coincidió. Pasá el cursor o tocá una celda para ver el detalle."
+      description="Cada celda: proporción de votaciones en las que la posición mayoritaria de ambos bloques coincidió. Tocá una celda para ver esas votaciones."
     >
       <div className="flex flex-col gap-4">
         <NotaPeriodo data={query.data} />
@@ -93,7 +96,12 @@ export function SimilitudBloques({
             emptyDescription={sinCoincidencias ? 'Probá con otra parte del nombre del bloque.' : 'Nadie alcanza el mínimo de votaciones comparables en este recorte. Probá bajarlo.'}
           />
         </div>
-        {visible && visible.row.id !== visible.col.id ? <ParCoincidencia a={view?.nombres.get(String(visible.row.id))} b={view?.nombres.get(String(visible.col.id))} par={par} /> : null}
+        {elegido ? (
+          <div className="flex flex-col gap-3">
+            <ParCoincidencia a={blocName(elegido.a.nombre)} b={blocName(elegido.b.nombre)} par={elegido.par} />
+            {elegido.par ? <VotacionesDePar key={`${elegido.anio}|${elegido.a.id}|${elegido.b.id}`} a={elegido.a} b={elegido.b} anio={elegido.anio} par={elegido.par} /> : null}
+          </div>
+        ) : null}
       </div>
     </Card>
   )

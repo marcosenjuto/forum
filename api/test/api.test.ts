@@ -886,6 +886,32 @@ describe('analítica', () => {
     expect((await api.get('/analitica/similitud/bloques?anio=2001')).body.data.bloques).toEqual([]);
   });
 
+  it('GET /analitica/similitud/bloques/votaciones', async () => {
+    const { body } = await api.get('/analitica/similitud/bloques/votaciones?bloqueId=rojo,azul');
+    // La 101 no entra: azul empató (1 a 1) y no tuvo posición mayoritaria.
+    expect(body.meta).toEqual({
+      page: 1, limit: 25, total: 1, totalPages: 1, sort: 'fecha', order: 'desc',
+      anio: 2024, periodo: null, periodoAproximado: false, nota: null,
+    });
+    expect(body.data).toHaveLength(1);
+    expect(body.data[0]).toMatchObject({
+      votacion: { id: 100, reunionId: 'R1' },
+      // `a` y `b` salen en el orden pedido, no en el de la tabla.
+      a: { posicion: 'NEGATIVO', afirmativos: 0, negativos: 1, abstenciones: 0, ausentes: 0 },
+      b: { posicion: 'AFIRMATIVO', afirmativos: 2, negativos: 0, abstenciones: 0, ausentes: 0 },
+      coinciden: false,
+    });
+    const total = async (query: string) => (await api.get(`/analitica/similitud/bloques/votaciones?bloqueId=azul,rojo&${query}`)).body.meta.total;
+    expect(await total('coinciden=true')).toBe(0);
+    expect(await total('coinciden=false')).toBe(1);
+    expect(await total('anio=2023')).toBe(0);
+    const porPeriodo = (await api.get('/analitica/similitud/bloques/votaciones?bloqueId=azul,rojo&periodo=142')).body.meta;
+    expect(porPeriodo).toMatchObject({ total: 1, anio: 2024, periodo: 142, periodoAproximado: true });
+    await expect400('/analitica/similitud/bloques/votaciones', /bloqueId/);
+    await expect400('/analitica/similitud/bloques/votaciones?bloqueId=azul', /exactamente 2/);
+    await expect400('/analitica/similitud/bloques/votaciones?bloqueId=azul,azul', /distintos/);
+  });
+
   it('GET /analitica/similitud/personas', async () => {
     const { body } = await api.get('/analitica/similitud/personas?minComparables=1');
     expect(body.data).toMatchObject({ anio: 2024, totalPersonas: 3, truncado: false });

@@ -214,6 +214,14 @@ describe('<Heatmap> (SVG y leyenda emitidos)', () => {
     expect(fillOf('86%')).toBe('rgb(255 255 255)')
   })
 
+  it('un clic elige la celda aunque no haya movimiento previo del puntero (pantallas táctiles)', async () => {
+    const onSelect = vi.fn()
+    const { container } = render(<Heatmap rows={rows} values={values} order="original" valueFormat={pct} ariaLabel="Similitud" onSelect={onSelect} />)
+    await screen.findByRole('group', { name: /Similitud/ })
+    fireEvent.click(container.querySelector('canvas') as HTMLCanvasElement, { clientX: 1, clientY: 1 })
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({ row: rows[0], col: rows[0], value: 1 })
+  })
+
   it('la leyenda muestra el rango real de los datos (sin la diagonal) y la dirección de la escala', async () => {
     const { container } = render(
       <Heatmap rows={rows} values={values} valueFormat={pct} ariaLabel="Similitud" scaleLabels={{ low: 'menos parecidos', high: 'más parecidos' }} />,

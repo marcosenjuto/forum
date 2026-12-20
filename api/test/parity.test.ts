@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { PAR_BLOQUES } from '../src/analytics/agreement';
 import { elegirTemas } from './debate-reference';
 
 // Paridad: votacion_temas (calculada por pipeline/sqlite_build/debate.py) = la heurística que la API
@@ -69,5 +70,28 @@ describe('votacion_temas = heurística de referencia', () => {
     const { distintas, votaciones } = compare(process.env.FORUM_PARITY_DB as string);
     expect(distintas.slice(0, 20)).toEqual([]);
     expect(votaciones).toBeGreaterThan(1000);
+  });
+});
+
+describe('similitud_bloques = criterio de la lista de votaciones de un par', () => {
+  // La matriz sale de la tabla del pipeline y la lista, de PAR_BLOQUES: tienen que contar lo mismo.
+  it.skipIf(!process.env.FORUM_PARITY_DB)('en una base real completa (FORUM_PARITY_DB)', () => {
+    const db = new DatabaseSync(process.env.FORUM_PARITY_DB as string, { readOnly: true });
+    try {
+      const pares = db.prepare('SELECT count(*) AS n FROM similitud_bloques').get() as Row;
+      const distintos = db
+        .prepare(
+          `WITH lista AS (
+             SELECT CAST(substr(a.fecha, 1, 4) AS INTEGER) AS anio, a.bloque_id AS x, b.bloque_id AS y, count(*) AS comparables, sum(${PAR_BLOQUES.coinciden}) AS coincidencias
+               FROM ${PAR_BLOQUES.from} WHERE a.bloque_id < b.bloque_id AND ${PAR_BLOQUES.comparable} GROUP BY 1, 2, 3)
+           SELECT s.* FROM similitud_bloques s LEFT JOIN lista l ON l.anio = s.anio AND l.x = s.bloque_a AND l.y = s.bloque_b
+            WHERE l.comparables IS NOT s.comparables OR l.coincidencias IS NOT s.coincidencias`,
+        )
+        .all();
+      expect(distintos.slice(0, 20)).toEqual([]);
+      expect(pares.n).toBeGreaterThan(1000);
+    } finally {
+      db.close();
+    }
   });
 });

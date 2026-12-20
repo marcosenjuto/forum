@@ -5852,6 +5852,182 @@
    ]
   }
  },
+ "/analitica/similitud/bloques/votaciones": {
+  "data": [
+   {
+    "votacion": {
+     "id": 5839,
+     "periodo": 143,
+     "reunionNo": 20,
+     "numero": 18,
+     "reunionId": "HCDN143R20",
+     "fechaHora": "2025-12-18T02:53:43",
+     "titulo": "O.D. 3 - LEY DE INOCENCIA FISCAL. DICT. DE MAY. TITULO III. ART. 43 AL 45.",
+     "tipo": "NOMINAL",
+     "resultado": "AFIRMATIVO",
+     "tipoMayoria": "Más de la mitad",
+     "baseMayoria": "Votos Emitidos",
+     "afirmativos": 130,
+     "negativos": 108,
+     "abstenciones": 1,
+     "ausentes": 16,
+     "presentes": 240,
+     "quorum": true,
+     "margen": 22,
+     "fase": "PARTICULAR",
+     "parte": "Título III, Artículos 43 al 45",
+     "grupo": "143-20-OD3"
+    },
+    "a": {
+     "posicion": "AFIRMATIVO",
+     "afirmativos": 10,
+     "negativos": 0,
+     "abstenciones": 0,
+     "ausentes": 2
+    },
+    "b": {
+     "posicion": "NEGATIVO",
+     "afirmativos": 0,
+     "negativos": 86,
+     "abstenciones": 0,
+     "ausentes": 7
+    },
+    "coinciden": false
+   },
+   {
+    "votacion": {
+     "id": 5838,
+     "periodo": 143,
+     "reunionNo": 20,
+     "numero": 17,
+     "reunionId": "HCDN143R20",
+     "fechaHora": "2025-12-18T02:33:02",
+     "titulo": "O.D. 3 - LEY DE INOCENCIA FISCAL. DICT. DE MAY. VOT. EN GRAL.",
+     "tipo": "NOMINAL",
+     "resultado": "AFIRMATIVO",
+     "tipoMayoria": "Más de la mitad",
+     "baseMayoria": "Votos Emitidos",
+     "afirmativos": 130,
+     "negativos": 107,
+     "abstenciones": 2,
+     "ausentes": 16,
+     "presentes": 240,
+     "quorum": true,
+     "margen": 23,
+     "fase": "GENERAL",
+     "parte": null,
+     "grupo": "143-20-OD3"
+    },
+    "a": {
+     "posicion": "AFIRMATIVO",
+     "afirmativos": 11,
+     "negativos": 0,
+     "abstenciones": 0,
+     "ausentes": 1
+    },
+    "b": {
+     "posicion": "NEGATIVO",
+     "afirmativos": 0,
+     "negativos": 86,
+     "abstenciones": 0,
+     "ausentes": 7
+    },
+    "coinciden": false
+   },
+   {
+    "votacion": {
+     "id": 5836,
+     "periodo": 143,
+     "reunionNo": 20,
+     "numero": 16,
+     "reunionId": "HCDN143R20",
+     "fechaHora": "2025-12-18T02:23:42",
+     "titulo": "O.D. 1 - PRESUPUESTO GENERAL DE LA ADM. NACIONAL PARA EL E.F. CORRESP. AL AÑO 2026. DICT. DE MAY. TÍTULO III ARTS. 81 Y 82.",
+     "tipo": "NOMINAL",
+     "resultado": "AFIRMATIVO",
+     "tipoMayoria": "Más de la mitad",
+     "baseMayoria": "Votos Emitidos",
+     "afirmativos": 131,
+     "negativos": 96,
+     "abstenciones": 18,
+     "ausentes": 10,
+     "presentes": 246,
+     "quorum": true,
+     "margen": 35,
+     "fase": "PARTICULAR",
+     "parte": "Título III, Artículos 81 y 82",
+     "grupo": "143-20-OD1"
+    },
+    "a": {
+     "posicion": "AFIRMATIVO",
+     "afirmativos": 11,
+     "negativos": 0,
+     "abstenciones": 0,
+     "ausentes": 1
+    },
+    "b": {
+     "posicion": "NEGATIVO",
+     "afirmativos": 0,
+     "negativos": 88,
+     "abstenciones": 0,
+     "ausentes": 5
+    },
+    "coinciden": false
+   },
+   {
+    "votacion": {
+     "id": 5835,
+     "periodo": 143,
+     "reunionNo": 20,
+     "numero": 15,
+     "reunionId": "HCDN143R20",
+     "fechaHora": "2025-12-18T02:21:33",
+     "titulo": "O.D. 1 - PRESUPUESTO GENERAL DE LA ADM. NACIONAL PARA EL E.F. CORRESP. AL AÑO 2026. DICT. DE MAY. TITULO II ART. 80.",
+     "tipo": "NOMINAL",
+     "resultado": "AFIRMATIVO",
+     "tipoMayoria": "Más de la mitad",
+     "baseMayoria": "Votos Emitidos",
+     "afirmativos": 128,
+     "negativos": 96,
+     "abstenciones": 18,
+     "ausentes": 13,
+     "presentes": 243,
+     "quorum": true,
+     "margen": 32,
+     "fase": "PARTICULAR",
+     "parte": "Título II, Artículo 80",
+     "grupo": "143-20-OD1"
+    },
+    "a": {
+     "posicion": "AFIRMATIVO",
+     "afirmativos": 10,
+     "negativos": 0,
+     "abstenciones": 0,
+     "ausentes": 2
+    },
+    "b": {
+     "posicion": "NEGATIVO",
+     "afirmativos": 0,
+     "negativos": 88,
+     "abstenciones": 0,
+     "ausentes": 5
+    },
+    "coinciden": false
+   }
+  ],
+  "meta": {
+   "page": 1,
+   "limit": 4,
+   "total": 113,
+   "totalPages": 29,
+   "sort": "fecha",
+   "order": "desc",
+   "anio": 2025,
+   "periodo": null,
+   "periodoAproximado": false,
+   "nota": null
+  }
+ },
  "/analitica/similitud/personas": {
   "data": {
    "anio": 2025,

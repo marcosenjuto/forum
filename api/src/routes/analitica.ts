@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { compararTodos, type VotoRow } from '../analytics/agreement';
+import { compararTodos, PAR_BLOQUES, type VotoRow } from '../analytics/agreement';
 import { armarHemiciclo } from '../analytics/hemiciclo';
 import type {
   AnioResuelto,
@@ -12,12 +12,14 @@ import type {
   RankingFila,
   SimilitudBloques,
   SimilitudPersonas,
+  VotacionDePar,
+  VotoDeBloque,
 } from '../contracts/api';
 import { ok, timeWindow, type App, type Ctx } from '../lib/context';
 import { HttpError, notFound } from '../lib/errors';
 import { resolvePage, WIDE_LIMITS, type SortOptions } from '../lib/pagination';
 import { nameKey, parseList } from '../lib/parsers';
-import { commonShape, idList, optEnum, optFecha, optInt, parseQuery, windowShape } from '../lib/query';
+import { combineWindow, commonShape, idList, optBool, optEnum, optFecha, optInt, pageShape, parseQuery, windowShape } from '../lib/query';
 import { all, batch, bloqueRef, bool, distritoRef, first, paged, Where, type Row } from '../lib/sql';
 import { MIN_COMPARABLES } from './personas';
 import { SIN_QUORUM_SQL, toReunionStats } from './reuniones';
@@ -79,9 +81,27 @@ async function anioDe(c: Ctx, table: (typeof ANUALES)[number], q: { anio?: numbe
   return { anio: row.anio, periodo: null, periodoAproximado: false, nota: null };
 }
 
+const VOTACIONES_PAR_SORT: SortOptions = {
+  columns: { fecha: 'a.fecha' },
+  defaultSort: 'fecha',
+  defaultOrder: 'desc',
+  tiebreak: 'v.fecha_hora DESC, v.votacion_id DESC',
+};
+
 const periodoShape = { anio: optInt(1983, 2100), periodo: optInt(1, 999) };
 
 const toPar = (r: Row): ParSimilitud => ({ a: r.a, b: r.b, comparables: r.comparables, coincidencias: r.coincidencias, indice: r.indice });
+
+/** Columnas de una fila de cohesion_bloque_votacion con el prefijo de su alias, y su lectura. */
+const votoBloqueCols = (t: 'a' | 'b') =>
+  ['posicion_mayoritaria', 'afirmativos', 'negativos', 'abstenciones', 'ausentes'].map((col) => `${t}.${col} AS ${t}_${col}`).join(', ');
+const toVotoDeBloque = (r: Row, t: 'a' | 'b'): VotoDeBloque => ({
+  posicion: r[`${t}_posicion_mayoritaria`],
+  afirmativos: r[`${t}_afirmativos`],
+  negativos: r[`${t}_negativos`],
+  abstenciones: r[`${t}_abstenciones`],
+  ausentes: r[`${t}_ausentes`],
+});
 
 export function registerAnalitica(app: App) {
   app.get('/analitica/similitud/bloques', async (c) => {
@@ -126,6 +146,37 @@ export function registerAnalitica(app: App) {
       pares: pares.map(toPar),
     };
     return ok(c, body);
+  });
+
+  // Las votaciones detrás de una celda de la matriz de bloques: mismo año y mismo criterio que similitud_bloques.
+  app.get('/analitica/similitud/bloques/votaciones', async (c) => {
+    const q = parseQuery(c.req.url, {
+      ...periodoShape,
+      ...pageShape,
+      bloqueId: z.preprocess(parseList, z.array(z.string().min(1).max(120)).length(2, 'indicar exactamente 2 bloques distintos')),
+      coinciden: optBool(),
+    });
+    const [a, b] = q.bloqueId;
+    const p = resolvePage(q, VOTACIONES_PAR_SORT);
+    const resuelto = await anioDe(c, 'similitud_bloques', q);
+    const w = new Where()
+      .add('a.bloque_id = ?', a)
+      .add('b.bloque_id = ?', b)
+      .dateRange('a.fecha', combineWindow({ anio: resuelto.anio }))
+      .add(PAR_BLOQUES.comparable);
+    if (q.coinciden !== undefined) w.add(q.coinciden ? PAR_BLOQUES.coinciden : `NOT (${PAR_BLOQUES.coinciden})`);
+    const result = await paged<VotacionDePar>(
+      c.env.DB,
+      {
+        select: `${VOTACION_COLS}, ${votoBloqueCols('a')}, ${votoBloqueCols('b')}, ${PAR_BLOQUES.coinciden} AS coinciden`,
+        from: `${PAR_BLOQUES.from} JOIN votaciones v ON v.votacion_id = a.votacion_id`,
+        where: w,
+        page: p,
+        countSql: `SELECT count(*) AS n FROM ${PAR_BLOQUES.from} ${w.sql}`,
+      },
+      (r) => ({ votacion: toVotacion(r), a: toVotoDeBloque(r, 'a'), b: toVotoDeBloque(r, 'b'), coinciden: Boolean(r.coinciden) }),
+    );
+    return c.json({ data: result.data, meta: { ...result.meta, ...resuelto } });
   });
 
   app.get('/analitica/similitud/personas', async (c) => {

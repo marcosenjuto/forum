@@ -413,6 +413,7 @@ con datos.
 | Ruta | Notas |
 |---|---|
 | `GET /analitica/similitud/bloques` | Matriz de coincidencia entre bloques. `minMiembros`, `minComparables` (30). `bloqueId`: con **uno solo** devuelve todos los pares en los que participa (y en `bloques`, él y sus contrapartes); con **dos o más**, la matriz restringida a los listados; sin ninguno, todos los del año. |
+| `GET /analitica/similitud/bloques/votaciones` `[lista]` | Las votaciones detrás de un par de la matriz (`VotacionDePar`: la votación, cómo votó cada bloque y `coinciden`). `bloqueId` (exactamente 2; `a` y `b` salen en ese orden), `coinciden=true|false`. Mismo criterio que la matriz: `meta.total` es `comparables` del par y, con `coinciden=true`, `coincidencias`. No aplica `minComparables`. `meta` incluye `AnioResuelto`. |
 | `GET /analitica/similitud/personas` | Matriz entre personas. `bloqueId`, `distritoId`, `personaId`, `minComparables` (30), `max` (tope de personas, 150; `truncado` avisa si se recortó). |
 | `GET /analitica/mapa` | Coordenadas 2D de cada persona, con varianza explicada por eje y bloques ancla. `bloqueId`, `distritoId`, `personaId`. |
 | `GET /analitica/rankings` `[lista]` | `metrica=presentismo|asistencia|lealtad|rebeldias|intervenciones|palabras|ausencias`, `order`, `minVotaciones` (30), `bloqueId`, `distritoId`, `personaId`, `q`. `meta` incluye `anio`/`periodo`, `metrica` y `minVotaciones`. |

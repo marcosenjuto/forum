@@ -1,4 +1,5 @@
 import type { ValorVoto } from '@/shared/api/contracts'
+import { plural } from '@/shared/lib/format'
 
 /** Los cuatro sentidos de voto que se cuentan. `PRESIDENTE` y `SIN_VOTAR` existen en las actas pero no suman a ningún total. */
 export const VOTOS = ['AFIRMATIVO', 'NEGATIVO', 'ABSTENCION', 'AUSENTE'] as const
@@ -109,6 +110,17 @@ export function conteoSegments(conteos: Conteos): SegmentoVoto[] {
     AUSENTE: conteos.ausentes ?? 0,
   }
   return VOTOS.map((voto) => ({ key: voto, label: VOTO_META[voto].label, value: values[voto], color: VOTO_META[voto].color }))
+}
+
+/** Conteos en palabras, sin los ceros: `["93 a favor", "2 ausentes"]`. */
+export function conteoTextos(conteos: Conteos): string[] {
+  const textos: [number | null, string, string][] = [
+    [conteos.afirmativos, 'a favor', 'a favor'],
+    [conteos.negativos, 'en contra', 'en contra'],
+    [conteos.abstenciones, 'abst.', 'abst.'],
+    [conteos.ausentes, 'ausente', 'ausentes'],
+  ]
+  return textos.filter(([n]) => n != null && n > 0).map(([n, uno, varios]) => plural(n ?? 0, uno, varios))
 }
 
 /** Bancas de la Cámara y quórum (mayoría absoluta de sus miembros). */
