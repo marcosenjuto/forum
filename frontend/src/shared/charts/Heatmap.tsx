@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { parseColor, rgbToCss, type Rgb } from '@/shared/lib/color'
 import { fmtDecimal } from '@/shared/lib/format'
 import { useElementSize } from '@/shared/lib/hooks'
@@ -183,17 +183,18 @@ export function Heatmap({
     })
   }, [drawable, cell, rowOrder, colOrder, values, domain, stops, symmetric])
 
-  const activeCell: HeatmapCell | null = useMemo(() => {
-    if (!active) return null
-    const row = rows[rowOrder[active.r] ?? -1]
-    const col = columns[colOrder[active.c] ?? -1]
+  function cellAt(position: { r: number; c: number } | null): HeatmapCell | null {
+    if (!position) return null
+    const row = rows[rowOrder[position.r] ?? -1]
+    const col = columns[colOrder[position.c] ?? -1]
     if (!row || !col) return null
-    return { row, col, value: values[rowOrder[active.r] ?? -1]?.[colOrder[active.c] ?? -1] ?? null }
-  }, [active, rows, columns, rowOrder, colOrder, values])
+    return { row, col, value: values[rowOrder[position.r] ?? -1]?.[colOrder[position.c] ?? -1] ?? null }
+  }
+  const activeCell = cellAt(active)
 
   const activeIsDiagonal = symmetric && active !== null && rowOrder[active.r] === colOrder[active.c]
 
-  function cellFromPointer(event: PointerEvent<HTMLCanvasElement>): { r: number; c: number } | null {
+  function cellFromPointer(event: MouseEvent<HTMLCanvasElement>): { r: number; c: number } | null {
     const rect = event.currentTarget.getBoundingClientRect()
     const c = Math.floor((event.clientX - rect.left) / cell)
     const r = Math.floor((event.clientY - rect.top) / cell)
@@ -247,8 +248,10 @@ export function Heatmap({
               style={{ left: labelW, top: topH, width: gridW, height: gridH }}
               onPointerMove={(event) => setActive(cellFromPointer(event))}
               onPointerLeave={() => setActive(null)}
-              onClick={() => {
-                if (activeCell && onSelect) onSelect(activeCell)
+              // La celda sale del clic y no de la activa: al tocar una pantalla táctil no hay un movimiento previo que la active.
+              onClick={(event) => {
+                const clicked = cellAt(cellFromPointer(event))
+                if (clicked && onSelect) onSelect(clicked)
               }}
             />
             <svg aria-hidden width={layout.width} height={layout.height} className="pointer-events-none absolute inset-0">

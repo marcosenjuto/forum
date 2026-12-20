@@ -13,6 +13,20 @@ const POSICION: ReadonlySet<ValorVoto> = new Set<ValorVoto>(['AFIRMATIVO', 'NEGA
 
 export const esPosicion = (valor: ValorVoto) => POSICION.has(valor);
 
+const POSICIONES_SQL = [...POSICION].map((valor) => `'${valor}'`).join(', ');
+
+/**
+ * El mismo criterio entre dos bloques, en SQL: las filas `a` y `b` de cohesion_bloque_votacion para una misma
+ * votación. La votación es comparable si los dos tuvieron posición mayoritaria, y hay coincidencia si fue la misma.
+ * Es lo que cuenta el pipeline en similitud_bloques (test/parity.test.ts lo comprueba par por par).
+ * CROSS JOIN fija el orden: se recorre el año del bloque `a` por índice y `b` se busca por clave.
+ */
+export const PAR_BLOQUES = {
+  from: 'cohesion_bloque_votacion a CROSS JOIN cohesion_bloque_votacion b ON b.votacion_id = a.votacion_id',
+  comparable: `a.posicion_mayoritaria IN (${POSICIONES_SQL}) AND b.posicion_mayoritaria IN (${POSICIONES_SQL})`,
+  coinciden: 'a.posicion_mayoritaria = b.posicion_mayoritaria',
+} as const;
+
 /**
  * Acuerdo entre dos personas sobre las votaciones donde ambas tomaron
  * posición. Una ausencia de cualquiera de las dos saca la votación del

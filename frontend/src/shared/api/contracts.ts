@@ -768,6 +768,26 @@ export interface SimilitudBloques extends AnioResuelto {
   pares: ParSimilitud[];
 }
 
+/** Cómo votó un bloque en una votación donde tuvo posición mayoritaria. */
+export interface VotoDeBloque {
+  posicion: Exclude<PosicionBloque, 'EMPATE'>;
+  afirmativos: number;
+  negativos: number;
+  abstenciones: number;
+  ausentes: number;
+}
+
+/**
+ * GET /analitica/similitud/bloques/votaciones: una votación comparable entre dos bloques. `a` y `b` van en el
+ * orden pedido. El total de la lista es `comparables` del par en la matriz (y con `coinciden=true`, `coincidencias`).
+ */
+export interface VotacionDePar {
+  votacion: VotacionResumen;
+  a: VotoDeBloque;
+  b: VotoDeBloque;
+  coinciden: boolean;
+}
+
 export interface SimilitudPersonas extends AnioResuelto {
   minComparables: number;
   personas: (PersonaRef & { bloque: BloqueRef | null })[];
