@@ -20,3 +20,7 @@ FOTOS_OUT_DIR = Path(os.environ.get("FORUM_FOTOS_OUT", REPO_ROOT / "frontend" / 
 
 # Stage `videos`: session streams of the official YouTube channel (collected by `python -m pipeline.videos.collect`).
 VIDEOS_BUNDLE_PATH = DATA_ROOT / "hcdn_youtube_sesiones.json"
+
+# Stage `fichas`: official profiles of the deputies in office, saved from the browser (pipeline/fichas/collector.js).
+FICHAS_BUNDLE_PATH = DATA_ROOT / "hcdn_diputados_fichas.json"
+RAW_FICHAS_DIR = DATA_ROOT / "raw" / "hcdn" / "fichas"

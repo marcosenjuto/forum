@@ -93,6 +93,7 @@ Todo sale de publicaciones oficiales de la Honorable Cámara de Diputados de la 
 | Datos abiertos (`datos.hcdn.gob.ar`, CKAN) | `hcdn_datos_abiertos_bundle.json` | Padrón de diputados, bloques, mandatos, períodos, sesiones, proyectos, leyes. |
 | Votaciones (`votaciones.hcdn.gob.ar`) | `hcdn_votaciones_actas.json` | Actas de votaciones nominales y voto de cada banca, desde 1993. |
 | Diarios de sesiones | `pdf/diario_*.pdf` | Versiones taquigráficas: discursos, temario y nómina de asistencia. |
+| Fichas de diputados (`www.hcdn.gob.ar/diputados/`) | `hcdn_diputados_fichas.json` | Profesión, fecha de nacimiento, correo oficial y comisiones de los diputados en ejercicio (foto actual). |
 
 **Cómo se obtienen.** Los sitios oficiales rechazan a los clientes que no son un navegador
 (responden 403), así que la descarga no se puede automatizar con un script: se hace desde un
@@ -100,6 +101,10 @@ navegador, que junta los datos de cada sitio en un único archivo y lo guarda co
 confirmación manual. Por eso el pipeline **no usa la red**: parte de esos archivos ya guardados
 y es una función pura de ellos. Actualizar los datos es repetir esa recolección y volver a
 correr el pipeline.
+
+El `robots.txt` de `hcdn.gob.ar` (leído el 2026-12-20) permite el acceso general (`Allow: /`), declara
+`Content-Signal: search=yes, ai-train=no, use=reference` y excluye por nombre a varios agentes de IA. La
+recolección es de una persona desde su navegador, con pausas, y el sitio enlaza siempre a la ficha oficial.
 
 Las limitaciones conocidas de los datos (cobertura por año, identidades reconstruidas antes de
 2008, interbloques solo como foto actual, etc.) se generan con el pipeline en

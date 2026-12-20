@@ -322,6 +322,19 @@ export interface MembresiaBloque {
   fin: ISODate;
 }
 
+/** Datos de la ficha oficial (hcdn.gob.ar) tal como estaban en `fechaSnapshot`: foto de ese día, sin historial. */
+export interface FichaOficial {
+  /** Como la escribió el despacho, sin normalizar. */
+  profesion: string | null;
+  nacimiento: ISODate | null;
+  /** Correo oficial de la Cámara. */
+  email: string | null;
+  url: string;
+  /** Por jerarquía del cargo ("Presidencia", "Vicepresidencia 1ª", "Secretaría 2ª", "Vocal") y después alfabético. */
+  comisiones: { nombre: string; cargo: string }[];
+  fechaSnapshot: ISODate;
+}
+
 export interface PersonaDetalle extends PersonaResumen {
   /** Id canónico (igual a `id`). Si se pidió un id viejo (alias), difiere del pedido: conviene redirigir. */
   canonicalId: string;
@@ -334,6 +347,8 @@ export interface PersonaDetalle extends PersonaResumen {
   bloques: MembresiaBloque[];
   interbloqueActual: { id: string; nombre: string; fechaSnapshot: ISODate } | null;
   aniosConDatos: number[];
+  /** Solo de quienes estaban en ejercicio el día de la recolección; null para el resto. */
+  fichaOficial: FichaOficial | null;
 }
 
 export interface PersonaStatsAnual {

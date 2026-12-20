@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blocName, blocShort, personName, titleCaseEs } from './names'
+import { blocName, blocShort, comisionName, personName, titleCaseEs, upperFirst } from './names'
 
 describe('personName', () => {
   it.each([
@@ -66,6 +66,24 @@ describe('blocShort', () => {
     expect(blocShort('PRO')).toBe('PRO')
     expect(blocShort('MOVIMIENTO POPULAR NEUQUINO', 12)).toBe('Movimiento…')
     expect(blocShort(null)).toBe('')
+  })
+})
+
+describe('comisionName', () => {
+  it.each([
+    ['DE LAS PERSONAS MAYORES', 'De las Personas Mayores'],
+    ['BICAMERAL PERMANENTE DE TRAMITE LEGISLATIVO - LEY 26122', 'Bicameral Permanente de Tramite Legislativo - Ley 26122'],
+    ['BICAMERAL DE REFORMA DEL ESTADO (LEY 23696)', 'Bicameral de Reforma del Estado (Ley 23696)'],
+    ['ACTIVIDADES DE SEGURIDAD INTERIOR - (Ley 24.059 y Sus Modificatorias)', 'Actividades de Seguridad Interior - (Ley 24.059 y Sus Modificatorias)'],
+  ])('%s → %s', (input, expected) => {
+    expect(comisionName(input)).toBe(expected)
+  })
+})
+
+describe('upperFirst', () => {
+  it('solo cambia la primera letra', () => {
+    expect(upperFirst('técnico en RRHH')).toBe('Técnico en RRHH')
+    expect(upperFirst('')).toBe('')
   })
 })
 

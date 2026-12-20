@@ -9,7 +9,7 @@ A later stage loads those files into Postgres; this package never touches a data
 .venv/Scripts/python.exe -m pipeline run core          # unpack → profile → normalize_core
 .venv/Scripts/python.exe -m pytest pipeline/tests      # unit tests + validation of the outputs
 .venv/Scripts/python.exe -m pipeline stage normalize_core   # a single stage
-.venv/Scripts/python.exe -m pipeline run all                # core → votes → videos → analytics → speeches_join → caveats (see below)
+.venv/Scripts/python.exe -m pipeline run all                # core → votes → fichas → videos → analytics → speeches_join → caveats (see below)
 ```
 
 Everything is a pure function of `forum-data/hcdn_datos_abiertos_bundle.json`: no
@@ -203,7 +203,7 @@ Roll-call votes harvested from votaciones.hcdn.gob.ar (`forum-data/hcdn_votacion
 
 ```
 .venv/Scripts/python.exe -m pipeline stage votes        # after `run core`
-.venv/Scripts/python.exe -m pipeline run all            # core → votes → videos → analytics → speeches_join → caveats
+.venv/Scripts/python.exe -m pipeline run all            # core → votes → fichas → videos → analytics → speeches_join → caveats
 ```
 
 It first copies the harvest byte-exact to `forum-data/raw/hcdn/votaciones/actas.json` with a
@@ -273,6 +273,29 @@ non-browser clients and refuses hotlinking, so they are collected once from a br
 Keyed by persona (every API reference carries the id). A persona with several codes gets the photo of the code
 printed in its latest vote. Bytes shared by ≥3 codes are the site's generic silhouette and are skipped.
 Deterministic: a re-run rewrites nothing and deletes WebPs of personas that no longer have a photo.
+
+## Stage `fichas` (`pipeline/fichas/`)
+
+Occupation, birth date, official e-mail and committees of the deputies in office, from their official profiles
+(`www.hcdn.gob.ar/diputados/{slug}/` and `…/comisiones.html`).
+
+1. Collect: in a browser tab on `https://www.hcdn.gob.ar`, paste `pipeline/fichas/collector.js`, run
+   `await collectFichas()` (~3 min: one request at a time, 250 ms pauses, 3 attempts) and `saveFichas(...)`. Save the
+   file as `forum-data/hcdn_diputados_fichas.json` (~210 KB). The photo URL is left out on purpose: its file name
+   carries a number shaped like a CUIL. The site's `robots.txt` (read 2026-12-20) allows general access, declares
+   `search=yes, ai-train=no, use=reference` and disallows AI agents by name.
+2. Build: `python -m pipeline stage fichas` (pure; after `stage votes`; skipped without the bundle).
+
+| table | key | notes |
+| --- | --- | --- |
+| `persona_fichas` | `persona_id` | `slug`, `profesion` (as printed), `nacimiento`, `email`, `fecha_snapshot` (Buenos Aires date of the collection). |
+| `persona_comisiones` | (`persona_id`, `orden`) | `comision` (as printed), `comision_id` (open-data catalogue, null when the name is not there: joint and special committees), `cargo`. |
+
+- It is a **snapshot**: the site publishes no history, so deputies who left have no row.
+- A profile is linked by name + district + date (`IdentityResolver`). No match, several candidates or two profiles
+  for one persona → left out and listed in `_fichas_report.md`, never guessed.
+- `cargo` is gender-neutral ("Presidencia", "Vicepresidencia 1ª", "Secretaría 2ª", "Vocal") because the site prints most
+  posts in masculine; an unknown post is kept as printed and reported. `orden` = rank of the post, then name.
 
 ## Stage `videos` (`pipeline/videos/`)
 

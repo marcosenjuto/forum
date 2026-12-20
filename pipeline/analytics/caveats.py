@@ -67,6 +67,29 @@ def _speech_rows(directory: Path) -> tuple[dict[str, Counter], Counter]:
     return per_year, Counter(kind.values())
 
 
+def fichas_section(directory: Path) -> list[str]:
+    """Official profiles: snapshot date and how many of the deputies in office have each datum."""
+    out = ["## 10. Ficha oficial: profesión, contacto y comisiones", ""]
+    if not all((directory / f"{name}.csv").exists() for name in ("persona_fichas", "persona_comisiones")):
+        return out + ["Las fichas oficiales no están generadas (`python -m pipeline stage fichas`).", ""]
+    fichas = read_csv(directory / "persona_fichas.csv")
+    if not fichas:
+        return out + ["Ninguna ficha oficial quedó vinculada a una persona.", ""]
+    snapshot = max(row["fecha_snapshot"] for row in fichas)
+    en_ejercicio = {m["persona_id"] for m in read_csv(directory / "mandatos.csv") if m["desde"] <= snapshot <= m["hasta"]}
+    con_comisiones = {row["persona_id"] for row in read_csv(directory / "persona_comisiones.csv")}
+    con = {campo: sum(1 for row in fichas if row[campo]) for campo in ("profesion", "nacimiento", "email")}
+    return out + [
+        f"- Salen de la ficha de cada diputado en hcdn.gob.ar, tal como estaba el **{snapshot}**: es una foto de ese día, sin "
+        f"historial. La tienen **{len(fichas)}** de los {len(en_ejercicio)} diputados en ejercicio en esa fecha; quienes dejaron la "
+        "banca antes no tienen estos datos, y los cambios posteriores no aparecen hasta la próxima recolección.",
+        f"- Con profesión: {con['profesion']}; con fecha de nacimiento: {con['nacimiento']}; con correo oficial: {con['email']}; "
+        f"con comisiones: {len(con_comisiones)}. La Cámara indica que esa información la suministra y actualiza cada despacho: "
+        "un dato que falta es un dato que la ficha no trae.",
+        "- Los cargos en las comisiones se muestran en forma neutra (\"Presidencia\", \"Secretaría 2ª\") porque la fuente imprime "
+        "casi todos en masculino.", ""]
+
+
 def render(directory: Path = paths.NORMALIZED_DIR) -> str:
     """The whole document as Markdown."""
     votaciones = read_csv(directory / "votaciones.csv")
@@ -218,6 +241,8 @@ def render(directory: Path = paths.NORMALIZED_DIR) -> str:
             f"Las tablas publican todos los valores junto con su tamaño de muestra (`votaciones_posibles`, `votaciones_divididas`, "
             f"`comparables`). La API aplica un mínimo por defecto de {DEFAULT_MINIMUM} (`minVotaciones` / `minComparables`): por debajo "
             "de eso un porcentaje no es informativo (por ejemplo, diputados que asumieron en diciembre, o bloques creados a fin de año).", ""]
+
+    out += fichas_section(directory)
     return "\n".join(out)
 
 

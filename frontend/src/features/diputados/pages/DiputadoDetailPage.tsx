@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { IntervencionesExplorer } from '@/features/intervenciones/components/IntervencionesExplorer'
 import { estadoLabelSingular } from '@/features/sesiones/estados'
 import { useAnios, useBlocColor, useCatalogos } from '@/shared/api/catalog'
@@ -44,7 +44,8 @@ import {
 } from '@/shared/ui'
 import { isApiError } from '@/shared/lib/api'
 import { useDiputado, useDiputadoAsistencia, useDiputadoSimilares, useDiputadoStats, useDiputadoStatsPeriodo, useDiputadoVotos } from '../api/queries'
-import { OrigenFlags } from '../components/OrigenFlags'
+import { ComisionesCard } from '../components/ComisionesCard'
+import { DiputadoMeta } from '../components/DiputadoMeta'
 
 const VISTAS = ['resumen', 'votos', 'intervenciones', 'asistencia'] as const
 const vistaCodec = codecs.enumOf(VISTAS)
@@ -182,6 +183,8 @@ function Resumen({ persona, stats, statsPending }: { persona: PersonaDetalle; st
           </div>
         )}
       </Card>
+
+      <ComisionesCard comisiones={persona.fichaOficial?.comisiones} />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card as="section" title="Evolución" description="Un punto por año. La asistencia oficial solo existe donde hay diarios procesados.">
@@ -490,16 +493,7 @@ export function DiputadoDetailPage() {
           ) : undefined
         }
       >
-        {persona ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-muted">
-            <OrigenFlags origen={persona.origen} revisionPendiente={persona.revisionPendiente} />
-            <span className="num">{fmtInt(persona.mandatos)} {persona.mandatos === 1 ? 'mandato oficial' : 'mandatos oficiales'}</span>
-            <span className="num">{fmtInt(persona.votos)} votos registrados</span>
-            <span className="num">{fmtInt(persona.intervenciones)} intervenciones</span>
-            {persona.interbloqueActual ? <span title={`Foto al ${fmtDate(persona.interbloqueActual.fechaSnapshot)}`}>Interbloque: {blocName(persona.interbloqueActual.nombre)}</span> : null}
-            <PersonaCompararLink id={persona.id} />
-          </div>
-        ) : null}
+        {persona ? <DiputadoMeta persona={persona} /> : null}
       </PageHeader>
 
       <Tabs value={vista} onValueChange={(value) => setVista(vistaCodec.parse([value]) ?? 'resumen')}>
@@ -520,13 +514,5 @@ export function DiputadoDetailPage() {
         </TabsContent>
       </Tabs>
     </div>
-  )
-}
-
-function PersonaCompararLink({ id }: { id: string }) {
-  return (
-    <Link to={`/analisis/comparar?personaId=${id}`} className="rounded-sm font-medium text-accent hover:underline">
-      Comparar con otro diputado
-    </Link>
   )
 }

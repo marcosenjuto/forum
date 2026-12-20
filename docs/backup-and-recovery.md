@@ -13,6 +13,7 @@ Lo único irreemplazable son los archivos crudos de `forum-data/` (la carpeta no
 | `forum-data/hcdn_datos_abiertos_bundle.json` | Datos abiertos de la HCDN. Se recolectan a mano desde un navegador (los sitios oficiales rechazan clientes automáticos). |
 | `forum-data/hcdn_votaciones_actas.json` (y `hcdn_votaciones_listado.json`) | Actas de votaciones nominales desde 1993. Misma recolección manual. |
 | `forum-data/hcdn_periodos_parlamentarios.csv` | Tabla de períodos parlamentarios. |
+| `forum-data/hcdn_diputados_fichas.json` | Fichas oficiales de los diputados en ejercicio. El sitio solo publica la versión del día: una recolección vieja no se puede repetir. |
 | `forum-data/pdf/diario_*.pdf` | Diarios de sesiones. Son el insumo más pesado y el más lento de volver a juntar. |
 
 Conviene guardar una copia de esos archivos fuera de la máquina cada vez que se recolectan datos
