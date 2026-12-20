@@ -335,6 +335,16 @@ export interface FichaOficial {
   fechaSnapshot: ISODate;
 }
 
+export type RedSocial = 'x' | 'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'linkedin';
+
+/** Cuenta de una red social según Wikidata: la edita cualquiera, no es un dato oficial. */
+export interface CuentaRed {
+  red: RedSocial;
+  /** Sin "@", salvo en YouTube: "@nombre" o el id del canal (UC…). */
+  usuario: string;
+  url: string;
+}
+
 export interface PersonaDetalle extends PersonaResumen {
   /** Id canónico (igual a `id`). Si se pidió un id viejo (alias), difiere del pedido: conviene redirigir. */
   canonicalId: string;
@@ -349,6 +359,8 @@ export interface PersonaDetalle extends PersonaResumen {
   aniosConDatos: number[];
   /** Solo de quienes estaban en ejercicio el día de la recolección; null para el resto. */
   fichaOficial: FichaOficial | null;
+  /** Una por red como máximo, en orden fijo; vacío si no hay. Solo de quienes están en ejercicio. */
+  redes: CuentaRed[];
 }
 
 export interface PersonaStatsAnual {

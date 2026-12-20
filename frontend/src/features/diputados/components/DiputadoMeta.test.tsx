@@ -38,6 +38,7 @@ const persona: PersonaDetalle = {
   interbloqueActual: null,
   aniosConDatos: [],
   fichaOficial: ficha,
+  redes: [],
 }
 
 function items(cambios: Partial<PersonaDetalle> = {}): string[] {
@@ -65,6 +66,19 @@ describe('<DiputadoMeta>', () => {
     ])
     expect(screen.getByRole('link', { name: 'aprueba@example.org' })).toHaveAttribute('href', 'mailto:aprueba@example.org')
     expect(screen.getByRole('link', { name: /^Ficha oficial en hcdn\.gob\.ar/ })).toHaveAttribute('href', ficha.url)
+  })
+
+  it('las redes van en un solo ítem, al lado del correo', () => {
+    const lista = items({ redes: [{ red: 'x', usuario: 'cuenta_inventada', url: 'https://x.com/cuenta_inventada' }, { red: 'instagram', usuario: 'inventada', url: 'https://www.instagram.com/inventada/' }] })
+    expect(lista).toHaveLength(9)
+    const redes = screen.getByRole('group', { name: 'Redes sociales' })
+    expect(within(redes).getAllByRole('link')).toHaveLength(2)
+    expect(redes.closest('li')?.previousElementSibling).toHaveTextContent('aprueba@example.org')
+  })
+
+  it.each([[[]], [undefined]])('sin redes (%s) no agrega nada', (sinRedes) => {
+    expect(items({ redes: sinRedes as [] })).toHaveLength(8)
+    expect(screen.queryByRole('group', { name: 'Redes sociales' })).not.toBeInTheDocument()
   })
 
   it('omite los datos que la ficha no trae', () => {

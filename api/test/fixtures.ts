@@ -33,6 +33,11 @@ P3,emuller,,,,2024-09-01`,
   persona_comisiones: `persona_id,orden,comision,comision_id,cargo
 P1,1,EDUCACION,C1,Presidencia
 P1,2,BICAMERAL DE PRUEBA (LEY 1),,Vocal`,
+  persona_redes: `persona_id,red,usuario,wikidata_id,fecha_snapshot
+P1,youtube,@inventada,Q1,2024-09-01
+P1,instagram,cuenta.inventada,Q1,2024-09-01
+P1,x,cuenta_inventada,Q1,2024-09-01
+P3,youtube,UCaaaaaaaaaaaaaaaaaaaaaa,Q3,2024-09-01`,
   mandatos: `mandato_id,persona_id,distrito_id,inicio,fin,juramento,cese,desde,hasta
 M1,P1,AR-B,2023-12-10,2027-12-09,2023-12-07,,2023-12-10,2027-12-09
 M2,P2,AR-C,2021-12-10,2025-12-09,,,2021-12-10,2025-12-09

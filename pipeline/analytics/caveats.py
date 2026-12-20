@@ -90,6 +90,28 @@ def fichas_section(directory: Path) -> list[str]:
         "casi todos en masculino.", ""]
 
 
+def redes_section(directory: Path) -> list[str]:
+    """Accounts from Wikidata: date, coverage and what an absence means."""
+    out = ["## 11. Redes sociales (Wikidata)", ""]
+    if not all((directory / f"{name}.csv").exists() for name in ("persona_fichas", "persona_redes")):
+        return out + ["Las redes sociales no están generadas (`python -m pipeline stage redes`).", ""]
+    redes = read_csv(directory / "persona_redes.csv")
+    if not redes:
+        return out + ["Ninguna cuenta quedó vinculada a un diputado en ejercicio.", ""]
+    total = len(read_csv(directory / "persona_fichas.csv"))
+    nombres = {"x": "X", "instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok", "youtube": "YouTube", "linkedin": "LinkedIn"}
+    por_red = Counter(row["red"] for row in redes)
+    return out + [
+        f"- Salen de Wikidata (wikidata.org, datos CC0), consultada el **{max(row['fecha_snapshot'] for row in redes)}**. La puede editar "
+        "cualquier persona: **no es una fuente oficial** y ni la Cámara ni este sitio verificaron que las cuentas sean de los diputados "
+        "ni que sigan activas. La ficha oficial no informa redes.",
+        f"- Tienen al menos una cuenta **{len({row['persona_id'] for row in redes})}** de los {total} diputados en ejercicio con ficha oficial "
+        f"({', '.join(f'{nombre}: {por_red[red]}' for red, nombre in nombres.items())}). Que falte no significa que la persona no "
+        "tenga cuenta: solo que Wikidata no la registra o que no se pudo confirmar.",
+        "- Una persona se vincula por nombre y fecha de nacimiento, o por nombre y cargo de diputado nacional; ante la duda no se "
+        "vincula. Si Wikidata da varias cuentas para la misma red, no se muestra ninguna.", ""]
+
+
 def render(directory: Path = paths.NORMALIZED_DIR) -> str:
     """The whole document as Markdown."""
     votaciones = read_csv(directory / "votaciones.csv")
@@ -243,6 +265,7 @@ def render(directory: Path = paths.NORMALIZED_DIR) -> str:
             "de eso un porcentaje no es informativo (por ejemplo, diputados que asumieron en diciembre, o bloques creados a fin de año).", ""]
 
     out += fichas_section(directory)
+    out += redes_section(directory)
     return "\n".join(out)
 
 

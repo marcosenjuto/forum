@@ -275,6 +275,18 @@ describe('personas', () => {
     expect((await api.get('/personas/P2')).body.data.fichaOficial).toBeNull();
   });
 
+  it('GET /personas/:id trae las redes en orden fijo, con la dirección armada acá, o una lista vacía', async () => {
+    expect((await api.get('/personas/OLD-1')).body.data.redes).toEqual([
+      { red: 'x', usuario: 'cuenta_inventada', url: 'https://x.com/cuenta_inventada' },
+      { red: 'instagram', usuario: 'cuenta.inventada', url: 'https://www.instagram.com/cuenta.inventada/' },
+      { red: 'youtube', usuario: '@inventada', url: 'https://www.youtube.com/@inventada' },
+    ]);
+    expect((await api.get('/personas/P3')).body.data.redes).toEqual([
+      { red: 'youtube', usuario: 'UCaaaaaaaaaaaaaaaaaaaaaa', url: 'https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa' },
+    ]);
+    expect((await api.get('/personas/P2')).body.data.redes).toEqual([]);
+  });
+
   it('un id viejo (alias) se resuelve al canónico, también en los subrecursos', async () => {
     const { status, body } = await api.get('/personas/OLD-1');
     expect(status).toBe(200);

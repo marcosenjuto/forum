@@ -143,7 +143,7 @@ def build(bundle: Mapping[str, Any], identity: IdentityResolver, catalogo: Itera
     return {"persona_fichas": fichas, "persona_comisiones": comisiones}, stats
 
 
-def _write_if_changed(path: Path, data: bytes) -> None:
+def write_if_changed(path: Path, data: bytes) -> None:
     if not path.exists() or path.read_bytes() != data:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -156,8 +156,8 @@ def unpack(bundle_path: Path, raw_dir: Path) -> dict[str, Any]:
     manifest = {"source": bundle["source"], "endpoint": bundle["endpoint"], "fetched": bundle["fetched"], "version": bundle["version"],
                 "filename": "fichas.json", "original": bundle_path.name, "bytes": len(raw),
                 "sha256": hashlib.sha256(raw).hexdigest(), "fichas": len(bundle["fichas"])}
-    _write_if_changed(raw_dir / "fichas.json", raw)
-    _write_if_changed(raw_dir / "manifest.json", (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    write_if_changed(raw_dir / "fichas.json", raw)
+    write_if_changed(raw_dir / "manifest.json", (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     return bundle
 
 

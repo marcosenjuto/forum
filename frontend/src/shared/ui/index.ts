@@ -32,6 +32,7 @@ export { Segmented, type SegmentedOption, type SegmentedProps } from './Segmente
 export { Select, type SelectOption, type SelectProps } from './Select'
 export { Skeleton, SkeletonText } from './Skeleton'
 export { Spinner } from './Spinner'
+export { RedIcon } from './RedIcon'
 export { Stat, type StatProps } from './Stat'
 export { EmptyState, ErrorState, type EmptyStateProps, type ErrorStateProps } from './States'
 export { errorMessage } from './errorMessage'

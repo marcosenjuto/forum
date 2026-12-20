@@ -109,6 +109,16 @@ CREATE TABLE persona_comisiones (
   PRIMARY KEY (persona_id, orden)
 ) STRICT, WITHOUT ROWID;
 
+-- Cuentas según Wikidata (la edita cualquiera: no es un dato oficial) de los diputados en ejercicio: foto actual.
+CREATE TABLE persona_redes (
+  persona_id     TEXT NOT NULL REFERENCES personas (persona_id),
+  red            TEXT NOT NULL CHECK (red IN ('x', 'instagram', 'facebook', 'tiktok', 'youtube', 'linkedin')),
+  usuario        TEXT NOT NULL,      -- sin "@", salvo en youtube: id de canal (UC…) o "@nombre"
+  wikidata_id    TEXT NOT NULL,
+  fecha_snapshot TEXT NOT NULL,
+  PRIMARY KEY (persona_id, red)
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE mandatos (
   mandato_id  TEXT PRIMARY KEY,
   persona_id  TEXT NOT NULL REFERENCES personas (persona_id),

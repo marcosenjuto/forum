@@ -16,6 +16,7 @@ import { HttpError, notFound } from '../lib/errors';
 import { ftsQuery } from '../lib/fts';
 import { resolvePage, ROSTER_LIMITS, type SortOptions } from '../lib/pagination';
 import { commonShape, enumList, optBool, optEnum, optFecha, optInt, parseQuery, VALORES_VOTO, yearOf } from '../lib/query';
+import { toRedes } from '../lib/redes';
 import { all, batch, bloqueRef, distritoRef, first, paged, Where, type Row } from '../lib/sql';
 import { z } from 'zod';
 import { parseUpperList } from '../lib/parsers';
@@ -247,7 +248,7 @@ export function registerPersonas(app: App) {
   app.get('/personas/:id', async (c) => {
     const pedido = c.req.param('id');
     const id = await canonicalId(c.env.DB, pedido);
-    const [head, mandatos, derivados, bloques, interbloque, anios, fotos, fichas, comisiones] = await batch(c.env.DB, [
+    const [head, mandatos, derivados, bloques, interbloque, anios, fotos, fichas, comisiones, redes] = await batch(c.env.DB, [
       [
         `SELECT ${PERSONA_COLS}, p.bloque_id, b.nombre AS bloque, b.familia AS bloque_familia, p.distrito_id, d.nombre AS distrito
            FROM personas p LEFT JOIN bloques b ON b.bloque_id = p.bloque_id LEFT JOIN distritos d ON d.distrito_id = p.distrito_id
@@ -278,6 +279,7 @@ export function registerPersonas(app: App) {
       ['SELECT foto_code FROM persona_codigos WHERE persona_id = ? ORDER BY foto_code', [id]],
       ['SELECT slug, profesion, nacimiento, email, fecha_snapshot FROM persona_fichas WHERE persona_id = ?', [id]],
       ['SELECT comision, cargo FROM persona_comisiones WHERE persona_id = ? ORDER BY orden', [id]],
+      ['SELECT red, usuario FROM persona_redes WHERE persona_id = ?', [id]],
     ]);
     if (!head[0]) throw notFound(`la persona ${id}`);
     const ib = interbloque[0];
@@ -317,6 +319,7 @@ export function registerPersonas(app: App) {
             fechaSnapshot: ficha.fecha_snapshot,
           }
         : null,
+      redes: toRedes(redes),
     };
     return ok(c, body);
   });

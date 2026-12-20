@@ -96,8 +96,23 @@ def _fichas() -> None:
         print(f"  {name:<26}{rows:>8}")
 
 
-STAGES.update({"votes": _votes, "fichas": _fichas, "videos": _videos, "analytics": _analytics, "speeches_join": _speeches_join, "caveats": _caveats})
-PIPELINES["all"] = (*PIPELINES["core"], "votes", "fichas", "videos", "analytics", "speeches_join", "caveats")
+def _redes() -> None:
+    """wikidata_redes.json (python -m pipeline.redes.collect) -> social media accounts of the deputies in office."""
+    from pipeline.redes.run import run_redes
+
+    if not paths.REDES_BUNDLE_PATH.exists():
+        print(f"redes: skipped (no {paths.REDES_BUNDLE_PATH.name}; collect it with `python -m pipeline.redes.collect`)")
+        return
+    if not (paths.NORMALIZED_DIR / "persona_fichas.csv").exists():
+        print("redes: skipped (needs persona_fichas.csv from stage fichas)")
+        return
+    print(f"redes -> {paths.NORMALIZED_DIR} (report: _redes_report.md)")
+    for name, rows in run_redes().items():
+        print(f"  {name:<26}{rows:>8}")
+
+
+STAGES.update({"votes": _votes, "fichas": _fichas, "redes": _redes, "videos": _videos, "analytics": _analytics, "speeches_join": _speeches_join, "caveats": _caveats})
+PIPELINES["all"] = (*PIPELINES["core"], "votes", "fichas", "redes", "videos", "analytics", "speeches_join", "caveats")
 
 
 def _sqlite() -> None:
