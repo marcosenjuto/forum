@@ -14,6 +14,7 @@ Lo único irreemplazable son los archivos crudos de `forum-data/` (la carpeta no
 | `forum-data/hcdn_votaciones_actas.json` (y `hcdn_votaciones_listado.json`) | Actas de votaciones nominales desde 1993. Misma recolección manual. |
 | `forum-data/hcdn_periodos_parlamentarios.csv` | Tabla de períodos parlamentarios. |
 | `forum-data/hcdn_diputados_fichas.json` | Fichas oficiales de los diputados en ejercicio. El sitio solo publica la versión del día: una recolección vieja no se puede repetir. |
+| `forum-data/wikidata_redes.json` | Redes sociales según Wikidata. Se puede volver a bajar (`python -m pipeline.redes.collect`), pero el resultado cambia con las ediciones. |
 | `forum-data/pdf/diario_*.pdf` | Diarios de sesiones. Son el insumo más pesado y el más lento de volver a juntar. |
 
 Conviene guardar una copia de esos archivos fuera de la máquina cada vez que se recolectan datos

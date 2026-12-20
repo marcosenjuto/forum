@@ -9,7 +9,7 @@ A later stage loads those files into Postgres; this package never touches a data
 .venv/Scripts/python.exe -m pipeline run core          # unpack → profile → normalize_core
 .venv/Scripts/python.exe -m pytest pipeline/tests      # unit tests + validation of the outputs
 .venv/Scripts/python.exe -m pipeline stage normalize_core   # a single stage
-.venv/Scripts/python.exe -m pipeline run all                # core → votes → fichas → videos → analytics → speeches_join → caveats (see below)
+.venv/Scripts/python.exe -m pipeline run all                # core → votes → fichas → redes → videos → analytics → speeches_join → caveats (see below)
 ```
 
 Everything is a pure function of `forum-data/hcdn_datos_abiertos_bundle.json`: no
@@ -203,7 +203,7 @@ Roll-call votes harvested from votaciones.hcdn.gob.ar (`forum-data/hcdn_votacion
 
 ```
 .venv/Scripts/python.exe -m pipeline stage votes        # after `run core`
-.venv/Scripts/python.exe -m pipeline run all            # core → votes → fichas → videos → analytics → speeches_join → caveats
+.venv/Scripts/python.exe -m pipeline run all            # core → votes → fichas → redes → videos → analytics → speeches_join → caveats
 ```
 
 It first copies the harvest byte-exact to `forum-data/raw/hcdn/votaciones/actas.json` with a
@@ -296,6 +296,30 @@ Occupation, birth date, official e-mail and committees of the deputies in office
   for one persona → left out and listed in `_fichas_report.md`, never guessed.
 - `cargo` is gender-neutral ("Presidencia", "Vicepresidencia 1ª", "Secretaría 2ª", "Vocal") because the site prints most
   posts in masculine; an unknown post is kept as printed and reported. `orden` = rank of the post, then name.
+
+## Stage `redes` (`pipeline/redes/`)
+
+Social media accounts of the deputies in office, from Wikidata (CC0; edited by anyone, not an official source).
+
+```bash
+.venv/Scripts/python.exe -m pipeline.redes.collect     # network: forum-data/wikidata_redes.json (several minutes)
+.venv/Scripts/python.exe -m pipeline stage redes       # pure; after `stage fichas`; skipped without the bundle
+```
+
+The collector waits 5 s between queries and what `Retry-After` says on a 429/5xx. TLS is always verified; if Python
+rejects the site because of an expired root in the Windows store, add
+`--cafile "C:/Program Files/Git/mingw64/ssl/certs/ca-bundle.crt"`.
+
+| table | key | notes |
+| --- | --- | --- |
+| `persona_redes` | (`persona_id`, `red`) | `red` = x, instagram, facebook, tiktok, youtube, linkedin; `usuario` (no "@"; in youtube, the channel id or "@handle"), `wikidata_id`, `fecha_snapshot`. |
+
+- Linked when one name contains the other (two words or more, one of them from the surname) and: (1) the birth date is
+  the same; or (2) the item is a national deputy without a birth date; or (3) it is a national deputy and the date
+  agrees in two of day, month and year. Several candidates under the best rule, or a date that contradicts → not
+  linked and listed in `_redes_report.md`, never guessed.
+- Deprecated or ended accounts are dropped, a preferred one wins, and two different accounts for one network publish
+  none. User names must match a strict pattern per network; the API builds the URL, nothing is read as a link.
 
 ## Stage `videos` (`pipeline/videos/`)
 

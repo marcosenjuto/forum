@@ -24,3 +24,7 @@ VIDEOS_BUNDLE_PATH = DATA_ROOT / "hcdn_youtube_sesiones.json"
 # Stage `fichas`: official profiles of the deputies in office, saved from the browser (pipeline/fichas/collector.js).
 FICHAS_BUNDLE_PATH = DATA_ROOT / "hcdn_diputados_fichas.json"
 RAW_FICHAS_DIR = DATA_ROOT / "raw" / "hcdn" / "fichas"
+
+# Stage `redes`: social media accounts from Wikidata (collected by `python -m pipeline.redes.collect`).
+REDES_BUNDLE_PATH = DATA_ROOT / "wikidata_redes.json"
+RAW_REDES_DIR = DATA_ROOT / "raw" / "wikidata" / "redes"

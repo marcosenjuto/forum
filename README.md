@@ -86,7 +86,8 @@ npm run dev
 
 ## Fuentes de datos
 
-Todo sale de publicaciones oficiales de la Honorable Cámara de Diputados de la Nación:
+Todo sale de publicaciones oficiales de la Honorable Cámara de Diputados de la Nación, salvo las redes sociales
+(Wikidata, que no es una fuente oficial):
 
 | Fuente | Archivo en `forum-data/` | Contenido |
 |---|---|---|
@@ -94,6 +95,7 @@ Todo sale de publicaciones oficiales de la Honorable Cámara de Diputados de la 
 | Votaciones (`votaciones.hcdn.gob.ar`) | `hcdn_votaciones_actas.json` | Actas de votaciones nominales y voto de cada banca, desde 1993. |
 | Diarios de sesiones | `pdf/diario_*.pdf` | Versiones taquigráficas: discursos, temario y nómina de asistencia. |
 | Fichas de diputados (`www.hcdn.gob.ar/diputados/`) | `hcdn_diputados_fichas.json` | Profesión, fecha de nacimiento, correo oficial y comisiones de los diputados en ejercicio (foto actual). |
+| Wikidata (`query.wikidata.org`, CC0) | `wikidata_redes.json` | Redes sociales de los diputados en ejercicio. La edita cualquiera; no es un dato oficial. |
 
 **Cómo se obtienen.** Los sitios oficiales rechazan a los clientes que no son un navegador
 (responden 403), así que la descarga no se puede automatizar con un script: se hace desde un
@@ -105,6 +107,9 @@ correr el pipeline.
 El `robots.txt` de `hcdn.gob.ar` (leído el 2026-12-20) permite el acceso general (`Allow: /`), declara
 `Content-Signal: search=yes, ai-train=no, use=reference` y excluye por nombre a varios agentes de IA. La
 recolección es de una persona desde su navegador, con pausas, y el sitio enlaza siempre a la ficha oficial.
+
+Las excepciones son los videos de YouTube y Wikidata, que sí responden a un script: tienen su propio recolector
+(`python -m pipeline.videos.collect`, `python -m pipeline.redes.collect`), aparte de las etapas.
 
 Las limitaciones conocidas de los datos (cobertura por año, identidades reconstruidas antes de
 2008, interbloques solo como foto actual, etc.) se generan con el pipeline en

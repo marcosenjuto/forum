@@ -167,7 +167,7 @@ TABLE … fts5` y el `rebuild` dentro del volcado. Tiempos: `forum` ~1 min (401 
 | Patrón de `LIKE`/`GLOB`: 50 bytes. | No se usa `LIKE`: texto corto con `instr()`, texto largo con FTS5. |
 | Sentencia SQL: 100 KB. | Todo el SQL es fijo y corto; los volcados parten sus `INSERT`. |
 | Filas **leídas** (escaneadas, no devueltas): 5 M/día en el plan gratuito. | Toda lista filtra y ordena por un índice; no hay orden por columnas sin índice (p. ej. proyectos no ordena por título). Los totales de listas sin filtro salen de `meta` y no de `count(*)`. Columnas derivadas precalculadas (conteos, último bloque, fecha del voto) evitan joins y agregaciones en caliente. |
-| 50 consultas por invocación (gratis), 1000 (pago); un `batch()` cuenta como una. | Los detalles usan `batch()`; el peor caso son ~9 consultas. |
+| 50 consultas por invocación (gratis), 1000 (pago); un `batch()` cuenta como una. | Los detalles usan `batch()`; el peor caso son ~10 consultas. |
 | Respuesta de consulta: 50 MB; fila/valor: 2 MB; duración: 30 s. | Tamaño de página acotado en todos los endpoints (ver §4.3); el discurso más largo pesa ~200 KB. |
 | Sin transacciones por el binding. | No hacen falta: solo lectura. |
 
@@ -317,7 +317,7 @@ predeterminada; ↓ = descendente por defecto).
 | Ruta | Notas |
 |---|---|
 | `GET /personas` `[lista]` | (nombre, bloque, distrito, desde, hasta, votos). `q` (nombre, prefijo), `bloqueId`, `distritoId`, tiempo, `enFuncionesEl=YYYY-MM-DD`, `genero=F|M`, `origen=OFICIAL|DERIVADA`, `revisionPendiente`, `personaId`. Con `anio` **o** `periodo` (uno solo) cada fila trae `stats` y se agregan las claves de orden `presentismo`, `asistencia`, `lealtad`, `rebeldias`, `intervenciones`, `palabras`, `votaciones` (ver abajo). |
-| `GET /personas/:id` | `PersonaDetalle`: mandatos oficiales, mandatos derivados de votaciones, bloques, interbloque actual, años con datos, códigos de foto, `canonicalId` y `fichaOficial` (`profesion`, `nacimiento`, `email`, `url`, `comisiones: {nombre, cargo}[]`, `fechaSnapshot`; `null` si no estaba en ejercicio al recolectar las fichas). |
+| `GET /personas/:id` | `PersonaDetalle`: mandatos oficiales, mandatos derivados de votaciones, bloques, interbloque actual, años con datos, códigos de foto, `canonicalId` y `fichaOficial` (`profesion`, `nacimiento`, `email`, `url`, `comisiones: {nombre, cargo}[]`, `fechaSnapshot`; `null` si no estaba en ejercicio al recolectar las fichas) y `redes` (`{red, usuario, url}[]` según Wikidata, una por red y en orden fijo; vacío si no hay). |
 | `GET /personas/:id/stats` | `por=anio` (por defecto): `PersonaStatsAnual[]`, filtro `anio`. `por=periodo`: `PersonaStatsPeriodo[]` (misma forma con `periodo` en vez de `anio`; sin asistencia por sesión), filtro `periodo`. `meta.por` dice cuál se usó. |
 | `GET /personas/:id/asistencia` `[lista]` | (fecha↓, estado). Asistencia **oficial**: una fila por reunión en cuya nómina impresa figura (`AsistenciaDePersona`: `reunionId`, `fecha`, `periodo`, `reunionNo`, `tipo`, `estado`, `categoriaImpresa`, `diarioId`, `fuentePdf`). `anio`, `periodo`, `desde`, `hasta`, `estado`. Límite 300 (máx. 500). |
 | `GET /personas/:id/votos` `[lista]` | (fecha↓, valor). `valor`, `disidente` (ver regla abajo), `bloqueId`, `q` (título), tiempo. Cada voto trae `bloque` (efectivo), `posicionBloque`, `disidente`, `bloqueFuente`, `bloqueImpresoId`, `bloquePadronId`, `bloqueImpresoRef`, `bloquePadronRef`. |
@@ -484,6 +484,8 @@ año). Las que afectan al contrato:
 - En un voto, `bloque` es el bloque **efectivo**; `bloqueFuente` dice si salió del padrón
   oficial (`PADRON`) o de lo impreso en el acta (`IMPRESO`, `IMPRESO_ADELANTADO`,
   `IMPRESO_CURADO`), y `bloqueImpresoId` / `bloquePadronId` conservan ambas versiones;
+- `redes` sale de Wikidata, que edita cualquiera: no es un dato oficial, y una lista vacía no significa que la persona no
+  tenga cuentas. Reglas para vincular y descartar: `pipeline/README.md`, etapa `redes`.
   `bloqueImpresoRef` / `bloquePadronRef` son esos mismos bloques ya resueltos como
   `BloqueRef | null`, incluso cuando son `esBasura` y el catálogo `/bloques` no los lista.
 - `familia` (en `Bloque` y en **toda** referencia embebida `BloqueRef`: `{ id, nombre, familia }`)

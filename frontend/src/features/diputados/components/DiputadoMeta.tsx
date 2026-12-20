@@ -5,10 +5,11 @@ import { fmtDate, plural } from '@/shared/lib/format'
 import { blocName, upperFirst } from '@/shared/lib/names'
 import { FuenteLink, MetaLine } from '@/shared/ui'
 import { OrigenFlags } from './OrigenFlags'
+import { RedesDiputado } from './RedesDiputado'
 
 /**
  * Renglón único de datos de un diputado, debajo del nombre: profesión y nacimiento, cantidades, interbloque y enlaces
- * (correo, ficha oficial, comparar). Lo de la ficha oficial solo existe para quienes están en ejercicio; lo que falta se omite.
+ * (correo, redes, ficha oficial, comparar). Lo de la ficha oficial solo existe para quienes están en ejercicio; lo que falta se omite.
  */
 export function DiputadoMeta({ persona }: { persona: PersonaDetalle }) {
   const ficha = persona.fichaOficial
@@ -30,6 +31,7 @@ export function DiputadoMeta({ persona }: { persona: PersonaDetalle }) {
             <span className="truncate">{ficha.email}</span>
           </a>
         ) : null,
+        persona.redes?.length ? <RedesDiputado key="redes" redes={persona.redes} nombreCompleto={persona.nombreCompleto} /> : null,
         ficha ? <FuenteLink key="ficha" href={ficha.url} texto="Ficha oficial" nombre={`Ficha oficial en hcdn.gob.ar, datos al ${fmtDate(ficha.fechaSnapshot)}`} Icon={ExternalLink} /> : null,
         <Link key="comparar" to={`/analisis/comparar?personaId=${persona.id}`} className="rounded-sm font-medium text-accent hover:underline">
           Comparar con otro diputado
