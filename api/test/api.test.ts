@@ -405,6 +405,10 @@ describe('votaciones', () => {
   it('filtros', async () => {
     const total = async (query: string) => (await api.get(`/votaciones?${query}`)).body.meta.total;
     expect(await total('q=educacion universitaria')).toBe(1);
+    expect(await total('q=educac')).toBe(1);
+    expect(await total('q=educac universitaria')).toBe(0); // solo la última palabra va por prefijo
+    expect(await total('q="educac"')).toBe(0);
+    expect(await total('q=ed')).toBe(0);
     expect(await total('anio=2023')).toBe(3);
     expect(await total('periodo=142')).toBe(2);
     expect(await total('desde=2024-04-10&hasta=2024-04-10')).toBe(2);
@@ -851,6 +855,10 @@ describe('proyectos', () => {
     });
     const found = async (query: string) => ids((await api.get(`/proyectos?${query}`)).body);
     expect(await found('q=educacion')).toEqual(['PR1']);
+    expect(await found('q=educac')).toEqual(['PR1']);
+    expect(await found('q="educac"')).toEqual([]);
+    expect(await found('q=ed')).toEqual([]);
+    expect(await found('autor=garc')).toEqual([]);
     expect(await found('q=1-d-2024')).toEqual(['PR1']);
     expect(await found('q=arbol&autor=lopez')).toEqual(['PR2']);
     expect(await found('q=arbol&autor=garcia')).toEqual([]);
@@ -1066,6 +1074,16 @@ describe('búsqueda global', () => {
     const nombres = (await api.get('/search?q=lop')).body.data;
     expect(ids({ data: nombres.personas })).toEqual(['P2']);
     expect(ids({ data: (await api.get('/search?q=roja')).body.data.bloques })).toEqual(['rojo']);
+  });
+
+  it('GET /search con una palabra incompleta: títulos por prefijo, discursos exactos', async () => {
+    const { data } = (await api.get('/search?q=educac')).body;
+    expect(ids({ data: data.votaciones })).toEqual([100]);
+    expect(ids({ data: data.proyectos })).toEqual(['PR1']);
+    expect(data.intervenciones).toEqual([]);
+    const corta = (await api.get('/search?q=ed')).body.data;
+    expect(corta.votaciones).toEqual([]);
+    expect(corta.proyectos).toEqual([]);
   });
 
   it('tipos, limit y entradas vacías', async () => {

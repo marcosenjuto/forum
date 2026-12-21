@@ -14,6 +14,8 @@ export interface PageMeta {
   page: number
   limit: number
   total: number
+  /** Hay más de `total` resultados (búsquedas muy amplias). */
+  totalEsMinimo?: boolean
   totalPages: number
   sort?: string
   order?: 'asc' | 'desc'

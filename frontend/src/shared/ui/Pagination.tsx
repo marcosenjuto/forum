@@ -8,6 +8,8 @@ export interface PaginationProps {
   page: number
   pageSize: number
   total: number
+  /** Hay más resultados que `total`, pero no se pueden recorrer: se muestra "más de 1.000". */
+  totalEsMinimo?: boolean
   onPageChange: (page: number) => void
   className?: string
   /** Nombre del listado para el aria-label ("diputados"). */
@@ -18,7 +20,7 @@ const pageButton =
   'num inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm font-medium transition-colors duration-150 ' +
   'disabled:pointer-events-none disabled:opacity-40'
 
-export function Pagination({ page, pageSize, total, onPageChange, className, itemsLabel = 'resultados' }: PaginationProps) {
+export function Pagination({ page, pageSize, total, totalEsMinimo = false, onPageChange, className, itemsLabel = 'resultados' }: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const current = Math.min(Math.max(1, page), totalPages)
   const from = total === 0 ? 0 : (current - 1) * pageSize + 1
@@ -30,7 +32,7 @@ export function Pagination({ page, pageSize, total, onPageChange, className, ite
       className={cn('flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2', className)}
     >
       <p className="num text-sm text-ink-muted" aria-live="polite">
-        {total === 0 ? `Sin ${itemsLabel}` : `${fmtInt(from)}–${fmtInt(to)} de ${fmtInt(total)} ${itemsLabel}`}
+        {total === 0 ? `Sin ${itemsLabel}` : `${fmtInt(from)}–${fmtInt(to)} de ${totalEsMinimo ? 'más de ' : ''}${fmtInt(total)} ${itemsLabel}`}
       </p>
       {totalPages > 1 ? (
         <ul className="flex items-center gap-1">

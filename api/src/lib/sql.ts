@@ -77,6 +77,8 @@ export interface PagedQuery {
   countParams?: unknown[];
   /** Parámetros del SELECT/FROM de la página, anteriores a los del WHERE. */
   fromParams?: unknown[];
+  /** Tope de la lista: un conteo mayor se informa como este total con `totalEsMinimo`. */
+  maxTotal?: number;
 }
 
 /** Página + total en un solo batch. */
@@ -96,7 +98,9 @@ export async function paged<T>(
     [rowsSql, rowsParams],
     [countSql, q.countParams ?? (q.countSql ? q.where.params : [...(q.fromParams ?? []), ...q.where.params])],
   ]);
-  return { data: rows.map(map), meta: pageMeta(Number(count[0]?.n ?? 0), q.page) };
+  const total = Number(count[0]?.n ?? 0);
+  const meta = q.maxTotal !== undefined && total > q.maxTotal ? { ...pageMeta(q.maxTotal, q.page), totalEsMinimo: true } : pageMeta(total, q.page);
+  return { data: rows.map(map), meta };
 }
 
 // ── referencias embebidas ───────────────────────────────────────────────────

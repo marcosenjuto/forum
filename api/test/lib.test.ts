@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { etagFor, etagMatches } from '../src/app';
 import { errorBody, HttpError } from '../src/lib/errors';
-import { asExpediente, ftsQuery } from '../src/lib/fts';
+import { asExpediente, ftsQuery, PREFIJO_TITULO } from '../src/lib/fts';
 import { combineWindow, commonShape, enumList, optBool, parseQuery, rawQuery, VALORES_VOTO } from '../src/lib/query';
 import { Where } from '../src/lib/sql';
 import { elegirTemas, numeroOrdenDia } from './debate-reference';
@@ -31,6 +31,17 @@ describe('ftsQuery', () => {
   it('prefijo solo en la última palabra suelta', () => {
     expect(ftsQuery('garcia an', { prefix: true })).toBe('"garcia" "an"*');
     expect(ftsQuery('"garcia ana"', { prefix: true })).toBe('"garcia ana"');
+  });
+
+  it('prefijo con largo mínimo: exacta por debajo, frases siempre exactas', () => {
+    const prefix = PREFIJO_TITULO;
+    expect(ftsQuery('ley de', { prefix })).toBe('"ley" "de"');
+    expect(ftsQuery('ley bas', { prefix })).toBe('"ley" "bas"*');
+    expect(ftsQuery('"inviola"', { prefix })).toBe('"inviola"');
+    expect(ftsQuery('educac -deuda', { prefix })).toBe('"educac"* NOT "deuda"');
+    expect(ftsQuery('educac', { prefix, phrases: false, column: 'titulo' })).toBe('titulo : ("educac"*)');
+    expect(ftsQuery('a', { prefix: true })).toBe('"a"*');
+    expect(ftsQuery('educac')).toBe('"educac"');
   });
 
   it('sin frases para índices detail=column, con columna', () => {

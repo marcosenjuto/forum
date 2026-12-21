@@ -24,6 +24,8 @@ export interface PageMeta {
   page: number;
   limit: number;
   total: number;
+  /** true si hay más de `total` resultados: en búsquedas muy amplias el conteo y las páginas se cortan ahí. */
+  totalEsMinimo?: boolean;
   totalPages: number;
   sort: string;
   order: 'asc' | 'desc';

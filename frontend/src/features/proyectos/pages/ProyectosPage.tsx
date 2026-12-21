@@ -33,7 +33,7 @@ export function ProyectosPage() {
         <Select label="Tipo" className="w-40" placeholder="Todos" value={tipo || null} onChange={(v) => setTipo(v ?? '')} options={TIPOS_PROYECTO.map((t) => ({ value: t, label: TIPO_PROYECTO_LABEL[t] ?? t }))} />
         <Select label="Trámite" className="w-52" placeholder="Todos" value={estado || null} onChange={(v) => setEstado(v ?? '')} options={ESTADOS_PROYECTO.map((e) => ({ value: e, label: ESTADO_PROYECTO_LABEL[e] }))} />
       </PageFilters>
-      <Card as="section" padding="flush" footer={data ? <Pagination page={data.meta.page} pageSize={data.meta.limit} total={data.meta.total} onPageChange={setPage} itemsLabel="proyectos" /> : undefined}>
+      <Card as="section" padding="flush" footer={data ? <Pagination page={data.meta.page} pageSize={data.meta.limit} total={data.meta.total} totalEsMinimo={data.meta.totalEsMinimo} onPageChange={setPage} itemsLabel="proyectos" /> : undefined}>
         <ProyectosTable caption="Proyectos" rows={data?.data} sort={sort} onSortChange={setSort} loading={isPending} fetching={isFetching} error={error} onRetry={() => void refetch()} skeletonRows={10} empty="Ningún proyecto coincide con estos filtros." />
       </Card>
     </div>

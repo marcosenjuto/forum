@@ -6,7 +6,7 @@ import { createApp } from '../src/app';
 // node:sqlite (Node ≥ 22.5) trae SQLite con FTS5 y JSON: no hace falta ningún módulo nativo.
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
 
-const BUILD_DIR = join(dirname(fileURLToPath(import.meta.url)), '.tmp', 'build');
+export const BUILD_DIR = join(dirname(fileURLToPath(import.meta.url)), '.tmp', 'build');
 
 /** Límites de D1 que el adaptador hace cumplir para que las pruebas los detecten. */
 export const D1_MAX_PARAMS = 100;
@@ -58,11 +58,11 @@ export interface TestApi {
   request: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
-/** La app completa contra las bases de prueba. `withText: false` simula un Worker sin DB_TEXT. */
-export function testApi(options: { withText?: boolean; origins?: string } = {}): TestApi {
+/** La app completa contra las bases de prueba. `withText: false` simula un Worker sin DB_TEXT; `forum` es otro archivo de la carpeta de pruebas. */
+export function testApi(options: { withText?: boolean; origins?: string; forum?: string } = {}): TestApi {
   const log: QueryLog[] = [];
   const env = {
-    DB: openD1('forum.db', log),
+    DB: openD1(options.forum ?? 'forum.db', log),
     DB_TEXT: options.withText === false ? undefined : openD1('forum_text.db', log),
     FRONTEND_ORIGINS: options.origins ?? 'http://localhost:5173',
   };

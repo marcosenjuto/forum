@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { SearchResults } from '../contracts/api';
 import { ok, type App } from '../lib/context';
-import { ftsQuery } from '../lib/fts';
+import { ftsQuery, PREFIJO_TITULO } from '../lib/fts';
 import { parseList } from '../lib/parsers';
 import { optInt, optText, parseQuery } from '../lib/query';
 import { all } from '../lib/sql';
@@ -27,7 +27,7 @@ export function registerSearch(app: App) {
     const empty: SearchResults = { q: text, personas: [], bloques: [], votaciones: [], intervenciones: [], proyectos: [] };
     if (text.length < 2) return ok(c, empty);
     const on = (tipo: Tipo) => !q.tipos?.length || q.tipos.includes(tipo);
-    const match = ftsQuery(text);
+    const match = ftsQuery(text, { prefix: PREFIJO_TITULO });
 
     const votaciones = async () => {
       if (!match) return [];

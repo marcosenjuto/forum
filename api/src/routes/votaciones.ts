@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { FaseVotacion, PosicionBloque, VotacionBloque, VotacionDetalle, VotacionResumen, VotoDeVotacion } from '../contracts/api';
 import { ok, tableRows, timeWindow, type App } from '../lib/context';
 import { notFound } from '../lib/errors';
-import { ftsQuery } from '../lib/fts';
+import { ftsQuery, PREFIJO_TITULO } from '../lib/fts';
 import { resolvePage, ROSTER_LIMITS, type SortOptions } from '../lib/pagination';
 import { nameKey } from '../lib/parsers';
 import { commonShape, enumList, optBool, optInt, optText, optUpper, parseQuery, VALORES_VOTO } from '../lib/query';
@@ -44,7 +44,7 @@ export function toVotacion(r: Row): VotacionResumen {
 /** Condición "el título coincide con q" usando el índice FTS. */
 export function tituloMatches(w: Where, q: string | undefined): void {
   if (!q) return;
-  const match = ftsQuery(q);
+  const match = ftsQuery(q, { prefix: PREFIJO_TITULO });
   if (!match) w.add('0');
   else w.add('v.votacion_id IN (SELECT rowid FROM votaciones_fts WHERE votaciones_fts MATCH ?)', match);
 }

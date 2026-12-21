@@ -10,13 +10,16 @@
  *   mull   (prefix)         → "mull"*
  */
 export interface FtsOptions {
-  /** La última palabra busca por prefijo (autocompletar nombres). */
-  prefix?: boolean;
+  /** La última palabra suelta busca por prefijo: siempre (autocompletar nombres) o desde `min` letras (títulos). */
+  prefix?: boolean | { min: number };
   /** false en índices con detail=column, que no admiten frases. */
   phrases?: boolean;
   /** Restringe a una columna del índice. */
   column?: string;
 }
+
+/** Prefijo en títulos de votaciones y proyectos: con menos de 3 letras coincidiría con demasiados. */
+export const PREFIJO_TITULO = { min: 3 };
 
 const MAX_TERMS = 12;
 const WORD = /[\p{L}\p{N}]+/gu;
@@ -29,7 +32,8 @@ export function ftsQuery(input: string, options: FtsOptions = {}): string | null
   const phrases = options.phrases !== false;
   const positive: string[] = [];
   const negative: string[] = [];
-  let lastIsBareWord = false;
+  const minPrefix = typeof options.prefix === 'object' ? options.prefix.min : options.prefix ? 1 : Infinity;
+  let lastByPrefix = false;
 
   for (const match of input.matchAll(/(-?)"([^"]*)"|(-?)(\S+)/g)) {
     if (positive.length + negative.length >= MAX_TERMS) break;
@@ -39,10 +43,10 @@ export function ftsQuery(input: string, options: FtsOptions = {}): string | null
     if (!tokens.length) continue;
     const terms = phrases ? [`"${tokens.join(' ')}"`] : tokens.map((t) => `"${t}"`);
     (negated ? negative : positive).push(...terms);
-    if (!negated) lastIsBareWord = !quoted && tokens.length === 1;
+    if (!negated) lastByPrefix = !quoted && tokens.length === 1 && tokens[0].length >= minPrefix;
   }
   if (!positive.length) return null;
-  if (options.prefix && lastIsBareWord) positive[positive.length - 1] += '*';
+  if (lastByPrefix) positive[positive.length - 1] += '*';
 
   let query = positive.join(' ');
   if (options.column) {

@@ -222,15 +222,32 @@ tienen sentido para él (los que no, se aceptan y se ignoran).
 
 Un `limit` mayor al máximo se recorta (no es error). `sort` solo acepta las claves listadas en
 cada endpoint (lista blanca → nunca llega texto del usuario al SQL); otra clave es `400`.
+Una página posterior a la última no es error: `data` sale vacío.
+
+`meta.totalEsMinimo: true` avisa que hay más de `total` resultados y que no se pueden recorrer
+más allá de `totalPages`. Hoy solo lo usa la búsqueda amplia en `GET /proyectos` (ver §4.4); si no
+aparece, `total` es exacto.
 
 ### 4.4 Búsqueda de texto
 
 FTS5 con `unicode61 remove_diacritics 2`: no distingue mayúsculas ni acentos (`educacion`
 encuentra `educación`). Sintaxis admitida en `q`: palabras (todas deben estar), `"frase
 exacta"`, `-palabra` para excluir. Cualquier otro operador de FTS5 que escriba el usuario se
-neutraliza. Máximo 12 términos. En personas la última palabra busca por prefijo (autocompletar).
+neutraliza. Máximo 12 términos. En personas la última palabra busca por prefijo (autocompletar);
+en los títulos de votaciones y proyectos también, desde 3 letras (`inviola` encuentra
+`inviolabilidad`). Las frases, los discursos y `autor` (en `/proyectos`) buscan palabras completas.
 En proyectos no hay frases (el índice es por columna, para que ocupe menos): una frase se trata
 como palabras sueltas. Un `q` con forma de expediente (`155-D-2010`) busca por expediente.
+
+**Costo de la búsqueda en proyectos.** Leer y ordenar por fecha todas las coincidencias de una
+palabra común gasta la cuota de filas (`con`: 48 253 proyectos, 337 771 filas por página). Por eso,
+con `q` de palabras y el orden por defecto (fecha↓), `GET /proyectos` trabaja sobre las últimas
+1000 coincidencias **que cumplen los filtros** (3 999 filas para `con`). Hasta 1000, el total, las
+páginas y el orden son exactos; si hay más, `total` es 1000 con `totalEsMinimo: true`. Las últimas se
+eligen por el orden de los ids oficiales, que es casi siempre el de fecha, y se reordenan por fecha: en
+las páginas finales de una búsqueda muy amplia puede faltar algún expediente cuyo id no va con su fecha.
+Con cualquier otro orden se leen todas y el total es exacto. `GET /search` hace lo mismo con las
+últimas 100.
 
 Los `snippet` son HTML seguro: todo el texto viene escapado y lo único que puede aparecer como
 marcado es `<mark>…</mark>` alrededor de las coincidencias.
@@ -402,7 +419,7 @@ atribuir a nadie (se conserva `nombreImpreso`).
 
 | Ruta | Notas |
 |---|---|
-| `GET /proyectos` `[lista]` | (fecha↓, expediente). `q` (expediente exacto o palabras del título), `autor`, `tipo`, `conLey`, `conVotacion`, tiempo. |
+| `GET /proyectos` `[lista]` | (fecha↓, expediente). `q` (expediente exacto o palabras del título; con más de 1000 coincidencias, `totalEsMinimo`: §4.4), `autor`, `tipo`, `conLey`, `conVotacion`, tiempo. |
 | `GET /proyectos/:id` | `ProyectoDetalle`: leyes sancionadas, votaciones vinculadas y `tratamientos`: los temas de los diarios que citan el expediente (se haya votado o no), con su reunión, fecha y las votaciones de ese tema. |
 
 ### 5.9 Analítica
