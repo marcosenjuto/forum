@@ -1,8 +1,9 @@
 import type { Catalogos, Cobertura, CoberturaAnual, Conteo, Health } from '../contracts/api';
-import { ok, type App } from '../lib/context';
+import { catalogosGuardados, ok, type App } from '../lib/context';
 import { batch } from '../lib/sql';
 
-// Los catálogos recorren tablas enteras (group by): se calculan una vez por isolate y por build.
+// Los catálogos ya vienen contados en meta. En una base que no los trae hay que recorrer tablas enteras
+// (group by): se calculan una vez por isolate y por build. Mismas consultas que CATALOGOS en sqlite_build/build.py.
 const catalogosCache = new Map<string, Promise<Catalogos>>();
 
 async function loadCatalogos(db: D1Database): Promise<Catalogos> {
@@ -33,6 +34,8 @@ async function loadCatalogos(db: D1Database): Promise<Catalogos> {
 
 export function registerMeta(app: App) {
   app.get('/meta/catalogos', async (c) => {
+    const guardados = catalogosGuardados(c);
+    if (guardados) return ok(c, guardados);
     const key = c.get('build').buildId;
     let pending = catalogosCache.get(key);
     if (!pending) {

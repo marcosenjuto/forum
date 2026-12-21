@@ -1,10 +1,10 @@
 import type { AsistenciaDiarioFila, AsistenciaPersona, ReunionDetalle, ReunionResumen, ReunionStats, TemaResumen } from '../contracts/api';
 import { ok, tableRows, timeWindow, type App } from '../lib/context';
 import { notFound } from '../lib/errors';
-import { resolvePage, ROSTER_LIMITS, type SortOptions } from '../lib/pagination';
+import { pageMeta, resolvePage, ROSTER_LIMITS, type SortOptions } from '../lib/pagination';
 import { nameKey, parseUpperList } from '../lib/parsers';
 import { commonShape, optBool, optEnum, optText, parseQuery } from '../lib/query';
-import { batch, bloqueRef, distritoRef, first, paged, personaRef, Where, type Row } from '../lib/sql';
+import { all, batch, bloqueRef, distritoRef, first, paged, personaRef, Where, type Row } from '../lib/sql';
 import { toReunionVideo } from '../lib/video';
 import { z } from 'zod';
 import { toVotacion, VOTACION_COLS } from './votaciones';
@@ -182,35 +182,38 @@ export function registerReuniones(app: App) {
     const p = resolvePage(q, ASISTENCIA_SORT, ROSTER_LIMITS);
     const inner = new Where().add('v.reunion_id = ?', id).add('vo.persona_id IS NOT NULL');
     inner.inList('vo.persona_id', q.personaId).inList('vo.bloque_id', q.bloqueId).inList('vo.distrito_id', q.distritoId);
-    if (q.q) inner.add('instr(pp.nombre_clave, ?) > 0', nameKey(q.q));
-    const grouped = `SELECT vo.persona_id, pp.nombre_completo, pp.nombre_clave, count(*) AS votaciones,
-                            sum(vo.valor <> 'AUSENTE') AS presentes, max(vo.bloque_id) AS bloque_id, max(vo.distrito_id) AS distrito_id
-                       FROM votaciones v JOIN votos vo ON vo.votacion_id = v.votacion_id
-                       JOIN personas pp ON pp.persona_id = vo.persona_id
-                       ${inner.sql} GROUP BY vo.persona_id`;
-    const outer = new Where();
-    outer.params.push(...inner.params);
-    const result = await paged<AsistenciaPersona>(
+    const nombre = new Where();
+    if (q.q) nombre.add('instr(pp.nombre_clave, ?) > 0', nameKey(q.q));
+    // Los votos de una reunión son miles: se agrupan una sola vez, el nombre se busca por persona (no por voto) y
+    // el total sale de la misma consulta.
+    const grouped = `SELECT g.*, pp.nombre_completo, pp.nombre_clave
+                       FROM (SELECT vo.persona_id, count(*) AS votaciones, sum(vo.valor <> 'AUSENTE') AS presentes,
+                                    max(vo.bloque_id) AS bloque_id, max(vo.distrito_id) AS distrito_id
+                               FROM votaciones v JOIN votos vo ON vo.votacion_id = v.votacion_id
+                               ${inner.sql} GROUP BY vo.persona_id) g
+                       JOIN personas pp ON pp.persona_id = g.persona_id ${nombre.sql}`;
+    const params = [...inner.params, ...nombre.params];
+    const rows = await all(
       c.env.DB,
-      {
-        select: 'a.*, b.nombre AS bloque, b.familia AS bloque_familia, d.nombre AS distrito',
-        from: `(${grouped}) a LEFT JOIN bloques b ON b.bloque_id = a.bloque_id LEFT JOIN distritos d ON d.distrito_id = a.distrito_id`,
-        where: outer,
-        page: p,
-        countSql: `SELECT count(*) AS n FROM (${grouped})`,
-      },
-      (r) => ({
-        persona: { id: r.persona_id, nombreCompleto: r.nombre_completo },
-        bloque: bloqueRef(r.bloque_id, r.bloque, r.bloque_familia),
-        distrito: distritoRef(r.distrito_id, r.distrito),
-        votaciones: r.votaciones,
-        presentes: r.presentes,
-        ausentes: r.votaciones - r.presentes,
-        presencia: r.votaciones ? r.presentes / r.votaciones : 0,
-      }),
+      `SELECT a.*, b.nombre AS bloque, b.familia AS bloque_familia, d.nombre AS distrito, count(*) OVER () AS total
+         FROM (${grouped}) a LEFT JOIN bloques b ON b.bloque_id = a.bloque_id LEFT JOIN distritos d ON d.distrito_id = a.distrito_id
+        ORDER BY ${p.orderBy} LIMIT ? OFFSET ?`,
+      [...params, p.limit, p.offset],
     );
-    if (result.meta.total === 0) await assertReunion(c.env.DB, id);
-    return c.json(result);
+    // Una página más allá del final no trae filas de donde leer el total: ahí sí se cuenta.
+    const total = rows.length || !p.offset ? rows[0]?.total : (await first<{ n: number }>(c.env.DB, `SELECT count(*) AS n FROM (${grouped})`, params))?.n;
+    const meta = pageMeta(Number(total ?? 0), p);
+    if (meta.total === 0) await assertReunion(c.env.DB, id);
+    const data: AsistenciaPersona[] = rows.map((r) => ({
+      persona: { id: r.persona_id, nombreCompleto: r.nombre_completo },
+      bloque: bloqueRef(r.bloque_id, r.bloque, r.bloque_familia),
+      distrito: distritoRef(r.distrito_id, r.distrito),
+      votaciones: r.votaciones,
+      presentes: r.presentes,
+      ausentes: r.votaciones - r.presentes,
+      presencia: r.votaciones ? r.presentes / r.votaciones : 0,
+    }));
+    return c.json({ data, meta });
   });
 
   // Nómina impresa en el diario de sesiones.

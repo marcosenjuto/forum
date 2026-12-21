@@ -91,7 +91,8 @@ al 76 % del límite: si crece, lo primero a mover a una tercera base es `similit
 - La construcción es determinista: mismas entradas → mismo `build_id` (hash de los CSV y del
   esquema). La tabla `meta` de cada base guarda `build_id`, `schema_version`, `data_hasta`,
   `rows.<tabla>`, `bytes.forum`, `bytes.forum_text` y `caveats` (el texto de
-  `forum-data/normalized/_data_caveats.md`, si existe).
+  `forum-data/normalized/_data_caveats.md`, si existe). La de `forum.db` trae además `catalogos`: los
+  conteos de `GET /meta/catalogos` en JSON, con el `build_id` para el que se contaron.
 - El constructor lee el esquema para saber qué cargar: una tabla sin CSV queda vacía (aviso),
   una columna del CSV que el esquema no conoce se ignora (aviso: agregarla a `schema.sql`), una
   columna del esquema que el CSV no trae queda en `NULL` o en su `DEFAULT`. Las referencias
@@ -151,7 +152,8 @@ pobladas con `INSERT INTO x_fts(x_fts) VALUES('rebuild')`.
 (a) crear una base nueva (`forum-AAAAMMDD`), importar, cambiar el `database_id` y volver a
 publicar: el cambio es atómico y la base vieja queda como respaldo; (b) importar sobre la misma
 base un volcado que empiece con `DROP TABLE`. El `build_id` nuevo cambia el ETag y las cachés se
-renuevan solas.
+renuevan solas. Una carga parcial (delta) tiene que llevar también las filas de `meta` que cambian,
+incluida `catalogos`: si cambia el `build_id` y no esa fila, la API la ignora y vuelve a contar.
 
 **Verificado en Cloudflare real (2026-12-18)**: la importación remota acepta `CREATE VIRTUAL
 TABLE … fts5` y el `rebuild` dentro del volcado. Tiempos: `forum` ~1 min (401 MB en D1),
@@ -166,7 +168,7 @@ TABLE … fts5` y el `rebuild` dentro del volcado. Tiempos: `forum` ~1 min (401 
 | **100 parámetros** por consulta. | Las listas (`bloqueId`, `personaId`…) viajan como **un** parámetro JSON leído con `json_each(?)`. Ninguna consulta de la suite pasa de 30 parámetros. |
 | Patrón de `LIKE`/`GLOB`: 50 bytes. | No se usa `LIKE`: texto corto con `instr()`, texto largo con FTS5. |
 | Sentencia SQL: 100 KB. | Todo el SQL es fijo y corto; los volcados parten sus `INSERT`. |
-| Filas **leídas** (escaneadas, no devueltas): 5 M/día en el plan gratuito. | Toda lista filtra y ordena por un índice; no hay orden por columnas sin índice (p. ej. proyectos no ordena por título). Los totales de listas sin filtro salen de `meta` y no de `count(*)`. Columnas derivadas precalculadas (conteos, último bloque, fecha del voto) evitan joins y agregaciones en caliente. |
+| Filas **leídas** (escaneadas, no devueltas): 5 M/día en el plan gratuito. | Toda lista filtra y ordena por un índice; no hay orden por columnas sin índice (p. ej. proyectos no ordena por título). Los totales de listas sin filtro, y el de `/intervenciones` filtrada solo por `rol`, salen de `meta` y no de `count(*)`. Columnas derivadas precalculadas (conteos, último bloque, fecha del voto) evitan joins y agregaciones en caliente. |
 | 50 consultas por invocación (gratis), 1000 (pago); un `batch()` cuenta como una. | Los detalles usan `batch()`; el peor caso son ~10 consultas. |
 | Respuesta de consulta: 50 MB; fila/valor: 2 MB; duración: 30 s. | Tamaño de página acotado en todos los endpoints (ver §4.3); el discurso más largo pesa ~200 KB. |
 | Sin transacciones por el binding. | No hacen falta: solo lectura. |
@@ -318,7 +320,7 @@ predeterminada; ↓ = descendente por defecto).
 |---|---|
 | `GET /health` | `Health`: `{ status, db, buildId, texto }`. Sin caché. |
 | `GET /meta/build` | `BuildInfo`: `buildId`, `schemaVersion`, `dataHasta`, filas por tabla y tamaño de cada base. |
-| `GET /meta/catalogos` | `Catalogos`: valores distintos (no nulos) y cantidad de filas de `tiposMayoria`, `resultados`, `tiposVotacion`, `tiposReunion` (tipos de sesión), `camaras`, `rolesIntervencion` y `estadosAsistencia`. Cada uno es `{ valor, cantidad }[]`, de mayor a menor. Se calcula una vez por isolate y por `build_id`. |
+| `GET /meta/catalogos` | `Catalogos`: valores distintos (no nulos) y cantidad de filas de `tiposMayoria`, `resultados`, `tiposVotacion`, `tiposReunion` (tipos de sesión), `camaras`, `rolesIntervencion` y `estadosAsistencia`. Cada uno es `{ valor, cantidad }[]`, de mayor a menor. Ya vienen contados en `meta.catalogos`; si la base no trae esa fila, o es de otro `build_id`, se cuentan una vez por isolate y por `build_id` (~399 000 filas leídas). |
 | `GET /meta/cobertura` | `Cobertura`: una fila por año (votaciones, votos, personas, bloques, reuniones, diarios, intervenciones, proyectos y % de votos con identidad oficial / derivada / sin identidad), totales por tabla y `caveats`: el texto Markdown de `_data_caveats.md` incorporado al construir (o `null`). |
 
 ### 5.2 Catálogos
@@ -499,11 +501,11 @@ año). Las que afectan al contrato:
 - Interbloques: solo la foto actual.
 - `fichaOficial` también es una foto (la del día `fechaSnapshot`), sin historial. La completa cada despacho: `profesion` es
   texto libre y puede faltar. Detalle y cobertura: `pipeline/README.md`, etapa `fichas`.
+- `redes` sale de Wikidata, que edita cualquiera: no es un dato oficial, y una lista vacía no significa que la persona no
+  tenga cuentas. Reglas para vincular y descartar: `pipeline/README.md`, etapa `redes`.
 - En un voto, `bloque` es el bloque **efectivo**; `bloqueFuente` dice si salió del padrón
   oficial (`PADRON`) o de lo impreso en el acta (`IMPRESO`, `IMPRESO_ADELANTADO`,
   `IMPRESO_CURADO`), y `bloqueImpresoId` / `bloquePadronId` conservan ambas versiones;
-- `redes` sale de Wikidata, que edita cualquiera: no es un dato oficial, y una lista vacía no significa que la persona no
-  tenga cuentas. Reglas para vincular y descartar: `pipeline/README.md`, etapa `redes`.
   `bloqueImpresoRef` / `bloquePadronRef` son esos mismos bloques ya resueltos como
   `BloqueRef | null`, incluso cuando son `esBasura` y el catálogo `/bloques` no los lista.
 - `familia` (en `Bloque` y en **toda** referencia embebida `BloqueRef`: `{ id, nombre, familia }`)

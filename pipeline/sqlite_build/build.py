@@ -126,6 +126,18 @@ DERIVED: tuple[str, ...] = (
 
 FTS_TABLES = ("personas_fts", "votaciones_fts", "proyectos_fts")
 
+#: meta.catalogos: distinct values and row counts of these columns, as GET /meta/catalogos serves them.
+#: Same tables, columns and order as the fallback queries in api/src/routes/meta.ts.
+CATALOGOS = {
+    "tiposMayoria": ("votaciones", "tipo_mayoria"),
+    "resultados": ("votaciones", "resultado"),
+    "tiposVotacion": ("votaciones", "tipo"),
+    "tiposReunion": ("reuniones", "tipo"),
+    "camaras": ("reuniones", "camara"),
+    "rolesIntervencion": ("intervenciones", "rol"),
+    "estadosAsistencia": ("asistencia", "estado"),
+}
+
 
 @dataclass
 class BuildResult:
@@ -265,6 +277,17 @@ def clear_orphans(con: sqlite3.Connection, table: str, warn: Callable[[str], Non
         else:
             con.execute(f'UPDATE "{table}" SET "{column}" = NULL WHERE {missing}')
             warn(f"{table}.{column}: {count} valores sin fila en {parent} -> NULL")
+
+
+def catalogos_json(con: sqlite3.Connection, build_id: str) -> str:
+    """Value of meta.catalogos. It carries the build_id it was counted for: the API ignores it (and
+    counts again) when it is not the one in meta, so a load that forgets this row cannot serve old totals."""
+    counts: dict[str, object] = {"buildId": build_id}
+    for name, (table, column) in CATALOGOS.items():
+        counts[name] = [{"valor": valor, "cantidad": cantidad} for valor, cantidad in con.execute(
+            f"SELECT {column} AS valor, count(*) AS cantidad FROM {table} WHERE {column} IS NOT NULL "
+            f"GROUP BY {column} ORDER BY cantidad DESC, valor")]
+    return json.dumps(counts, ensure_ascii=False, separators=(",", ":"))
 
 
 def _open(path: Path) -> sqlite3.Connection:
@@ -544,6 +567,7 @@ def build(
     else:
         warn(f"{CAVEATS_FILE} no existe: /meta/cobertura no tendrá advertencias de datos")
     meta.update({f"rows.{name}": str(count) for name, count in result.rows.items()})
+    meta["catalogos"] = catalogos_json(con, result.build_id)
     con.executemany("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", sorted(meta.items()))
     con.execute("COMMIT")
     result.sizes["forum.db"] = _finish(con, main_path, "bytes.forum", warn)

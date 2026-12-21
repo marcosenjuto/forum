@@ -1,5 +1,5 @@
 import type { Context, Hono } from 'hono';
-import type { BuildInfo } from '../contracts/api';
+import type { BuildInfo, Catalogos, Conteo } from '../contracts/api';
 import { HttpError } from './errors';
 import { combineWindow, type TimeWindow, type WindowInput } from './query';
 import { all, first } from './sql';
@@ -35,6 +35,32 @@ export function textDb(c: Ctx): D1Database {
 
 const BUILD_TTL_MS = 60_000;
 const cache = new WeakMap<object, { at: number; value: BuildInfo }>();
+/** Catálogos ya contados (meta.catalogos), leídos junto con cada BuildInfo. */
+const catalogosDe = new WeakMap<BuildInfo, Catalogos>();
+
+const CATALOGOS = ['tiposMayoria', 'resultados', 'tiposVotacion', 'tiposReunion', 'camaras', 'rolesIntervencion', 'estadosAsistencia'] as const;
+
+/**
+ * Lee meta.catalogos. Sin la clave, ilegible o contada para otro build_id (una carga de datos que no la
+ * actualizó) devuelve undefined: hay que contar en las tablas.
+ */
+function parseCatalogos(json: string | undefined, buildId: string): Catalogos | undefined {
+  if (!json) return undefined;
+  try {
+    const raw = JSON.parse(json);
+    if (raw.buildId !== buildId) return undefined;
+    const conteos = CATALOGOS.map((clave) => [
+      clave,
+      raw[clave].map(({ valor, cantidad }: Conteo): Conteo => {
+        if (typeof valor !== 'string' || !Number.isInteger(cantidad)) throw new Error(clave);
+        return { valor, cantidad };
+      }),
+    ]);
+    return Object.fromEntries(conteos) as Catalogos;
+  } catch {
+    return undefined;
+  }
+}
 
 export async function loadBuild(db: D1Database, now = Date.now()): Promise<BuildInfo> {
   const hit = cache.get(db);
@@ -51,6 +77,8 @@ export async function loadBuild(db: D1Database, now = Date.now()): Promise<Build
     tablas,
     bytes: { forum: bytes('bytes.forum'), forumText: bytes('bytes.forum_text') },
   };
+  const catalogos = parseCatalogos(meta.get('catalogos'), value.buildId);
+  if (catalogos) catalogosDe.set(value, catalogos);
   cache.set(db, { at: now, value });
   return value;
 }
@@ -58,6 +86,11 @@ export async function loadBuild(db: D1Database, now = Date.now()): Promise<Build
 /** Filas de una tabla según meta: el total de una lista sin filtros, sin count(*). */
 export function tableRows(c: Ctx, table: string): number | undefined {
   return c.get('build').tablas[table];
+}
+
+/** Catálogos contados al construir la base, sin consultarla; undefined si la base no los trae. */
+export function catalogosGuardados(c: Ctx): Catalogos | undefined {
+  return catalogosDe.get(c.get('build'));
 }
 
 /** Resuelve `periodo` contra la tabla periodos y lo combina con desde/hasta/anio. */

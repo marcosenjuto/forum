@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { HL_START, HL_STOP, escapeHtml, toSafeSnippet } from '../analytics/snippet';
 import type { IntervencionDetalle, IntervencionResumen, OradorResumen, PageMeta, RolOrador } from '../contracts/api';
 import { resolverDebate } from '../lib/debate';
-import { ok, tableRows, textDb, timeWindow, type App, type Ctx } from '../lib/context';
+import { catalogosGuardados, ok, tableRows, textDb, timeWindow, type App, type Ctx } from '../lib/context';
 import { HttpError, notFound } from '../lib/errors';
 import { ftsQuery } from '../lib/fts';
 import { pageMeta, resolvePage, type SortOptions } from '../lib/pagination';
-import { commonShape, enumList, idList, optBool, optInt, optText, optUpper, parseQuery, ROLES_ORADOR, VALORES_VOTO } from '../lib/query';
+import { commonShape, enumList, idList, optBool, optInt, optText, optUpper, parseQuery, ROLES_ORADOR, VALORES_VOTO, type TimeWindow } from '../lib/query';
 import { all, batch, bloqueRef, distritoRef, paged, personaRef, Where, type Row } from '../lib/sql';
 
 /** Orden en forum.db (sin búsqueda). `orden` (orden dentro de la sesión) exige reunionId. */
@@ -103,7 +103,15 @@ export async function listIntervenciones(
     const p = resolvePage({ ...sortInput, sort: q.sort === 'relevancia' ? undefined : q.sort }, SORT);
     const result = await paged(
       c.env.DB,
-      { select: SELECT, from: FROM, where: w, page: p, knownTotal: w.isEmpty ? tableRows(c, 'intervenciones') : undefined },
+      {
+        select: SELECT,
+        from: FROM,
+        where: w,
+        page: p,
+        knownTotal: w.isEmpty ? tableRows(c, 'intervenciones') : totalPorRol(c, q, window, scope),
+        // Los LEFT JOIN de FROM son por clave única: no cambian el total y cuadruplican las filas leídas.
+        countSql: `SELECT count(*) AS n FROM intervenciones i ${w.sql}`,
+      },
       (r) => toResumen(r),
     );
     return q.texto ? { ...result, data: await withTexto(c, result.data) } : result;
@@ -120,12 +128,13 @@ export async function listIntervenciones(
   let idsQuery: [string, unknown[]];
   let countQuery: [string, unknown[]];
   if (filters.isEmpty && p.sort === 'relevancia') {
-    // Solo índice FTS: `rank` es bm25 (menor = mejor) y FTS5 lo ordena sin leer el contenido.
+    // Solo índice FTS: `rank` es bm25 (menor = mejor) y FTS5 lo ordena sin leer el contenido. Va SOLO `rank`: con
+    // otra columna en el ORDER BY ordena SQLite y D1 cuenta todas las coincidencias. FTS5 deja los empates por rowid.
     const dir = p.order === 'desc' ? 'ASC' : 'DESC';
     idsQuery = [
       `SELECT t.intervencion_id, s.rid, s.score AS rank
          FROM (SELECT rowid AS rid, -rank AS score FROM intervenciones_fts
-                WHERE intervenciones_fts MATCH ? ORDER BY rank ${dir}, rowid LIMIT ? OFFSET ?) s
+                WHERE intervenciones_fts MATCH ? ORDER BY rank ${dir} LIMIT ? OFFSET ?) s
          JOIN intervenciones_texto t ON t.rid = s.rid
         ORDER BY s.score ${p.order === 'desc' ? 'DESC' : 'ASC'}, s.rid`,
       [match, p.limit, p.offset],
@@ -207,6 +216,18 @@ async function resolveScope(c: Ctx, q: IntervencionesQuery): Promise<Scope> {
     if (!scope.personas.length) scope.vacio = true;
   }
   return scope;
+}
+
+/**
+ * Total de la lista cuando `rol` es el ÚNICO filtro: la suma de los conteos guardados en meta
+ * (no hay índice por rol: contar los ~57 000 turnos de quien preside lee las ~111 000 filas de la
+ * tabla). undefined: hay que contar.
+ */
+function totalPorRol(c: Ctx, q: IntervencionesQuery, window: TimeWindow, scope: Scope): number | undefined {
+  const roles = catalogosGuardados(c)?.rolesIntervencion;
+  if (!roles || !q.rol?.length || !scopeWhere('i', { ...q, rol: undefined }, window, scope).isEmpty) return undefined;
+  const pedidos = new Set<string>(q.rol);
+  return roles.reduce((total, { valor, cantidad }) => (pedidos.has(valor) ? total + cantidad : total), 0);
 }
 
 function scopeWhere(a: string, q: IntervencionesQuery, window: { desde?: string; hasta?: string; empty: boolean }, scope: Scope): Where {

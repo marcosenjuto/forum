@@ -148,7 +148,12 @@ export function registerPersonas(app: App) {
     // las estadísticas anuales (toda persona con votos, desde 1993) y el padrón
     // oficial de mandatos y membresías (2008 en adelante, con fechas exactas).
     const windowed = Boolean(window.desde || window.hasta);
-    if (windowed || q.bloqueId?.length || q.distritoId?.length) {
+    // Con mínimo de votaciones hacen falta estadísticas de ese año/período: se recorren esas filas (unas 260) y no
+    // las 2000 personas. Buscando por nombre o por id conviene lo contrario: son pocas personas.
+    const desdeStats = stats !== null && q.minVotaciones !== undefined && !q.q && !q.personaId?.length;
+    const delAnio = desdeStats && stats.column === 'anio';
+    // Quien tiene estadísticas de ese año ya cumple la actividad en la ventana.
+    if ((windowed && !delAnio) || q.bloqueId?.length || q.distritoId?.length) {
       const stats = new Where().add('sa.persona_id = p.persona_id');
       if (y1 !== undefined) stats.add('sa.anio >= ?', y1);
       if (y2 !== undefined) stats.add('sa.anio <= ?', y2);
@@ -169,7 +174,12 @@ export function registerPersonas(app: App) {
       w.add(`(EXISTS (SELECT 1 FROM persona_stats_anual sa ${stats.sql}) OR (${oficial}))`, ...stats.params, ...oficialParams);
     }
 
-    if (stats && q.minVotaciones !== undefined) {
+    let origen = 'personas p';
+    if (desdeStats) {
+      // CROSS JOIN: SQLite respeta ese orden aunque no tenga las estadísticas de ANALYZE.
+      origen = `${stats.table} mv CROSS JOIN personas p ON p.persona_id = mv.persona_id`;
+      w.add(`mv.${stats.column} = ? AND mv.votaciones_posibles >= ?`, stats.value, q.minVotaciones);
+    } else if (stats && q.minVotaciones !== undefined) {
       w.add(
         `EXISTS (SELECT 1 FROM ${stats.table} mv WHERE mv.persona_id = p.persona_id AND mv.${stats.column} = ? AND mv.votaciones_posibles >= ?)`,
         stats.value,
@@ -182,7 +192,11 @@ export function registerPersonas(app: App) {
     const params: unknown[] = [];
     let bloque = 'p.bloque_id';
     let distrito = 'p.distrito_id';
-    if (y2 !== undefined) {
+    if (delAnio) {
+      // La fila de ese año es la última de la ventana.
+      bloque = 'coalesce(mv.bloque_id, p.bloque_id)';
+      distrito = 'coalesce(mv.distrito_id, p.distrito_id)';
+    } else if (y2 !== undefined) {
       const last = (col: string) =>
         `coalesce((SELECT sa.${col} FROM persona_stats_anual sa WHERE sa.persona_id = p.persona_id AND sa.anio <= ? ORDER BY sa.anio DESC LIMIT 1), p.${col})`;
       bloque = last('bloque_id');
@@ -190,7 +204,7 @@ export function registerPersonas(app: App) {
       params.push(y2, y2);
     }
     // Los parámetros del SELECT van antes que los del WHERE.
-    let from = `(SELECT p.*, ${bloque} AS bloque_ref, ${distrito} AS distrito_ref FROM personas p ${w.sql}) p
+    let from = `(SELECT p.*, ${bloque} AS bloque_ref, ${distrito} AS distrito_ref FROM ${origen} ${w.sql}) p
       LEFT JOIN bloques b ON b.bloque_id = p.bloque_ref LEFT JOIN distritos d ON d.distrito_id = p.distrito_ref`;
     const outer = new Where();
     outer.params.push(...params, ...w.params);
@@ -212,7 +226,7 @@ export function registerPersonas(app: App) {
         where: outer,
         page: p,
         knownTotal: w.isEmpty ? tableRows(c, 'personas') : undefined,
-        countSql: `SELECT count(*) AS n FROM (SELECT p.rid, ${bloque} AS bloque_ref, ${distrito} AS distrito_ref FROM personas p ${w.sql})`,
+        countSql: `SELECT count(*) AS n FROM (SELECT p.rid, ${bloque} AS bloque_ref, ${distrito} AS distrito_ref FROM ${origen} ${w.sql})`,
         countParams,
       },
       (r) => {
@@ -370,7 +384,7 @@ export function registerPersonas(app: App) {
     const q = parseQuery(c.req.url, { ...commonShape, valor: enumList(VALORES_VOTO), disidente: optBool() });
     const p = resolvePage(q, VOTOS_SORT);
     const window = await timeWindow(c, q);
-    const w = new Where().add('vo.persona_id = ?', id);
+    const w = new Where();
     if (window.empty) w.add('0');
     w.dateRange('vo.fecha', window).inList('vo.valor', q.valor).inList('vo.bloque_id', q.bloqueId);
     tituloMatches(w, q.q);
@@ -380,6 +394,8 @@ export function registerPersonas(app: App) {
            AND vo.valor ${q.disidente ? '<>' : '='} cb.posicion_mayoritaria`,
       );
     }
+    const sinFiltros = w.isEmpty;
+    w.add('vo.persona_id = ?', id);
     const result = await paged<VotoDePersona>(
       c.env.DB,
       {
@@ -392,6 +408,8 @@ export function registerPersonas(app: App) {
                LEFT JOIN bloques bi ON bi.bloque_id = vo.bloque_id_impreso LEFT JOIN bloques bp ON bp.bloque_id = vo.bloque_padron_id`,
         where: w,
         page: p,
+        // Sin filtros el total ya está contado en personas; contarlo acá recorre todos sus votos y los joins.
+        ...(sinFiltros && { countSql: 'SELECT n_votos AS n FROM personas WHERE persona_id = ?', countParams: [id] }),
       },
       (r) => {
         const posicion = (r.posicion_mayoritaria as PosicionBloque) ?? null;
