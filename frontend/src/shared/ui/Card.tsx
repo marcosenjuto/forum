@@ -23,7 +23,7 @@ export function Card({ children, className, padding = 'md', title, description, 
             {title != null ? <h2 className="text-base font-semibold text-ink">{title}</h2> : null}
             {description != null ? <p className="mt-0.5 text-sm text-ink-muted">{description}</p> : null}
           </div>
-          {actions != null ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+          {actions != null ? <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
         </header>
       ) : null}
       <div className={cn('min-w-0 flex-1', padding === 'md' ? 'p-4 sm:p-5' : hasHeader && 'pt-3')}>{children}</div>

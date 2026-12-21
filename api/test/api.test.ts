@@ -816,6 +816,22 @@ describe('bloques', () => {
     expect((await api.get('/bloques/rojo/cohesion?anio=2023')).body.meta.total).toBe(1);
     expect((await api.get('/bloques/nope/cohesion')).status).toBe(404);
   });
+
+  it('GET /bloques/:id/cohesion busca como /votaciones: título, orden del día y expediente', async () => {
+    const buscar = async (bloque: string, query: string) => {
+      const { body } = await api.get(`/bloques/${bloque}/cohesion?${query}`);
+      return { votaciones: body.data.map((p: { votacionId: number }) => p.votacionId), total: body.meta.total, conRice: body.meta.resumen.votacionesConRice };
+    };
+    expect(await buscar('azul', 'ordenDia=OD 1')).toEqual({ votaciones: [100], total: 1, conRice: 1 });
+    expect(await buscar('azul', 'ordenDia=OD 9')).toEqual({ votaciones: [], total: 0, conRice: 0 });
+    expect(await buscar('azul', 'expediente=0001-d-2024')).toEqual({ votaciones: [100], total: 1, conRice: 1 });
+    expect(await buscar('rojo', 'expediente=9999-D-2099')).toEqual({ votaciones: [101], total: 1, conRice: 1 });
+    // Se combina con el resto de los filtros y no trae votaciones en las que el bloque no participó.
+    expect((await buscar('rojo', 'expediente=0001-D-2024&anio=2023')).total).toBe(0);
+    expect((await buscar('azul', 'expediente=0001-D-2024&q=presupuesto')).total).toBe(0);
+    expect((await buscar('verde', 'ordenDia=OD 1')).total).toBe(0);
+    await expect400('/bloques/azul/cohesion?tipoMayoria=dos', /parámetro desconocido: tipoMayoria/);
+  });
 });
 
 describe('proyectos', () => {

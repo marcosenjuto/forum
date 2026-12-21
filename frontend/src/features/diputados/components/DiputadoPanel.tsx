@@ -73,7 +73,7 @@ export function DiputadoPanel({ personaId, nombre, bloque, distrito, voto, anio,
       {stats.isPending || fila ? (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-ink-subtle">{fila ? `En ${fila.anio}` : 'Indicadores del año'}</p>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-3">
             <Stat loading={stats.isPending} label={<MetricLabel metrica="presentismo" short />} value={fmtPct(fila?.presentismo, 0)} />
             <Stat loading={stats.isPending} label={<MetricLabel metrica="lealtad" short />} value={fmtPct(fila?.lealtadBloque, 0)} />
             <Stat loading={stats.isPending} label={<MetricLabel metrica="rebeldias" short />} value={fila?.rebeldias != null ? fmtInt(fila.rebeldias) : '—'} />

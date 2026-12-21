@@ -6,7 +6,7 @@ import { resolvePage, WIDE_LIMITS, type SortOptions } from '../lib/pagination';
 import { nameKey } from '../lib/parsers';
 import { commonShape, optBool, parseQuery } from '../lib/query';
 import { all, batch, paged, Where, type Row } from '../lib/sql';
-import { tituloMatches } from './votaciones';
+import { buscarVotaciones, busquedaShape } from './votaciones';
 
 const SORT: SortOptions = {
   columns: { nombre: 'b.nombre', desde: 'b.desde', hasta: 'b.hasta', personas: 'b.personas' },
@@ -139,13 +139,13 @@ export function registerBloques(app: App) {
 
   app.get('/bloques/:id/cohesion', async (c) => {
     const id = c.req.param('id');
-    const q = parseQuery(c.req.url, commonShape);
+    const q = parseQuery(c.req.url, { ...commonShape, ...busquedaShape });
     const p = resolvePage(q, COHESION_SORT, WIDE_LIMITS);
     const window = await timeWindow(c, q);
     const w = new Where().add('cb.bloque_id = ?', id);
     if (window.empty) w.add('0');
     w.dateRange('cb.fecha', window);
-    tituloMatches(w, q.q);
+    buscarVotaciones(w, q);
     const from = 'cohesion_bloque_votacion cb JOIN votaciones v ON v.votacion_id = cb.votacion_id';
     const [result, resumen, exists] = await Promise.all([
       paged<CohesionPunto>(

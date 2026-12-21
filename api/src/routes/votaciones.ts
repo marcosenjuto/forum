@@ -49,6 +49,20 @@ export function tituloMatches(w: Where, q: string | undefined): void {
   else w.add('v.votacion_id IN (SELECT rowid FROM votaciones_fts WHERE votaciones_fts MATCH ?)', match);
 }
 
+/** Parámetros de la caja de búsqueda de votaciones además de `q` (que ya está en `commonShape`). */
+export const busquedaShape = {
+  /** Número de orden del día, exacto (p. ej. 661). */
+  ordenDia: optText(1, 40),
+  expediente: optUpper(32),
+};
+
+/** Aplica la búsqueda a una lista que incluye `votaciones v`: texto del título, orden del día y expediente. */
+export function buscarVotaciones(w: Where, q: { q?: string; ordenDia?: string; expediente?: string }): void {
+  tituloMatches(w, q.q);
+  if (q.ordenDia) w.add('v.orden_dia = ?', q.ordenDia);
+  if (q.expediente) w.add('v.votacion_id IN (SELECT votacion_id FROM votacion_expedientes WHERE expediente = ?)', q.expediente);
+}
+
 const SORT: SortOptions = {
   columns: {
     fecha: 'v.fecha_hora',
@@ -80,8 +94,7 @@ const VOTOS_SORT: SortOptions = {
 const { distritoId: _distritoId, ...listBase } = commonShape;
 const listShape = {
   ...listBase,
-  /** Número de orden del día, exacto (p. ej. 661). */
-  ordenDia: optText(1, 40),
+  ...busquedaShape,
   /** AFIRMATIVO, NEGATIVO, EMPATE (uno o varios). */
   resultado: enumList(['AFIRMATIVO', 'NEGATIVO', 'EMPATE']),
   tipoMayoria: optText(2, 60),
@@ -90,7 +103,6 @@ const listShape = {
   /** Margen máximo |afirmativos − negativos|. */
   ajustada: optInt(0, 257),
   reunionId: optText(1, 24),
-  expediente: optUpper(32),
   proyectoId: optText(1, 16),
   /** Clave de grupo (VotacionResumen.grupo): la votación en general y sus particulares. */
   grupo: optText(1, 40),
@@ -107,7 +119,7 @@ export function registerVotaciones(app: App) {
     if (window.empty) w.add('0');
     w.dateTimeRange('v.fecha_hora', window);
     if (q.periodo !== undefined) w.add('v.periodo = ?', q.periodo);
-    tituloMatches(w, q.q);
+    buscarVotaciones(w, q);
     if (q.personaId?.length) {
       w.add(
         'v.votacion_id IN (SELECT vo.votacion_id FROM votos vo WHERE vo.persona_id IN (SELECT value FROM json_each(?)))',
@@ -126,9 +138,7 @@ export function registerVotaciones(app: App) {
     if (q.quorum !== undefined) w.add('v.quorum = ?', q.quorum ? 1 : 0);
     if (q.ajustada !== undefined) w.add('v.margen_abs <= ?', q.ajustada);
     if (q.reunionId) w.add('v.reunion_id = ?', q.reunionId);
-    if (q.ordenDia) w.add('v.orden_dia = ?', q.ordenDia);
     if (q.grupo) w.add('v.grupo = ?', q.grupo);
-    if (q.expediente) w.add('v.votacion_id IN (SELECT votacion_id FROM votacion_expedientes WHERE expediente = ?)', q.expediente);
     if (q.proyectoId) w.add('v.votacion_id IN (SELECT votacion_id FROM votacion_expedientes WHERE proyecto_id = ?)', q.proyectoId);
     const result = await paged(
       c.env.DB,

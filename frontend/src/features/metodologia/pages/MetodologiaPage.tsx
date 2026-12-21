@@ -7,6 +7,7 @@ import { fmtDecimal, fmtInt } from '@/shared/lib/format'
 import { inlineText, parseMarkdown } from '@/shared/lib/markdown'
 import { Card, DataTable, ErrorState, Markdown, PageHeader, SkeletonText, type Column } from '@/shared/ui'
 import { CoberturaDatos } from '../components/CoberturaDatos'
+import { CreditosLogos } from '../components/CreditosLogos'
 
 const pct = (value: number | null) => (value == null ? '—' : `${fmtDecimal(value, 1)} %`)
 
@@ -115,6 +116,8 @@ export function MetodologiaPage() {
           </Card>
         )}
       </section>
+
+      <CreditosLogos />
     </div>
   )
 }

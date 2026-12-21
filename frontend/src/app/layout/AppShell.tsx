@@ -1,4 +1,5 @@
 import { Outlet, ScrollRestoration } from 'react-router-dom'
+import { cn } from '@/shared/lib/cn'
 import { Footer } from './Footer'
 import { MainHeader } from './MainHeader'
 import { SubpageBar } from './SubpageBar'
@@ -24,7 +25,8 @@ export function AppShell() {
         Saltar al contenido
       </a>
       {subpage !== null ? <SubpageBar section={subpage.section} detail={subpage.detail} /> : <MainHeader />}
-      <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-8 pb-4 outline-none sm:px-6 sm:pt-10">
+      {/* Una ficha dice dónde se está en la barra: arranca más arriba, con el dato en el primer pantallazo. */}
+      <main id="contenido" tabIndex={-1} className={cn('mx-auto w-full max-w-[1240px] flex-1 px-4 pb-4 outline-none sm:px-6', subpage?.detail ? 'pt-4 sm:pt-5' : 'pt-8 sm:pt-10')}>
         <Outlet />
       </main>
       <Footer />

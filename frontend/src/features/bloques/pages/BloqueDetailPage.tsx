@@ -1,39 +1,19 @@
 import { useMemo } from 'react'
 import { useAnios, useBlocColor } from '@/shared/api/catalog'
-import type { BloqueDetalle, BloqueMiembro, CohesionPunto, RankingFila } from '@/shared/api/contracts'
+import type { BloqueDetalle, BloqueMiembro, RankingFila } from '@/shared/api/contracts'
 import { useApiPage } from '@/shared/api/hooks'
-import { RankedBars, StackedShareBar, TimeSeries } from '@/shared/charts'
-import { METRICAS } from '@/shared/domain/metricas'
-import { conteoSegments } from '@/shared/domain/votes'
-import { codecs, usePageParam, useUrlParam } from '@/shared/filters'
+import { RankedBars, TimeSeries } from '@/shared/charts'
+import { logoDeBloque } from '@/shared/domain/logosBloques'
+import { codecs, useUrlParam } from '@/shared/filters'
 import { isApiError } from '@/shared/lib/api'
 import { fmtDate, fmtInt, fmtPct } from '@/shared/lib/format'
 import { blocName, blocShort, personName } from '@/shared/lib/names'
 import { useIdParam } from '@/shared/lib/params'
-import {
-  Badge,
-  Card,
-  DataTable,
-  ErrorState,
-  MetricInfo,
-  MetricLabel,
-  NotFoundState,
-  PageHeader,
-  Pagination,
-  PersonaCell,
-  PrefetchLink,
-  ResultadoBadge,
-  Select,
-  Skeleton,
-  Stat,
-  type Column,
-  type SortState,
-  Titulo,
-} from '@/shared/ui'
-import { useBloque, useBloqueCohesion, useSimilitudBloques } from '../api/queries'
-
-const POSICION: Record<string, string> = { AFIRMATIVO: 'A favor', NEGATIVO: 'En contra', ABSTENCION: 'Abstención', EMPATE: 'Dividido' }
-const ORDEN_COHESION: SortState = { id: 'rice', dir: 'asc' }
+import { BlocLogo, Card, DataTable, ErrorState, InfoTip, MetricLabel, NotFoundState, PageHeader, PersonaCell, Select, Skeleton, type Column } from '@/shared/ui'
+import { useBloque, useSimilitudBloques } from '../api/queries'
+import { BloqueIndicadores } from '../components/BloqueIndicadores'
+import { BloqueMeta } from '../components/BloqueMeta'
+import { VotacionesBloque } from '../components/VotacionesBloque'
 
 function Miembros({ bloque, anio }: { bloque: BloqueDetalle; anio: number | undefined }) {
   const rows = useMemo(() => {
@@ -65,9 +45,6 @@ export function BloqueDetailPage() {
   const anio = anios.includes(anioParam) ? anioParam : anioDefault !== undefined && anios.includes(anioDefault) ? anioDefault : anios[0]
   const fila = bloque?.stats.find((s) => s.anio === anio)
 
-  const [page, setPage] = usePageParam()
-  const [sort, setSort] = useUrlParam<SortState>('orden', codecs.sort, ORDEN_COHESION)
-  const cohesion = useBloqueCohesion(id, { anio, sort: sort.id, order: sort.dir, page, limit: 10 }, anio !== undefined)
   // Con un solo `bloqueId` el endpoint devuelve todos los pares en los que participa ese bloque.
   const similitud = useSimilitudBloques({ anio, bloqueId: id ?? undefined, minMiembros: 1, minComparables: 20 }, anio !== undefined && id !== null)
   const disidentes = useApiPage<RankingFila>('/analitica/rankings', { anio, bloqueId: id ?? undefined, metrica: 'rebeldias', order: 'desc', minVotaciones: 10, limit: 10 }, { enabled: anio !== undefined && id !== null })
@@ -108,110 +85,43 @@ export function BloqueDetailPage() {
       }))
   }, [similitud.data, id, colorOf])
 
-  const columns = useMemo<Column<CohesionPunto>[]>(
-    () => [
-      { id: 'fecha', header: 'Fecha', numeric: true, sortable: true, sortFirst: 'desc', width: '7rem', cell: (c) => <span className="whitespace-nowrap">{fmtDate(c.fecha)}</span> },
-      {
-        id: 'titulo',
-        header: 'Votación',
-        cell: (c) => (
-          <span className="flex flex-col gap-1.5">
-            <PrefetchLink to={`/votaciones/${c.votacionId}`} className="line-clamp-2 rounded-sm font-medium text-ink hover:underline">
-              <Titulo texto={c.titulo} />
-            </PrefetchLink>
-            <StackedShareBar size="sm" showLegend={false} ariaLabel="Cómo votó el bloque" segments={conteoSegments(c)} />
-            <span className="num text-xs text-ink-muted">
-              {fmtInt(c.afirmativos)} a favor · {fmtInt(c.negativos)} en contra · {fmtInt(c.abstenciones)} abst. · {fmtInt(c.ausentes)} ausentes
-            </span>
-          </span>
-        ),
-      },
-      { id: 'posicion', header: 'Posición del bloque', cell: (c) => (c.posicionMayoritaria ? POSICION[c.posicionMayoritaria] : '—'), responsive: 'hidden md:table-cell' },
-      { id: 'resultado', header: 'Resultado', cell: (c) => <ResultadoBadge resultado={c.resultado} />, responsive: 'hidden sm:table-cell' },
-      { id: 'rice', header: METRICAS.rice.short, info: <MetricInfo metrica="rice" />, numeric: true, sortable: true, sortFirst: 'asc', cell: (c) => fmtPct(c.rice, 1) },
-    ],
-    [],
-  )
-
   if (id === null || (isApiError(error) && error.isNotFound)) return <NotFoundState title="No encontramos ese bloque" description="Puede que el enlace esté incompleto." />
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
 
   const nombre = bloque ? blocName(bloque.nombre) : ''
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <PageHeader
-        breadcrumbs={[{ label: 'Bloques', to: '/bloques' }, { label: nombre || '…' }]}
-        title={isPending ? <Skeleton className="h-10 w-80 max-w-full" /> : nombre}
-        media={<span aria-hidden className="block size-14 rounded-lg" style={{ backgroundColor: bloque ? colorOf(bloque) : 'var(--surface-3)' }} />}
-        lede={
-          bloque ? (
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
-              {bloque.activo ? <Badge tone="ok">Vigente</Badge> : <Badge>Histórico</Badge>}
-              <span className="num">
-                {fmtDate(bloque.desde)} – {bloque.activo ? 'hoy' : fmtDate(bloque.hasta)}
-              </span>
-              <span className="num">{fmtInt(bloque.personas)} diputados en total</span>
-              {bloque.familia ? <span>Familia: {bloque.familia}</span> : null}
-            </span>
-          ) : undefined
-        }
-        actions={<Select label="Año" className="w-28" value={anio ?? null} onChange={(value) => setAnio(value ?? 0)} options={anios.map((a) => ({ value: a, label: String(a) }))} />}
-      >
-        {bloque && bloque.alias.length > 0 ? <p className="text-sm text-ink-muted">También figura en las actas como: {bloque.alias.slice(0, 6).join(' · ')}{bloque.alias.length > 6 ? ` y ${bloque.alias.length - 6} más` : ''}</p> : null}
-      </PageHeader>
+        compact
+        crumb={nombre}
+        title={isPending ? <Skeleton className="h-8 w-80 max-w-full" /> : nombre}
+        media={<BlocLogo bloque={bloque} logo={logoDeBloque(id)} size="lg" />}
+        meta={bloque ? <BloqueMeta bloque={bloque} /> : <Skeleton className="h-5 w-96 max-w-full" />}
+        actions={<Select label="Año" hideLabel className="w-28" value={anio ?? null} onChange={(value) => setAnio(value ?? 0)} options={anios.map((a) => ({ value: a, label: String(a) }))} />}
+      />
 
-      <Card as="section" title={`Indicadores de ${anio ?? '…'}`}>
-        {isPending ? (
-          <Skeleton className="h-20 w-full" />
-        ) : fila ? (
-          <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3 xl:grid-cols-6">
-            <Stat label="Miembros en el año" value={fmtInt(fila.miembros)} hint={fila.miembrosMaxSimultaneos != null ? `máximo simultáneo: ${fmtInt(fila.miembrosMaxSimultaneos)}` : 'personas distintas'} />
-            <Stat label={<MetricLabel metrica="rice" />} value={fmtPct(fila.cohesionRiceMedia, 1)} hint="promedio del año" />
-            <Stat label="Votaciones divididas" value={fmtInt(fila.votacionesDivididas)} hint={`de ${fmtInt(fila.votaciones)} votaciones`} />
-            <Stat label={<MetricLabel metrica="presentismo" />} value={fmtPct(fila.presentismo, 1)} />
-            <Stat label={<MetricLabel metrica="exito" />} value={fmtPct(fila.tasaExito, 1)} hint="votó con el resultado" />
-            <Stat label="Votaciones" value={fmtInt(fila.votaciones)} hint="con participación del bloque" />
-          </div>
-        ) : (
-          <p className="text-sm text-ink-muted">El bloque no tiene votaciones registradas ese año.</p>
-        )}
-      </Card>
+      <BloqueIndicadores stats={fila} loading={isPending} />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         <Card as="section" title="Cohesión, presentismo y éxito por año">
           <TimeSeries series={serie} loading={isPending} yDomain={[0, 1]} yFormat={(v) => fmtPct(v)} xFormat={(x) => String(new Date(x).getUTCFullYear())} ariaLabel="Cohesión, presentismo y tasa de éxito por año" />
         </Card>
-        <Card as="section" title="Tamaño del bloque" description="Personas distintas que votaron por el bloque cada año y el máximo que lo integró a la vez (un bloque con recambios suma más personas que bancas).">
+        <Card
+          as="section"
+          title={
+            <span className="inline-flex items-center gap-1">
+              Tamaño del bloque
+              <InfoTip label="Cómo se cuenta el tamaño del bloque">Personas distintas que votaron por el bloque cada año y el máximo que lo integró a la vez (un bloque con recambios suma más personas que bancas).</InfoTip>
+            </span>
+          }
+        >
           <TimeSeries series={serieMiembros} loading={isPending} yFormat={(v) => fmtInt(v)} xFormat={(x) => String(new Date(x).getUTCFullYear())} ariaLabel="Miembros del bloque por año" />
         </Card>
       </div>
 
-      <Card
-        as="section"
-        padding="flush"
-        title={`Votaciones de ${anio ?? '…'}, de la más dividida a la más unida`}
-        description={
-          cohesion.data ? `Cohesión media del año: ${fmtPct(cohesion.data.meta.resumen.riceMedia, 1)} · mínima: ${fmtPct(cohesion.data.meta.resumen.riceMin, 1)} · ${fmtInt(cohesion.data.meta.resumen.votacionesConRice)} votaciones con índice.` : undefined
-        }
-        footer={cohesion.data ? <Pagination page={cohesion.data.meta.page} pageSize={cohesion.data.meta.limit} total={cohesion.data.meta.total} onPageChange={setPage} itemsLabel="votaciones" /> : undefined}
-      >
-        <DataTable
-          caption="Cohesión del bloque por votación"
-          columns={columns}
-          rows={cohesion.data?.data}
-          rowKey={(c) => c.votacionId}
-          sort={sort}
-          onSortChange={setSort}
-          loading={cohesion.isPending}
-          fetching={cohesion.isFetching}
-          error={cohesion.error}
-          onRetry={() => void cohesion.refetch()}
-          skeletonRows={6}
-          empty="Sin votaciones ese año."
-        />
-      </Card>
+      <VotacionesBloque bloqueId={id} anio={anio} />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         <Card as="section" title={`Bloques con voto más parecido en ${anio ?? '…'}`} description={<MetricLabel metrica="similitud">Coincidencia entre las posiciones mayoritarias de cada bloque</MetricLabel>}>
           <RankedBars
             data={similares.slice(0, 12)}
