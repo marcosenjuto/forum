@@ -72,7 +72,7 @@ const CASES: Case[] = [
   { path: `/diputados/${IDS.persona}?vista=asistencia`, heading: nombre, settled: 'Asistencia oficial, sesión por sesión', calls: [`/personas/${IDS.persona}/stats`, `/personas/${IDS.persona}/asistencia`, '/meta/catalogos'] },
   { path: `/diputados/${IDS.persona}?por=periodo`, heading: nombre, settled: 'Indicadores por período legislativo', calls: [`/personas/${IDS.persona}/stats`] },
   { path: '/bloques', heading: 'Bloques', settled: 'Bloques vigentes', calls: ['/bloques'] },
-  { path: `/bloques/${IDS.bloque}`, heading: 'PRO', settled: /Cohesión media del año/, calls: [`/bloques/${IDS.bloque}`, `/bloques/${IDS.bloque}/cohesion`, '/analitica/similitud/bloques', '/analitica/rankings'] },
+  { path: `/bloques/${IDS.bloque}`, heading: 'PRO', settled: /Cohesión mínima/, calls: [`/bloques/${IDS.bloque}`, `/bloques/${IDS.bloque}/cohesion`, '/analitica/similitud/bloques', '/analitica/rankings'] },
   { path: '/votaciones', heading: 'Votaciones', settled: /de [\d.]+ votaciones/, calls: ['/votaciones', '/meta/catalogos'] },
   { path: `/votaciones/${IDS.votacion}`, heading: displayTitle(votacion.titulo), settled: 'Qué se dijo en el debate', calls: [`/votaciones/${IDS.votacion}`, `/votaciones/${IDS.votacion}/votos`, '/analitica/hemiciclo', '/intervenciones', '/intervenciones/oradores'] },
   { path: '/sesiones', heading: 'Sesiones', settled: /de [\d.]+ sesiones/, calls: ['/reuniones'] },
@@ -233,7 +233,7 @@ describe('rutas', () => {
 
   it('la página de un bloque pide la similitud con ese único bloqueId', async () => {
     const { queryClient } = renderRoute(`/bloques/${IDS.bloque}`)
-    await screen.findAllByText(/Cohesión media del año/, undefined, { timeout: 25_000 })
+    await screen.findAllByText(/Cohesión mínima/, undefined, { timeout: 25_000 })
     await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
     const call = apiMock.calls.find((c) => c.startsWith('/analitica/similitud/bloques?'))
     expect(new URLSearchParams(call?.split('?')[1]).getAll('bloqueId')).toEqual([IDS.bloque])
@@ -360,11 +360,12 @@ describe('rutas', () => {
   })
 
   it.each([
-    [`/bloques/${IDS.bloque}`, 'bloques', 'Bloques'],
-    [`/proyectos/${IDS.proyecto}`, 'proyectos', 'Proyectos'],
-    [`/diputados/${IDS.persona}`, 'diputados', 'Diputados'],
-    [`/votaciones/${IDS.votacion}`, 'votaciones', 'Votaciones'],
-  ])('%s (ficha) ya no es Inicio: sin menú principal, con la barra y, por enlace directo, la flecha a la lista', async (path, id, label) => {
+    [`/bloques/${IDS.bloque}`, 'bloques', 'Bloques', true],
+    [`/proyectos/${IDS.proyecto}`, 'proyectos', 'Proyectos', true],
+    [`/diputados/${IDS.persona}`, 'diputados', 'Diputados', true],
+    // El título de una votación es largo y está justo debajo: no se repite en la barra.
+    [`/votaciones/${IDS.votacion}`, 'votaciones', 'Votaciones', false],
+  ])('%s (ficha) ya no es Inicio: sin menú principal, con la barra y, por enlace directo, la flecha a la lista', async (path, id, label, conMiga) => {
     const { router, queryClient } = renderRoute(path)
     await screen.findByRole('heading', { level: 1 }, { timeout: 25_000 })
     expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
@@ -378,9 +379,13 @@ describe('rutas', () => {
     expect(volver).toHaveTextContent(label)
     expect(within(ubicacion).getAllByRole('link')).toHaveLength(1)
     await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+    // El elemento va en la barra ("← Bloques › PRO"), no en otra miga dentro de la página.
+    expect(ubicacion.querySelectorAll('[aria-current="page"]')).toHaveLength(conMiga ? 1 : 0)
+    expect(screen.queryByRole('navigation', { name: 'Migas de pan' })).not.toBeInTheDocument()
     fireEvent.click(volver)
     await waitFor(() => expect(router.state.location).toMatchObject({ pathname: `/${id}`, hash: '' }))
     expect(await screen.findByRole('heading', { level: 1, name: label }, { timeout: 25_000 })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Ubicación' })).getByText(label)).toHaveAttribute('aria-current', 'page')
     await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
   })
 

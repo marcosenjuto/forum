@@ -24,7 +24,7 @@ export function SesionStats({ reunion }: { reunion: ReunionDetalle }) {
                 : 'ningún acta registra falta de quórum'
           }
         />
-        <Stat size="sm" label="Duración de las votaciones" value={fmtDuration(stats?.duracionMin)} hint="de la primera a la última" />
+        <Stat size="sm" label="Duración" value={fmtDuration(stats?.duracionMin)} hint="de la primera a la última votación" />
         <Stat size="sm" label="Intervenciones" value={conDiario ? fmtInt(reunion.intervenciones) : '—'} hint={conDiario ? `${fmtInt(reunion.diario?.paginas)} páginas de diario` : 'diario no procesado'} />
         <Stat
           size="sm"

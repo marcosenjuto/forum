@@ -478,7 +478,7 @@ export function DiputadoDetailPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        breadcrumbs={[{ label: 'Diputados', to: '/diputados' }, { label: nombre || '…' }]}
+        crumb={nombre}
         title={isPending ? <Skeleton className="h-10 w-72 max-w-full" /> : nombre}
         media={<Avatar name={nombre || '?'} src={fotoUrl(persona?.id, 'large')} size="xl" />}
         lede={

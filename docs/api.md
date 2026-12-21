@@ -359,7 +359,7 @@ respecto de la versión anterior: en bloques unipersonales antes daba `false`.
 |---|---|
 | `GET /bloques` `[lista]` | (nombre, desde, hasta, personas). `q`, `activo`, `personaId`, `bloqueId`, tiempo, `incluirBasura`. Con `anio` **o** `periodo` (uno solo) cada fila trae `stats: BloqueStatsEmbebidas | null` (`anio`, `periodo`, `miembros`, `miembrosMaxSimultaneos`, `votaciones`, `votacionesDivididas`, `cohesionRiceMedia`, `presentismo`, `tasaExito`) y se agregan las claves de orden `miembros`, `cohesion`, `presentismo`, `tasaExito`, `votaciones`. |
 | `GET /bloques/:id` | `BloqueDetalle`: alias, miembros (padrón oficial) y estadísticas anuales. |
-| `GET /bloques/:id/cohesion` `[lista]` | (fecha, rice). Índice de Rice por votación. `q` (título), tiempo. `meta.resumen = { votacionesConRice, riceMedia, riceMin }`. |
+| `GET /bloques/:id/cohesion` `[lista]` | (fecha, rice). Índice de Rice por votación. `q` (título), `ordenDia` y `expediente` (como en `GET /votaciones`), tiempo. `meta.resumen = { votacionesConRice, riceMedia, riceMin }`. |
 
 Los bloques marcados `esBasura` (nombres que son ruido de las actas) se ocultan de las listas y
 de la búsqueda salvo `incluirBasura=true` o que se pidan por `bloqueId`. El detalle por id

@@ -27,7 +27,7 @@ export function ProyectoDetailPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        breadcrumbs={[{ label: 'Proyectos', to: '/proyectos' }, { label: proyecto?.expediente ?? '…' }]}
+        crumb={proyecto?.expediente}
         eyebrow={proyecto ? `Expediente ${proyecto.expediente} · ${proyecto.tipo}` : undefined}
         title={isPending ? <Skeleton className="h-10 w-full max-w-2xl" /> : <Titulo className="text-balance" texto={proyecto.titulo} />}
         lede={
