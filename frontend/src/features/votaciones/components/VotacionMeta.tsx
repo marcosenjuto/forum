@@ -4,6 +4,7 @@ import type { VotacionDetalle } from '@/shared/api/contracts'
 import { fmtClock, fmtDateTime } from '@/shared/lib/format'
 import { personName } from '@/shared/lib/names'
 import { FuenteLink, MetaLine, PrefetchLink, QuorumBadge, ResultadoBadge, Tooltip, type FuenteLinkProps } from '@/shared/ui'
+import { TipoVotacionExplicado } from './TipoVotacionExplicado'
 
 /**
  * Enlaces a las fuentes. "Video" abre el video de la sesión en el momento de la votación (el segundo que trae el acta
@@ -29,7 +30,7 @@ function enlacesDe(votacion: VotacionDetalle): FuenteLinkProps[] {
 }
 
 /**
- * Renglón único de metadatos de una votación, debajo del título: sesión (y el enlace a verla en la sesión), acta, resultado y quórum,
+ * Renglón único de metadatos de una votación, debajo del título: sesión (y el enlace a verla en la sesión), acta, resultado, quórum y tipo de votación,
  * fecha, mayoría requerida, presidencia, orden del día y fuentes oficiales como enlaces chicos.
  * Dentro del explorador de la sesión (`enSesion`) la sesión ya está a la vista: en su lugar va la ficha completa.
  */
@@ -59,6 +60,7 @@ export function VotacionMeta({ votacion, enSesion = false }: { votacion: Votacio
           <ResultadoBadge resultado={votacion.resultado} />
           <QuorumBadge quorum={votacion.quorum} />
         </span>,
+        votacion.dinamica && votacion.dinamica.tipo !== 'SIN_DATOS' ? <TipoVotacionExplicado dinamica={votacion.dinamica} /> : null,
         <span className="num">{fmtDateTime(votacion.fechaHora)}</span>,
         votacion.tipoMayoria ? `Mayoría: ${votacion.tipoMayoria}${votacion.baseMayoria ? ` de ${votacion.baseMayoria.toLowerCase()}` : ''}` : null,
         presidente.nombre ? (

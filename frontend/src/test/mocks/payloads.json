@@ -2934,7 +2934,13 @@
     "ausentes": 24,
     "presentes": 233,
     "quorum": true,
-    "margen": 38
+    "margen": 38,
+    "dinamica": {
+     "tipo": "GOBIERNO_VS_OPOSICION",
+     "ganoGobierno": true,
+     "terceros": "DIVIDIDOS",
+     "ausenciasAlcanzaban": false
+    }
    },
    {
     "id": 6118,
@@ -2954,7 +2960,13 @@
     "ausentes": 19,
     "presentes": 238,
     "quorum": true,
-    "margen": 76
+    "margen": 76,
+    "dinamica": {
+     "tipo": "GOBIERNO_VS_OPOSICION",
+     "ganoGobierno": true,
+     "terceros": "GOBIERNO",
+     "ausenciasAlcanzaban": false
+    }
    },
    {
     "id": 6117,
@@ -2974,7 +2986,13 @@
     "ausentes": 8,
     "presentes": 249,
     "quorum": true,
-    "margen": 24
+    "margen": 24,
+    "dinamica": {
+     "tipo": "GOBIERNO_VS_OPOSICION",
+     "ganoGobierno": true,
+     "terceros": "DIVIDIDOS",
+     "ausenciasAlcanzaban": false
+    }
    },
    {
     "id": 6116,
@@ -2994,7 +3012,13 @@
     "ausentes": 8,
     "presentes": 249,
     "quorum": true,
-    "margen": 14
+    "margen": 14,
+    "dinamica": {
+     "tipo": "GOBIERNO_VS_OPOSICION",
+     "ganoGobierno": true,
+     "terceros": "DIVIDIDOS",
+     "ausenciasAlcanzaban": false
+    }
    },
    {
     "id": 6115,
@@ -3014,7 +3038,13 @@
     "ausentes": 8,
     "presentes": 249,
     "quorum": true,
-    "margen": 14
+    "margen": 14,
+    "dinamica": {
+     "tipo": "GOBIERNO_VS_OPOSICION",
+     "ganoGobierno": true,
+     "terceros": "DIVIDIDOS",
+     "ausenciasAlcanzaban": false
+    }
    },
    {
     "id": 6114,
@@ -3034,7 +3064,13 @@
     "ausentes": 8,
     "presentes": 249,
     "quorum": true,
-    "margen": 13
+    "margen": 13,
+    "dinamica": {
+     "tipo": "GOBIERNO_VS_OPOSICION",
+     "ganoGobierno": true,
+     "terceros": "DIVIDIDOS",
+     "ausenciasAlcanzaban": false
+    }
    }
   ],
   "meta": {
@@ -3096,7 +3132,8 @@
      "ausentes": 3,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3110,7 +3147,8 @@
      "ausentes": 3,
      "sinVotar": 1,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 0.7714
+     "rice": 0.7714,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3124,7 +3162,8 @@
      "ausentes": 9,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3138,7 +3177,8 @@
      "ausentes": 6,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3152,7 +3192,8 @@
      "ausentes": 6,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3166,7 +3207,8 @@
      "ausentes": 2,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3180,7 +3222,8 @@
      "ausentes": 6,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3194,7 +3237,8 @@
      "ausentes": 0,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3208,7 +3252,8 @@
      "ausentes": 0,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3222,7 +3267,8 @@
      "ausentes": 0,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3236,7 +3282,8 @@
      "ausentes": 0,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3250,7 +3297,8 @@
      "ausentes": 1,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3264,7 +3312,8 @@
      "ausentes": 1,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3278,7 +3327,8 @@
      "ausentes": 1,
      "sinVotar": 0,
      "posicionMayoritaria": null,
-     "rice": null
+     "rice": null,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3292,7 +3342,8 @@
      "ausentes": 0,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3306,7 +3357,8 @@
      "ausentes": 1,
      "sinVotar": 0,
      "posicionMayoritaria": null,
-     "rice": null
+     "rice": null,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3320,7 +3372,8 @@
      "ausentes": 0,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3334,7 +3387,8 @@
      "ausentes": 0,
      "sinVotar": 0,
      "posicionMayoritaria": "AFIRMATIVO",
-     "rice": 1
+     "rice": 1,
+     "decisivo": false
     },
     {
      "bloque": {
@@ -3348,7 +3402,8 @@
      "ausentes": 1,
      "sinVotar": 0,
      "posicionMayoritaria": null,
-     "rice": null
+     "rice": null,
+     "decisivo": false
     }
    ],
    "expedientes": [
@@ -3374,7 +3429,35 @@
     ],
     "intervenciones": 5
    },
-   "grupoVotaciones": []
+   "grupoVotaciones": [],
+   "dinamica": {
+    "tipo": "CONSENSO",
+    "ganoGobierno": true,
+    "terceros": "GOBIERNO",
+    "ausenciasAlcanzaban": false,
+    "gobierno": {
+     "id": "milei-2023",
+     "presidencia": "Javier Milei",
+     "bloque": {
+      "id": "la-libertad-avanza",
+      "nombre": "LA LIBERTAD AVANZA",
+      "familia": null
+     }
+    },
+    "lineaGobierno": "AFIRMATIVO",
+    "oposicion": {
+     "bloque": {
+      "id": "union-por-la-patria",
+      "nombre": "UNIÓN POR LA PATRIA",
+      "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+     },
+     "posicion": "AFIRMATIVO"
+    },
+    "tercerosConGobierno": 84,
+    "tercerosContraGobierno": 0,
+    "disidencia": 0.0186,
+    "votosParaCambiar": 104
+   }
   }
  },
  "/votaciones/5473/votos": {

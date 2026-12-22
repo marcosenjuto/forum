@@ -3,6 +3,7 @@ import { StackedShareBar } from '@/shared/charts'
 import { BANCAS, conteoSegments, QUORUM, VOTO_META, type Voto } from '@/shared/domain/votes'
 import { fmtInt } from '@/shared/lib/format'
 import { Card, Skeleton, Stat } from '@/shared/ui'
+import { BloquesDecisivos } from './BloquesDecisivos'
 
 /** Los cuatro conteos del acta, en el orden de la barra. El color de cada cifra es el de su segmento: no hace falta leyenda. */
 const CONTEOS: ReadonlyArray<{ voto: Voto; label: string; campo: 'afirmativos' | 'negativos' | 'abstenciones' | 'ausentes' }> = [
@@ -12,7 +13,7 @@ const CONTEOS: ReadonlyArray<{ voto: Voto; label: string; campo: 'afirmativos' |
   { voto: 'AUSENTE', label: 'Ausentes', campo: 'ausentes' },
 ]
 
-/** Totales oficiales del acta: cifras coloreadas como la barra de reparto, más presentes (quórum) y margen. */
+/** Totales oficiales del acta: cifras coloreadas como la barra de reparto, más presentes (quórum), margen y qué votos cambiaban el resultado. */
 export function VotacionTotales({ votacion }: { votacion: VotacionDetalle | undefined }) {
   return (
     <Card as="section" padding="flush">
@@ -44,6 +45,7 @@ export function VotacionTotales({ votacion }: { votacion: VotacionDetalle | unde
             ) : (
               <p className="text-sm text-ink-muted">El acta de esta votación no publica los totales.</p>
             )}
+            <BloquesDecisivos votacion={votacion} />
           </div>
         )}
       </div>

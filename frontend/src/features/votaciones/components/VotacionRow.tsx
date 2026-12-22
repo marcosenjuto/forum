@@ -5,9 +5,11 @@ import { conteoSegments, type Conteos } from '@/shared/domain/votes'
 import { cn } from '@/shared/lib/cn'
 import { fmtDate, fmtDateTime, fmtInt } from '@/shared/lib/format'
 import { PrefetchLink, ResultadoBadge, Titulo } from '@/shared/ui'
+import { AusentesBadge } from './AusentesBadge'
+import { TipoVotacionBadge } from './TipoVotacionBadge'
 
 /** Lo que necesita la fila: un `VotacionResumen` entero o una votación vista desde un bloque, que trae la fecha sin hora. */
-export interface VotacionFila extends Conteos, Partial<Pick<VotacionResumen, 'fechaHora' | 'tipoMayoria' | 'margen' | 'quorum'>> {
+export interface VotacionFila extends Conteos, Partial<Pick<VotacionResumen, 'fechaHora' | 'tipoMayoria' | 'margen' | 'quorum' | 'dinamica'>> {
   id: number
   titulo: string
   resultado: string | null
@@ -51,6 +53,8 @@ export function VotacionTitulo({ votacion, showDate = false, bloque, compact = f
         <ResultadoBadge resultado={votacion.resultado} />
         {showDate && fecha ? <span className="num">{fecha}</span> : null}
         {marca}
+        <TipoVotacionBadge dinamica={votacion.dinamica} />
+        <AusentesBadge dinamica={votacion.dinamica} />
         {bloque?.posicion ? <span className="font-medium text-ink">{POSICION[bloque.posicion]}</span> : null}
         {!compact && votacion.tipoMayoria ? <span>{votacion.tipoMayoria}</span> : null}
         {!compact && votacion.margen != null ? <span className="num" title="Diferencia entre afirmativos y negativos">margen {fmtInt(Math.abs(votacion.margen))}</span> : null}
