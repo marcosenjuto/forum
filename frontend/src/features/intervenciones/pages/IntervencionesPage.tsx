@@ -13,6 +13,7 @@ import { terminosBusqueda } from '../texto'
 
 const ORDENES = ['relevancia', 'fecha', 'palabras'] as const
 const MIN_PALABRAS = [0, 50, 200, 500, 1000] as const
+const rolLabel = (rol: string) => (ROL_LABEL as Record<string, string>)[rol] ?? rol
 
 export function IntervencionesPage() {
   const { filters } = useFilters()
@@ -43,9 +44,24 @@ export function IntervencionesPage() {
         title="Intervenciones"
         lede="Buscá en lo que se dijo en el recinto, palabra por palabra, según los Diarios de Sesiones. Podés usar varias palabras, una &quot;frase exacta&quot; o excluir con -palabra."
       />
-      <PageFilters fields={['q', 'anio', 'fechas', 'persona', 'bloque', 'distrito']} anios={aniosConDiarios} qLabel="Buscar en los discursos" qPlaceholder="inflación, &quot;deuda externa&quot;, jubilados -moratoria">
-        <Select label="Quién habla" className="w-64" placeholder="Cualquier rol" value={rol || null} onChange={(v) => setRol(v ?? '')} options={(roles ?? []).map((r) => ({ value: r.valor, label: `${(ROL_LABEL as Record<string, string>)[r.valor] ?? r.valor} (${fmtInt(r.cantidad)})` }))} />
-        <Select label="Extensión mínima" className="w-44" value={minPalabras} onChange={(v) => setMinPalabras(v ?? 0)} options={MIN_PALABRAS.map((n) => ({ value: n, label: n === 0 ? 'Cualquiera' : `${fmtInt(n)} palabras o más` }))} />
+      <PageFilters
+        fields={['q', 'anio', 'fechas', 'persona', 'bloque', 'distrito']}
+        anios={aniosConDiarios}
+        qLabel="Buscar en los discursos"
+        qPlaceholder="inflación, &quot;deuda externa&quot;, jubilados -moratoria"
+        pageFilters={[
+          {
+            param: 'rol',
+            active: rol ? rolLabel(rol) : null,
+            control: <Select label="Quién habla" className="w-64" placeholder="Cualquier rol" value={rol || null} onChange={(v) => setRol(v ?? '')} options={(roles ?? []).map((r) => ({ value: r.valor, label: `${rolLabel(r.valor)} (${fmtInt(r.cantidad)})` }))} />,
+          },
+          {
+            param: 'minPalabras',
+            active: minPalabras > 0 ? `${fmtInt(minPalabras)} palabras o más` : null,
+            control: <Select label="Extensión mínima" className="w-44" value={minPalabras} onChange={(v) => setMinPalabras(v ?? 0)} options={MIN_PALABRAS.map((n) => ({ value: n, label: n === 0 ? 'Cualquiera' : `${fmtInt(n)} palabras o más` }))} />,
+          },
+        ]}
+      >
         <Select
           label="Ordenar por"
           className="w-40"

@@ -28,6 +28,8 @@ const MIN_VOTACIONES = [0, 10, 30, 50, 100]
 const SORT_INDICADORES: readonly string[] = ['nombre', 'presentismo', 'asistencia', 'lealtad', 'rebeldias', 'intervenciones', 'palabras', 'votaciones', 'ausencias']
 const ORDEN_ACTIVIDAD: SortState = { id: 'presentismo', dir: 'desc' }
 const ORDEN_PADRON: SortState = { id: 'nombre', dir: 'asc' }
+const GENERO_LABEL = { F: 'Mujeres', M: 'Varones' } as const
+const ORIGEN_LABEL = { OFICIAL: 'Padrón oficial', DERIVADA: 'Derivada de actas' } as const
 const generoCodec = codecs.optionalEnum(['F', 'M'])
 const origenCodec = codecs.optionalEnum(['OFICIAL', 'DERIVADA'])
 
@@ -51,15 +53,26 @@ function Actividad() {
   const recorte = porPeriodo ? `período ${filters.periodo}` : tiempo.anio !== undefined ? `año ${tiempo.anio}` : '…'
   return (
     <>
-      <PageFilters fields={['q', 'anio', 'periodo', 'bloque', 'distrito']} qLabel="Buscar diputado/a" qPlaceholder="Apellido o nombre…">
-        <Select
-          label="Mínimo de votaciones"
-          className="w-48"
-          value={String(minVotaciones)}
-          onChange={(v) => setMinVotaciones(Number(v ?? 0))}
-          options={MIN_VOTACIONES.map((n) => ({ value: String(n), label: n === 0 ? 'Sin mínimo' : `${n} o más` }))}
-        />
-      </PageFilters>
+      <PageFilters
+        fields={['q', 'anio', 'periodo', 'bloque', 'distrito']}
+        qLabel="Buscar diputado/a"
+        qPlaceholder="Apellido o nombre…"
+        pageFilters={[
+          {
+            param: 'minVotaciones',
+            active: minVotaciones > 0 ? `${minVotaciones} votaciones o más` : null,
+            control: (
+              <Select
+                label="Mínimo de votaciones"
+                className="w-48"
+                value={String(minVotaciones)}
+                onChange={(v) => setMinVotaciones(Number(v ?? 0))}
+                options={MIN_VOTACIONES.map((n) => ({ value: String(n), label: n === 0 ? 'Sin mínimo' : `${n} o más` }))}
+              />
+            ),
+          },
+        ]}
+      />
       <Card
         padding="flush"
         as="section"
@@ -130,17 +143,32 @@ function Padron() {
 
   return (
     <>
-      <PageFilters fields={['q', 'anio', 'fechas', 'bloque', 'distrito']} qLabel="Buscar persona" qPlaceholder="Apellido o nombre…">
-        <Select label="Género" className="w-32" placeholder="Todos" value={genero || null} onChange={(v) => setGenero(v ?? '')} options={[{ value: 'F', label: 'Mujeres' }, { value: 'M', label: 'Varones' }]} />
-        <Select
-          label="Origen de la identidad"
-          className="w-44"
-          placeholder="Todos"
-          value={origen || null}
-          onChange={(v) => setOrigen(v ?? '')}
-          options={[{ value: 'OFICIAL', label: 'Padrón oficial' }, { value: 'DERIVADA', label: 'Derivada de actas' }]}
-        />
-      </PageFilters>
+      <PageFilters
+        fields={['q', 'anio', 'fechas', 'bloque', 'distrito']}
+        qLabel="Buscar persona"
+        qPlaceholder="Apellido o nombre…"
+        pageFilters={[
+          {
+            param: 'genero',
+            active: genero ? GENERO_LABEL[genero] : null,
+            control: <Select label="Género" className="w-32" placeholder="Todos" value={genero || null} onChange={(v) => setGenero(v ?? '')} options={[{ value: 'F', label: GENERO_LABEL.F }, { value: 'M', label: GENERO_LABEL.M }]} />,
+          },
+          {
+            param: 'origen',
+            active: origen ? ORIGEN_LABEL[origen] : null,
+            control: (
+              <Select
+                label="Origen de la identidad"
+                className="w-44"
+                placeholder="Todos"
+                value={origen || null}
+                onChange={(v) => setOrigen(v ?? '')}
+                options={[{ value: 'OFICIAL', label: ORIGEN_LABEL.OFICIAL }, { value: 'DERIVADA', label: ORIGEN_LABEL.DERIVADA }]}
+              />
+            ),
+          },
+        ]}
+      />
       <Card
         padding="flush"
         as="section"

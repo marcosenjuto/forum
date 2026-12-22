@@ -121,6 +121,26 @@ describe('catálogos', () => {
     expect((await api.get('/periodos?sort=numero&order=desc')).body.data[0].numero).toBe(142);
   });
 
+  it('GET /gobiernos: un tramo por nombre del bloque del Presidente, en orden cronológico', async () => {
+    const { body } = await api.get('/gobiernos');
+    // El segundo gobierno tiene dos tramos: su bloque cambió de nombre.
+    expect(body).toEqual({
+      data: [
+        { id: 'viejo-2019', presidencia: 'Presidencia Roja', desde: '2019-12-10', hasta: '2023-12-09', bloque: { id: 'rojo', nombre: 'UNIÓN ROJA', familia: null } },
+        { id: 'nuevo-2023', presidencia: 'Presidencia Azul', desde: '2023-12-10', hasta: '2024-04-09', bloque: { id: 'verde', nombre: 'VERDES', familia: null } },
+        { id: 'nuevo-2023', presidencia: 'Presidencia Azul', desde: '2024-04-10', hasta: null, bloque: { id: 'azul', nombre: 'PARTIDO AZUL', familia: 'centro' } },
+      ],
+    });
+    await expect400('/gobiernos?anio=2024', /parámetro desconocido: anio/);
+  });
+
+  it('GET /meta/cobertura no depende de la tabla gobiernos: la piden todas las pantallas', async () => {
+    const desde = api.log.length;
+    const { body } = await api.get('/meta/cobertura');
+    expect(body.data).not.toHaveProperty('gobiernos');
+    expect(api.log.slice(desde).some(({ sql }) => sql.includes('gobiernos'))).toBe(false);
+  });
+
   it('GET /distritos', async () => {
     const { body } = await api.get('/distritos?q=buenos&sort=bancas&order=desc');
     expect(ids(body)).toEqual(['AR-B', 'AR-C']);
@@ -1052,6 +1072,54 @@ describe('analítica', () => {
     await expect400('/analitica/rankings?desde=2024-01-01', /parámetro desconocido: desde/);
     await expect400('/analitica/rankings?metrica=dinero');
     await expect400('/analitica/rankings?sort=presentismo', /parámetro desconocido: sort/);
+  });
+
+  it('GET /analitica/apoyo-gobierno: los bloques de un año, sin el del Presidente', async () => {
+    const { body } = await api.get('/analitica/apoyo-gobierno?anio=2024');
+    const rojo = { id: 'rojo', nombre: 'UNIÓN ROJA', familia: null };
+    expect(body.data).toEqual({
+      anio: 2024,
+      gobiernos: [
+        {
+          gobierno: { id: 'nuevo-2023', presidencia: 'Presidencia Azul' },
+          bloque: { id: 'azul', nombre: 'PARTIDO AZUL', familia: 'centro' },
+          votaciones: 1,
+          bloques: [{ bloque: rojo, bancas: 1, votaciones: 1, con: 0, contra: 1, abstenciones: 0, ausentes: 0, evaluables: 1, decisivas: 0 }],
+        },
+      ],
+    });
+    expect((await api.get('/analitica/apoyo-gobierno?anio=2024&alcance=FONDO')).body).toEqual(body);
+  });
+
+  it('GET /analitica/apoyo-gobierno: año en que el bloque del Presidente cambió de nombre, sin repetir y sin los nombres basura', async () => {
+    const { gobiernos } = (await api.get('/analitica/apoyo-gobierno?anio=2024&alcance=todas')).body.data;
+    expect(gobiernos).toHaveLength(1);
+    // Se nombra el último; las votaciones suman las de los dos (verde 2, azul 1) y ninguno aparece comparado consigo mismo.
+    expect(gobiernos[0]).toMatchObject({ bloque: { id: 'azul' }, votaciones: 3 });
+    expect(gobiernos[0].bloques.map((b: { bloque: { id: string } }) => b.bloque.id)).toEqual(['rojo']);
+  });
+
+  it('GET /analitica/apoyo-gobierno: año con dos gobiernos, en orden cronológico y cada uno con su bloque', async () => {
+    const { gobiernos } = (await api.get('/analitica/apoyo-gobierno?anio=2023&alcance=todas')).body.data;
+    const resumen = gobiernos.map((g: { gobierno: { id: string }; bloque: { id: string }; votaciones: number; bloques: { bloque: { id: string }; bancas: number }[] }) => [
+      g.gobierno.id,
+      g.bloque.id,
+      g.votaciones,
+      g.bloques.map((b) => [b.bloque.id, b.bancas]),
+    ]);
+    expect(resumen).toEqual([
+      ['viejo-2019', 'rojo', 4, [['azul', 2]]],
+      ['nuevo-2023', 'verde', 1, [['rojo', 2]]],
+    ]);
+  });
+
+  it('GET /analitica/apoyo-gobierno: año sin datos y parámetros inválidos', async () => {
+    expect((await api.get('/analitica/apoyo-gobierno?anio=2001')).body).toEqual({ data: { anio: 2001, gobiernos: [] } });
+    await expect400('/analitica/apoyo-gobierno', /anio: es obligatorio/);
+    await expect400('/analitica/apoyo-gobierno?anio=1900', /anio/);
+    await expect400('/analitica/apoyo-gobierno?anio=dos', /anio/);
+    await expect400('/analitica/apoyo-gobierno?anio=2024&alcance=articulos', /alcance/);
+    await expect400('/analitica/apoyo-gobierno?anio=2024&periodo=142', /parámetro desconocido: periodo/);
   });
 
   it('GET /analitica/quorum', async () => {

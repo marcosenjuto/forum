@@ -1,16 +1,13 @@
 import { useMemo, type ReactNode } from 'react'
-import type { AlcanceApoyo } from '@/shared/api/contracts'
-import { ALCANCE_APOYO, ALCANCES_APOYO, PRIMER_ANIO_APOYO } from '@/shared/domain/dinamica'
-import { codecs, useUrlParam } from '@/shared/filters'
+import { ALCANCE_APOYO, PRIMER_ANIO_APOYO } from '@/shared/domain/dinamica'
 import { cn } from '@/shared/lib/cn'
 import { fmtInt } from '@/shared/lib/format'
-import { Card, ErrorState, MetricLabel, Segmented, Skeleton } from '@/shared/ui'
+import { Card, ErrorState, MetricLabel, Skeleton } from '@/shared/ui'
+import { useAlcanceApoyo } from '../alcance'
 import { useBloqueApoyo } from '../api/queries'
 import { apoyoPorGobierno } from '../apoyo'
+import { AlcanceSelector } from './AlcanceSelector'
 import { ApoyoDetalle } from './ApoyoDetalle'
-
-const OPCIONES = ALCANCES_APOYO.map((value) => ({ value, label: ALCANCE_APOYO[value] }))
-const alcanceCodec = codecs.enumOf(ALCANCES_APOYO)
 
 export interface ApoyoAlGobiernoProps {
   bloqueId: string
@@ -24,7 +21,7 @@ export interface ApoyoAlGobiernoProps {
  * del primer gobierno con datos ni si ese año no hubo votaciones disputadas.
  */
 export function ApoyoAlGobierno({ bloqueId, anio, loading = false }: ApoyoAlGobiernoProps) {
-  const [alcance, setAlcance] = useUrlParam<AlcanceApoyo>('alcance', alcanceCodec, 'fondo')
+  const [alcance] = useAlcanceApoyo()
   const { data, isPending, isPlaceholderData, error, refetch } = useBloqueApoyo(bloqueId, alcance)
   const conDatos = anio !== undefined && anio >= PRIMER_ANIO_APOYO
   const gobiernos = useMemo(() => (data && conDatos ? apoyoPorGobierno(data, anio) : []), [data, conDatos, anio])
@@ -66,7 +63,7 @@ export function ApoyoAlGobierno({ bloqueId, anio, loading = false }: ApoyoAlGobi
     <Card
       as="section"
       title={<MetricLabel metrica="apoyo" />}
-      actions={<Segmented size="sm" label="Qué votaciones se cuentan" options={OPCIONES} value={alcance} onChange={(value) => setAlcance(value, { resetPage: false })} />}
+      actions={<AlcanceSelector />}
     >
       {contenido}
     </Card>

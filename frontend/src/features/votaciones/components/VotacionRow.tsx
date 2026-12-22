@@ -31,7 +31,8 @@ const POSICION: Record<PosicionBloque, string> = {
 
 export interface VotacionTituloProps {
   votacion: VotacionFila
-  showDate?: boolean
+  /** Fecha en el renglón de metadatos. `'mobile'`: solo en pantallas chicas, para tablas que en las grandes tienen columna de fecha. */
+  showDate?: boolean | 'mobile'
   /** Vista de un bloque: los conteos son los de sus integrantes y se dice qué posición tomó. */
   bloque?: PosturaBloque
   /** Solo título, resultado y fecha: para filas que ya muestran otro reparto (p. ej. el de dos bloques). */
@@ -51,7 +52,7 @@ export function VotacionTitulo({ votacion, showDate = false, bloque, compact = f
       </PrefetchLink>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
         <ResultadoBadge resultado={votacion.resultado} />
-        {showDate && fecha ? <span className="num">{fecha}</span> : null}
+        {showDate && fecha ? <span className={cn('num', showDate === 'mobile' && 'md:hidden')}>{fecha}</span> : null}
         {marca}
         <TipoVotacionBadge dinamica={votacion.dinamica} />
         <AusentesBadge dinamica={votacion.dinamica} />

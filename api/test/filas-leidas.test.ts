@@ -44,9 +44,27 @@ describe('índices', () => {
     expect(await planes('/votaciones')).toHaveLength(1); // sin filtros el total ya se conoce
   });
 
-  it('/votaciones?conflicto= cuenta con el índice por tipo', async () => {
-    const [, conteo] = await planes('/votaciones?conflicto=TRANSVERSAL');
+  it('/votaciones?conflicto= con un solo tipo recorre el índice en orden y se corta al llenar la página', async () => {
+    for (const order of ['desc', 'asc']) {
+      const [lista, conteo] = await planes(`/votaciones?conflicto=TRANSVERSAL&order=${order}`);
+      expect(lista).toMatch(/SEARCH d USING (COVERING )?INDEX votacion_dinamica_tipo \(tipo=\?\)/);
+      expect(lista).toMatch(/SEARCH v USING INTEGER PRIMARY KEY/);
+      // Solo se ordena dentro de cada día: ordenar todo obligaría a leer el tipo entero.
+      expect(lista).toMatch(/TEMP B-TREE FOR (RIGHT PART|LAST 2 TERMS) OF ORDER BY/);
+      expect(lista).not.toMatch(/SCAN/);
+      expect(conteo).toMatch(/votacion_dinamica_tipo/);
+      expect(conteo).not.toMatch(/\bv\b USING/);
+    }
+  });
+
+  it('/votaciones?conflicto= con varios tipos, otro orden u otros filtros: el mismo resultado, sin el atajo', async () => {
+    const [, conteo] = await planes('/votaciones?conflicto=TRANSVERSAL,CONSENSO');
     expect(conteo).toContain('votacion_dinamica_tipo');
+    const total = async (query: string) => (await pedir(`/votaciones?${query}`)).body.meta.total;
+    expect(await total('conflicto=GOBIERNO_VS_OPOSICION')).toBe(1);
+    expect(await total('conflicto=GOBIERNO_VS_OPOSICION&sort=margen')).toBe(1);
+    expect(await total('conflicto=GOBIERNO_VS_OPOSICION&anio=2024')).toBe(1);
+    expect(await total('conflicto=GOBIERNO_VS_OPOSICION&anio=2023')).toBe(0);
   });
 
   it('/bloques/:id/apoyo lee solo las filas del bloque, por clave primaria', async () => {
@@ -177,5 +195,15 @@ describe('GET /intervenciones', () => {
       expect(new Set(rids).size).toBe(60);
       expect(ranks).toEqual([...ranks].sort((a, b) => (order === 'asc' ? a - b : b - a)));
     }
+  });
+});
+
+describe('GET /analitica/apoyo-gobierno', () => {
+  it('lee solo las filas del año y el alcance, por su índice, y cada bloque por clave primaria', async () => {
+    const [gobiernos, bloques] = await planes('/analitica/apoyo-gobierno?anio=2024');
+    expect(gobiernos).toMatch(/SCAN g/); // la tabla entera: una fila por presidencia y nombre del bloque
+    expect(bloques).toMatch(/SEARCH a USING INDEX bloque_apoyo_anual_anio \(anio=\? AND alcance=\?\)/);
+    expect(bloques).toMatch(/SEARCH b USING (PRIMARY KEY|INDEX \S+) \(bloque_id=\?\)/);
+    expect(bloques).not.toMatch(/SCAN/);
   });
 });

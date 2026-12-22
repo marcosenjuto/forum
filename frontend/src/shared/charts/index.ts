@@ -9,6 +9,7 @@ export {
   type LegendItem,
   type LegendProps,
 } from './ChartFrame'
+export { ConteosApoyo } from './ConteosApoyo'
 export { SERIES_COLORS, seriesColor } from './seriesColors'
 export { Heatmap, type HeatmapCell, type HeatmapItem, type HeatmapProps } from './Heatmap'
 export { orderByLabel, orderByMean, seriate, type HeatmapOrder } from './heatmapOrder'

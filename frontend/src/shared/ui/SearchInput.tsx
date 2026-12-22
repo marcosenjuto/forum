@@ -63,6 +63,8 @@ export function SearchInput({ label, hideLabel, value, onChange, delayMs = 300, 
           autoComplete="off"
           spellCheck={false}
           onChange={(event) => setDraft(event.target.value)}
+          // Al salir del campo no se espera el debounce: cerrar un panel lo desmonta y se perdería lo escrito.
+          onBlur={() => flush(draft)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               flush(draft)

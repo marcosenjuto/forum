@@ -1,4 +1,15 @@
-import type { AlcanceApoyo, BloqueApoyoAnual, DinamicaResumen, DinamicaVotacion, ConflictoVotacion, LadoTerceros, PosicionBloque } from '../contracts/api';
+import type {
+  AlcanceApoyo,
+  ApoyoGobiernoAnual,
+  BloqueApoyoAnual,
+  BloqueRef,
+  ConflictoVotacion,
+  DinamicaResumen,
+  DinamicaVotacion,
+  GobiernoPeriodo,
+  LadoTerceros,
+  PosicionBloque,
+} from '../contracts/api';
 import { bloqueRef, bool, type Row } from './sql';
 
 /**
@@ -102,4 +113,59 @@ export function toApoyo(r: Row): BloqueApoyoAnual {
     evaluables: r.evaluables,
     decisivas: r.decisivas,
   };
+}
+
+/** La tabla `gobiernos` entera (una fila por presidencia y nombre del bloque), en orden cronológico. */
+export const GOBIERNOS_SQL = `SELECT g.gobierno_id, g.presidencia, g.desde, g.hasta, g.bloque_id, b.nombre AS bloque, b.familia
+   FROM gobiernos g JOIN bloques b ON b.bloque_id = g.bloque_id ORDER BY g.desde`;
+
+export function toGobiernoPeriodo(r: Row): GobiernoPeriodo {
+  return {
+    id: r.gobierno_id,
+    presidencia: r.presidencia,
+    desde: r.desde,
+    hasta: r.hasta ?? null,
+    bloque: bloqueRef(r.bloque_id, r.bloque, r.familia) as BloqueRef,
+  };
+}
+
+/** Todos los bloques de un año (parámetros: año, alcance en mayúsculas), por el índice `bloque_apoyo_anual_anio`. */
+export const APOYO_ANIO_SQL = `SELECT a.*, 1.0 * (a.con + a.contra + a.abstenciones + a.ausentes) / a.votaciones AS bancas,
+        b.nombre AS bloque, b.familia, b.es_basura
+   FROM bloque_apoyo_anual a JOIN bloques b ON b.bloque_id = a.bloque_id
+  WHERE a.anio = ? AND a.alcance = ? AND a.votaciones > 0 ORDER BY bancas DESC, b.nombre`;
+
+/**
+ * Agrupa las filas de APOYO_ANIO_SQL por gobierno, en orden cronológico. El bloque del Presidente se separa del resto con
+ * todos los nombres que tuvo en ese gobierno; sus filas dicen cuántas votaciones tuvieron línea, porque sin él no la hay.
+ */
+export function apoyoDelAnio(anio: number, filas: readonly Row[], periodos: readonly GobiernoPeriodo[]): ApoyoGobiernoAnual {
+  const ids = [...new Set(periodos.map((p) => p.id))];
+  const gobiernos = ids.flatMap((id) => {
+    const nombres = periodos.filter((p) => p.id === id);
+    const propias = filas.filter((f) => f.gobierno_id === id);
+    const oficiales = propias.filter((f) => nombres.some((p) => p.bloque.id === f.bloque_id));
+    // `nombres` viene en orden cronológico: el último con votaciones ese año.
+    const actual = nombres.filter((p) => oficiales.some((f) => f.bloque_id === p.bloque.id)).at(-1);
+    if (!actual) return [];
+    return {
+      gobierno: { id, presidencia: actual.presidencia },
+      bloque: actual.bloque,
+      votaciones: oficiales.reduce((suma, f) => suma + f.votaciones, 0),
+      bloques: propias
+        .filter((f) => !oficiales.includes(f) && !f.es_basura)
+        .map((f) => ({
+          bloque: bloqueRef(f.bloque_id, f.bloque, f.familia) as BloqueRef,
+          bancas: f.bancas,
+          votaciones: f.votaciones,
+          con: f.con,
+          contra: f.contra,
+          abstenciones: f.abstenciones,
+          ausentes: f.ausentes,
+          evaluables: f.evaluables,
+          decisivas: f.decisivas,
+        })),
+    };
+  });
+  return { anio, gobiernos };
 }

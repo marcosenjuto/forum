@@ -20,9 +20,14 @@ export interface SetOptions {
   replace?: boolean
 }
 
+export interface SetFiltersOptions extends SetOptions {
+  /** Parámetros propios de la página que se borran en el mismo cambio (dos cambios seguidos de la URL se pisarían). */
+  drop?: readonly string[]
+}
+
 export interface UseFiltersResult {
   filters: GlobalFilters
-  setFilters: (patch: FiltersPatch, options?: SetOptions) => void
+  setFilters: (patch: FiltersPatch, options?: SetFiltersOptions) => void
   clearFilters: (options?: SetOptions) => void
   activeCount: number
 }
@@ -40,10 +45,11 @@ export function useFilters(): UseFiltersResult {
   const filters = useMemo(() => parseFilters(searchParams), [key])
 
   const setFilters = useCallback(
-    (patch: FiltersPatch, options?: SetOptions) => {
+    (patch: FiltersPatch, options?: SetFiltersOptions) => {
       setSearchParams(
         (prev) => {
           const next = writeFilters(mergeFilters(parseFilters(prev), patch), prev)
+          for (const param of options?.drop ?? []) next.delete(param)
           next.delete(PAGE_PARAM)
           return next
         },

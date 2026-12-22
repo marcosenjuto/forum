@@ -21,7 +21,7 @@ function renderInline(nodes: Inline[], keyPrefix = ''): ReactNode[] {
         return <em key={key}>{renderInline(node.children, `${key}-`)}</em>
       case 'code':
         return (
-          <code key={key} className="rounded-xs bg-surface-2 px-1 py-0.5 text-[0.9em]">
+          <code key={key} className="rounded-xs bg-surface-2 px-1 py-0.5 text-[0.9em] wrap-anywhere">
             {node.text}
           </code>
         )

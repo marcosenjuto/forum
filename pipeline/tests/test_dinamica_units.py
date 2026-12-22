@@ -177,7 +177,7 @@ def test_absences_that_were_enough() -> None:
 
 # --- tables -------------------------------------------------------------------------------------------
 
-def _tablas(*casos: tuple[str, str, list[Bloque]]) -> tuple[list[dict], dict[tuple, dict]]:
+def _tablas(*casos: tuple[str, str, list[Bloque]], mayoria: str = MITAD) -> tuple[list[dict], dict[tuple, dict]]:
     """`(fecha, fase, blocs)` per votación → rows of votacion_dinamica and bloque_apoyo_anual by key."""
     votaciones, cohesion = [], {name: [] for name in ("votacion_id", "bloque_id", "afirmativos", "negativos", "abstenciones",
                                                       "ausentes", "sin_votar", "posicion_mayoritaria")}
@@ -185,7 +185,7 @@ def _tablas(*casos: tuple[str, str, list[Bloque]]) -> tuple[list[dict], dict[tup
         total = lambda name: sum(getattr(b, name) for b in bloques)
         a, n = total("afirmativos"), total("negativos")
         votaciones.append({"votacion_id": str(i), "fecha_hora": f"{fecha}T10:00:00", "anio": fecha[:4], "fase": fase,
-                           "resultado": A if a > n else N, "tipo_mayoria": MITAD, "base_mayoria": EMITIDOS,
+                           "resultado": A if a > n else N, "tipo_mayoria": mayoria, "base_mayoria": EMITIDOS,
                            "presentes": str(a + n + total("abstenciones")),
                            **{name: str(total(name)) for name in ("afirmativos", "negativos", "abstenciones", "ausentes")}})
         for b in bloques:
@@ -219,6 +219,23 @@ def test_scope_consensus_and_votaciones_without_line() -> None:
     fondo, todas = (apoyo[("opo", 2018, "uno", alcance)] for alcance in (d.FONDO, d.TODAS))
     assert (fondo["votaciones"], fondo["contra"], fondo["evaluables"]) == (2, 60, 3)
     assert (todas["votaciones"], todas["contra"], todas["evaluables"]) == (5, 150, 6)
+
+
+def test_a_bloc_that_only_figures_as_not_voting_does_not_count_the_votacion() -> None:
+    gob, opo = bloque("gob", 40), bloque("opo", 0, 30)
+    _, apoyo = _tablas(("2020-05-01", "GENERAL", [gob, opo, bloque("ter", 0, 2), bloque("mudo", sin_votar=3)]),
+                       ("2020-05-01", "GENERAL", [gob, opo, bloque("ter", sin_votar=2), bloque("mudo", sin_votar=3)]),
+                       ("2020-05-01", "GENERAL", [gob, opo, bloque("ter", ausentes=1, sin_votar=1)]))      # absent does count
+    for alcance in (d.FONDO, d.TODAS):
+        assert [apoyo[("ter", 2020, "dos", alcance)][c] for c in d.APOYO_COUNTS] == [2, 2, 0, 0, 1, 2, 0]
+        assert ("mudo", 2020, "dos", alcance) not in apoyo                              # nothing to count: no row
+
+
+def test_no_row_when_nothing_was_counted() -> None:
+    sin_linea = ("2018-05-01", "GENERAL", [bloque("gob", 0, 0, 40), bloque("opo", 5, 30)])
+    _, apoyo = _tablas(sin_linea)
+    assert [apoyo[("opo", 2018, "uno", d.FONDO)][c] for c in d.APOYO_COUNTS] == [0, 0, 0, 0, 0, 1, 1]   # it can still be decisive
+    assert _tablas(sin_linea, mayoria="")[1] == {}                                                      # nor that, without its majority
 
 
 def test_december_with_two_governments_and_votes_before_the_first() -> None:

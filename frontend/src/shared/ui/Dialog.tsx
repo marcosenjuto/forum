@@ -1,6 +1,6 @@
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 
 interface OverlayProps {
@@ -65,6 +65,8 @@ export function Dialog({ open, onOpenChange, title, description, hideHeader, chi
 
 export interface DrawerProps extends OverlayProps {
   side?: 'left' | 'right' | 'bottom'
+  /** Botón que lo abre: recibe `aria-expanded` y `aria-controls`, y el foco al cerrar. */
+  trigger?: ReactElement
 }
 
 const DRAWER_SIDES = {
@@ -73,9 +75,10 @@ const DRAWER_SIDES = {
   bottom: 'inset-x-0 bottom-0 max-h-[85dvh] animate-slide-in-bottom rounded-t-xl border-t',
 } as const
 
-export function Drawer({ open, onOpenChange, title, description, hideHeader, children, footer, side = 'right' }: DrawerProps) {
+export function Drawer({ open, onOpenChange, title, description, hideHeader, children, footer, side = 'right', trigger }: DrawerProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
+      {trigger ? <RadixDialog.Trigger asChild>{trigger}</RadixDialog.Trigger> : null}
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={overlayClass} />
         <RadixDialog.Content

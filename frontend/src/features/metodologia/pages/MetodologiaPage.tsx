@@ -1,19 +1,24 @@
 import { useMemo } from 'react'
-import { useBuildInfo, useCobertura } from '@/shared/api/catalog'
+import { useBuildInfo, useCobertura, useGobiernos } from '@/shared/api/catalog'
 import type { CoberturaAnual } from '@/shared/api/contracts'
 import { StackedBars } from '@/shared/charts'
 import { METRICAS } from '@/shared/domain/metricas'
 import { fmtDecimal, fmtInt } from '@/shared/lib/format'
 import { inlineText, parseMarkdown } from '@/shared/lib/markdown'
+import { useHashScroll } from '@/shared/lib/sectionNav'
 import { Card, DataTable, ErrorState, Markdown, PageHeader, SkeletonText, type Column } from '@/shared/ui'
 import { CoberturaDatos } from '../components/CoberturaDatos'
 import { CreditosLogos } from '../components/CreditosLogos'
+import { ReglasDinamica } from '../components/ReglasDinamica'
 
 const pct = (value: number | null) => (value == null ? '—' : `${fmtDecimal(value, 1)} %`)
 
 export function MetodologiaPage() {
+  // Otras páginas enlazan a una sección (`/metodologia#dinamica`).
+  useHashScroll()
   const { data, isPending, error, refetch } = useCobertura()
   const build = useBuildInfo()
+  const gobiernos = useGobiernos()
   const anios = useMemo(() => [...(data?.anios ?? [])].sort((a, b) => b.anio - a.anio), [data])
   const indice = useMemo(() => parseMarkdown(data?.caveats).flatMap((block) => (block.type === 'heading' && block.level === 2 ? [{ id: block.id, text: inlineText(block.children) }] : [])), [data])
 
@@ -71,6 +76,8 @@ export function MetodologiaPage() {
           ))}
         </dl>
       </Card>
+
+      <ReglasDinamica gobiernos={gobiernos.data} loading={gobiernos.isPending} />
 
       <section id="cobertura" className="flex scroll-mt-28 flex-col gap-6">
         <h2 className="font-serif text-2xl font-semibold text-ink">Cobertura por año</h2>

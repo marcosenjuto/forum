@@ -244,6 +244,8 @@ def tablas(votaciones: Sequence[Mapping[str, str]], cohesion: Mapping[str, Seque
             continue
         for alcance in (FONDO, TODAS) if row["fase"] in FASES_DE_FONDO else (TODAS,):
             for b in bloques:
+                if b.votantes + b.ausentes == 0:      # only SIN_VOTAR or chairing: it took no part, for or against
+                    continue
                 total = apoyo[(b.bloque_id, int(row["anio"]), gobierno.gobierno_id, alcance)]
                 if linea is not None:
                     total["votaciones"] += 1
@@ -259,5 +261,5 @@ def tablas(votaciones: Sequence[Mapping[str, str]], cohesion: Mapping[str, Seque
     return {
         "gobiernos": {name: [getattr(g, name) or None for g in gobiernos] for name in Gobierno.__dataclass_fields__},
         "votacion_dinamica": columnas(DINAMICA_COLUMNS, filas),
-        "bloque_apoyo_anual": columnas(APOYO_COLUMNS, [(*key, *apoyo[key].values()) for key in sorted(apoyo)]),
+        "bloque_apoyo_anual": columnas(APOYO_COLUMNS, [(*key, *apoyo[key].values()) for key in sorted(apoyo) if any(apoyo[key].values())]),
     }

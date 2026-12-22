@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { blocColor } from '@/shared/lib/palette'
 import { yearOf } from '@/shared/lib/format'
-import type { Bloque, BloqueRef, BuildInfo, Catalogos, Cobertura, Distrito, Periodo } from './contracts'
+import type { Bloque, BloqueRef, BuildInfo, Catalogos, Cobertura, Distrito, GobiernoPeriodo, Periodo } from './contracts'
 import { useApiList, useApiQuery } from './hooks'
 
 /** Los catálogos y la cobertura solo cambian al reconstruir la base: se piden una vez por sesión. */
@@ -26,6 +26,11 @@ export function useDistritos() {
 
 export function usePeriodos() {
   return useApiList<Periodo>('/periodos', { limit: 500, sort: 'inicio', order: 'desc' }, ESTABLE)
+}
+
+/** Qué bloque se toma como el del Presidente en cada período, en orden cronológico. Solo lo usa Metodología. */
+export function useGobiernos() {
+  return useApiQuery<GobiernoPeriodo[]>('/gobiernos', {}, ESTABLE)
 }
 
 export type BlocColorFn = (bloque: Pick<BloqueRef, 'id' | 'nombre'> & { familia?: string | null } | null | undefined) => string

@@ -1,4 +1,4 @@
-import type { Comparacion, Mapa, MetricaRanking, QuorumPunto, RankingFila, ReunionStats, SimilitudBloques, SimilitudPersonas, VotacionDePar } from '@/shared/api/contracts'
+import type { AlcanceApoyo, ApoyoGobiernoAnual, Comparacion, Mapa, MetricaRanking, QuorumPunto, RankingFila, ReunionStats, SimilitudBloques, SimilitudPersonas, VotacionDePar } from '@/shared/api/contracts'
 import { useApiList, useApiPage, useApiQuery } from '@/shared/api/hooks'
 import type { QueryParams } from '@/shared/lib/api'
 import { useAnios } from '@/shared/api/catalog'
@@ -23,6 +23,11 @@ export function useSimilitudBloques(params: QueryParams, enabled = true) {
 /** Las votaciones comparables entre dos bloques (las que cuenta la celda de la matriz), de la más reciente a la más vieja. */
 export function useVotacionesDePar(params: { bloqueId: [string, string]; anio: number; coinciden?: boolean; page: number; limit: number }) {
   return useApiPage<VotacionDePar>('/analitica/similitud/bloques/votaciones', params)
+}
+
+/** Todos los bloques de un año frente a cada gobierno que hubo. Sin año no pide nada. */
+export function useApoyoGobierno(anio: number | undefined, alcance: AlcanceApoyo) {
+  return useApiQuery<ApoyoGobiernoAnual>(anio === undefined ? null : '/analitica/apoyo-gobierno', { anio, alcance })
 }
 
 export function useSimilitudPersonas(params: QueryParams, enabled = true) {

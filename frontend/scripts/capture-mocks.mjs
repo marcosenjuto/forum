@@ -26,6 +26,7 @@ const ENDPOINTS = [
   ['/meta/cobertura', (d) => ({ ...d, caveats: `${(d.caveats ?? '').slice(0, 1800)}\n` })],
   ['/periodos?limit=6&sort=inicio&order=desc'],
   ['/distritos?limit=24'],
+  ['/gobiernos'],
   // Con `anio` cada fila trae `stats` (la misma respuesta sirve de catálogo de bloques).
   [`/bloques?limit=12&activo=true&anio=${ANIO}&sort=miembros&order=desc`],
   [`/bloques/${BLOQUE}`, (d) => ({ ...d, miembros: cut(d.miembros, 12) })],
@@ -59,6 +60,7 @@ const ENDPOINTS = [
     },
   ],
   [`/analitica/similitud/bloques/votaciones?anio=${ANIO}&bloqueId=${BLOQUE},union-por-la-patria&limit=4`],
+  [`/analitica/apoyo-gobierno?anio=${ANIO}`],
   [
     `/analitica/similitud/personas?anio=${ANIO}&bloqueId=${BLOQUE}`,
     (d) => {

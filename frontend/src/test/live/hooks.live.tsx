@@ -4,14 +4,14 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { useComparacion, useMapa, useQuorumReuniones, useQuorumVotaciones, useRanking, useSimilitudBloques, useSimilitudPersonas } from '@/features/analisis/api/queries'
+import { useApoyoGobierno, useComparacion, useMapa, useQuorumReuniones, useQuorumVotaciones, useRanking, useSimilitudBloques, useSimilitudPersonas } from '@/features/analisis/api/queries'
 import { useBloque, useBloqueApoyo, useBloqueCohesion, useBloques } from '@/features/bloques/api/queries'
 import { useDiputado, useDiputadoIntervenciones, useDiputadoAsistencia, useDiputadoSimilares, useDiputadosIndicadores, useDiputadoStats, useDiputadoStatsPeriodo, useDiputadoVotos, usePadron } from '@/features/diputados/api/queries'
 import { useIntervencion, useIntervenciones } from '@/features/intervenciones/api/queries'
 import { useProyecto, useProyectos } from '@/features/proyectos/api/queries'
 import { useReunion, useReunionAsistencia, useReunionAsistenciaDiario, useReuniones } from '@/features/sesiones/api/queries'
 import { useHemiciclo, useVotacion, useVotaciones, useVotacionVotos } from '@/features/votaciones/api/queries'
-import { useBloquesCatalogo, useBuildInfo, useCatalogos, useCobertura, useDistritos, usePeriodos } from '@/shared/api/catalog'
+import { useBloquesCatalogo, useBuildInfo, useCatalogos, useCobertura, useDistritos, useGobiernos, usePeriodos } from '@/shared/api/catalog'
 import type { AsistenciaDePersona, BloqueListado, Catalogos, PersonaListada, SearchResults, VotoDePersona, VotoDeVotacion } from '@/shared/api/contracts'
 import { useApiQuery } from '@/shared/api/hooks'
 import { isApiError } from '@/shared/lib/api'
@@ -64,6 +64,7 @@ const CASES: Case[] = [
   { page: 'Shell', name: '/search?q=stolbizer', hook: () => useApiQuery<SearchResults>('/search', { q: 'stolbizer', limit: 5 }), check: (d: SearchResults) => expect(d.personas.length).toBeGreaterThan(0) },
   { page: 'Filtros', name: '/bloques (catálogo)', hook: () => useBloquesCatalogo(), check: (d: unknown[]) => expect(d.length).toBeGreaterThan(200) },
   { page: 'Filtros', name: '/distritos', hook: () => useDistritos(), check: (d: unknown[]) => expect(d.length).toBe(24) },
+  { page: 'Metodología', name: '/gobiernos', hook: () => useGobiernos(), check: (d: unknown[]) => expect(d.length).toBeGreaterThanOrEqual(5) },
   { page: 'Filtros', name: '/periodos', hook: () => usePeriodos(), check: (d: unknown[]) => expect(d.length).toBeGreaterThan(20) },
   { page: 'Filtros', name: '/personas?q=sto (búsqueda remota)', hook: () => usePadron({ q: 'sto', limit: 20 }), check: rows() },
   { page: 'Inicio', name: '/analitica/hemiciclo?fecha=', hook: () => useHemiciclo({ fecha: '2025-06-01' }), check: (d: { bancas: unknown[]; total: number }) => (expect(d.total).toBe(257), expect(d.bancas.length).toBeGreaterThan(200)) },
@@ -273,6 +274,7 @@ const CASES: Case[] = [
   { page: 'Proyecto', name: '/proyectos/:id', hook: () => useProyecto('HCDN294910'), check: (d: { expediente: string }) => expect(d.expediente).toBe('4981-D-2026') },
   { page: 'Proyecto', name: '/intervenciones?expediente=', hook: () => useIntervenciones({ expediente: '6237-D-2024', page: 1, limit: 10 }) },
   { page: 'Análisis', name: '/analitica/similitud/bloques?periodo=', hook: () => useSimilitudBloques({ periodo: 142, minComparables: 30, minMiembros: 3 }), check: (d: { bloques: unknown[] }) => expect(d.bloques.length).toBeGreaterThan(3) },
+  { page: 'Análisis', name: '/analitica/apoyo-gobierno (año con dos gobiernos)', hook: () => useApoyoGobierno(2019, 'fondo'), check: (d: { gobiernos: { bloques: unknown[] }[] }) => (expect(d.gobiernos).toHaveLength(2), d.gobiernos.forEach((g) => expect(g.bloques.length).toBeGreaterThan(10))) },
   { page: 'Análisis', name: '/analitica/similitud/personas', hook: () => useSimilitudPersonas({ anio: ANIO, bloqueId: [B], minComparables: 30, max: 150 }), check: (d: { personas: unknown[]; truncado: boolean }) => (expect(d.personas.length).toBeGreaterThan(10), expect(d.truncado).toBe(false)) },
   { page: 'Análisis', name: '/analitica/mapa', hook: () => useMapa({ anio: ANIO }), check: (d: { puntos: unknown[]; varianzaExplicada: number }) => (expect(d.puntos.length).toBeGreaterThan(200), expect(d.varianzaExplicada).toBeGreaterThan(0)) },
   { page: 'Análisis', name: '/analitica/mapa (1995)', hook: () => useMapa({ anio: 1995 }), check: (d: { puntos: unknown[] }) => expect(d.puntos.length).toBeGreaterThan(50) },

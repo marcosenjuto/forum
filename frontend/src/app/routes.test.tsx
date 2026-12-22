@@ -87,12 +87,13 @@ const CASES: Case[] = [
   { path: `/proyectos/${IDS.proyecto}`, heading: displayTitle(payload<{ titulo: string }>('/proyectos/:id').titulo), settled: 'Tratamiento en el recinto', calls: [`/proyectos/${IDS.proyecto}`, '/intervenciones'] },
   { path: '/analisis', heading: 'Análisis', settled: /Coincidencia entre bloques, 2026/, calls: ['/analitica/similitud/bloques'] },
   { path: `/analisis/similitud?nivel=diputados&bloqueId=${IDS.bloque}&anio=2025`, heading: 'Análisis', settled: /Coincidencia entre diputados, 2025/, calls: ['/analitica/similitud/personas'] },
+  { path: '/analisis/apoyo?anio=2025', heading: 'Análisis', settled: '35 votaciones', calls: ['/analitica/apoyo-gobierno'] },
   { path: '/analisis/mapa?anio=2025', heading: 'Análisis', settled: /Los ejes no son etiquetas ideológicas/, calls: ['/analitica/mapa'] },
   { path: '/analisis/rankings?metrica=palabras&anio=2025', heading: 'Análisis', settled: 'Palabras, 2025', calls: ['/analitica/rankings'] },
   { path: '/analisis/quorum?anio=2025', heading: 'Análisis', settled: /Sesiones con alguna votación registrada sin quórum \(\d+\)/, calls: ['/analitica/quorum', '/votaciones'] },
   { path: '/analisis/comparar', heading: 'Análisis', settled: 'Elegí entre 2 y 5 diputados', calls: [] },
   { path: `/analisis/comparar?personaId=${IDS.persona}&personaId=${IDS.personaB}`, heading: 'Análisis', settled: /169 diferencias entre/, calls: ['/analitica/comparar'] },
-  { path: '/metodologia', heading: 'Metodología', settled: 'Limitaciones conocidas de los datos', calls: ['/meta/cobertura'] },
+  { path: '/metodologia', heading: 'Metodología', settled: 'Limitaciones conocidas de los datos', calls: ['/meta/cobertura', '/gobiernos'] },
   { path: '/_kit', heading: 'Catálogo de componentes', settled: 'Matriz de calor', calls: [] },
 ]
 
@@ -162,6 +163,18 @@ describe('rutas', () => {
     await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
     expect(screen.getByText('e329e22f')).toBeInTheDocument()
     expect(screen.getByText(/antes de esa fecha, la identidad de muchos votantes se reconstruye desde las actas/)).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Bloque del gobierno en cada período' })).toHaveTextContent(/Mauricio Macri.*Javier Milei/)
+  })
+
+  it('Metodología sin /gobiernos: solo falta la lista de presidencias', async () => {
+    apiMock.override('/gobiernos', 500, { error: { statusCode: 500, code: 'INTERNAL', message: ['falló'], path: '/api/v1/gobiernos' } })
+    const { queryClient } = renderRoute('/metodologia')
+    expect((await screen.findAllByText('Limitaciones conocidas de los datos', undefined, { timeout: 25_000 })).length).toBeGreaterThan(0)
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 25_000 })
+    expect(screen.getByRole('heading', { name: 'Línea del gobierno' })).toBeInTheDocument()
+    expect(screen.getByText('e329e22f')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Bloque del gobierno en cada período' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('las listas piden página, límite y orden al servidor; nunca listas sin tope', async () => {
@@ -320,7 +333,7 @@ describe('rutas', () => {
     // Análisis muestra la coincidencia entre bloques ahí mismo y accesos compactos al resto de las herramientas.
     const analisis = screen.getByRole('region', { name: 'Análisis' })
     expect(within(analisis).getByRole('heading', { name: /^Coincidencia entre bloques, \d{4}$/ })).toBeInTheDocument()
-    for (const herramienta of ['Mapa político', 'Rankings', 'Quórum', 'Comparar diputados']) expect(within(analisis).getByRole('link', { name: new RegExp(herramienta) })).toBeInTheDocument()
+    for (const herramienta of ['Apoyo al gobierno', 'Mapa político', 'Rankings', 'Quórum', 'Comparar diputados']) expect(within(analisis).getByRole('link', { name: new RegExp(herramienta) })).toBeInTheDocument()
     // El pie sigue enlazando a las páginas completas, en el orden del menú.
     const pie = screen.getByRole('navigation', { name: 'Secciones' })
     expect(within(pie).getByRole('link', { name: 'Diputados' })).toHaveAttribute('href', '/diputados')

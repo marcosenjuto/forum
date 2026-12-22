@@ -113,8 +113,9 @@ al 76 % del límite: si crece, lo primero a mover a una tercera base es `similit
   en dos partes: `0005` agrega el índice de búsqueda nuevo, se publica el Worker, y `0006` borra el
   viejo y los índices sin uso. `0007` solo agrega las tablas de dinámica política (`gobiernos`,
   `votacion_dinamica`, `bloque_apoyo_anual`); las llena el delta. `GET /votaciones` y
-  `GET /votaciones/:id` leen las dos primeras y `GET /bloques/:id/apoyo`, la primera y la última: el Worker
-  se publica **después** de `0007`, o responden 500.
+  `GET /votaciones/:id` leen las dos primeras; `GET /bloques/:id/apoyo` y `GET /analitica/apoyo-gobierno`, la primera y
+  la última; `GET /gobiernos`, la primera: el Worker se publica **después** de `0007`, o responden 500. `gobiernos` no
+  va en `/meta/cobertura`, que piden todas las pantallas, para que ese error no alcance a todo el sitio.
 - **Estadísticas del planificador** (`sqlite_stat1`). Sin ellas SQLite elige mal en varias consultas:
   `/personas/:id/similares` lee 112 361 filas en vez de 2 555, `/proyectos?conVotacion=true` 16 319 en
   vez de 2 271. La base construida las trae (`ANALYZE`); en D1 las calcula `PRAGMA optimize`, al final
@@ -340,6 +341,7 @@ predeterminada; ↓ = descendente por defecto).
 |---|---|
 | `GET /periodos` `[lista]` | (inicio, fin, numero). Filtros de tiempo. |
 | `GET /distritos` `[lista]` | (nombre, bancas, id). `q`. |
+| `GET /gobiernos` | `GobiernoPeriodo[]`: qué bloque se toma como el del Presidente en cada período, en orden cronológico. Una presidencia tiene más de una fila si su bloque cambió de nombre. Sin parámetros ni paginación. |
 | `GET /interbloques` `[lista]` | (nombre, miembros). Incluye `miembros`. Es una foto (`esSnapshot`), no una serie histórica. `personaId`, `bloqueId`. |
 
 ### 5.3 Personas
@@ -405,7 +407,9 @@ las votaciones disputadas (ni `CONSENSO` ni `SIN_DATOS`) desde el 10-12-2007; un
   mismo); la API lo devuelve igual y es la pantalla la que no lo muestra.
 - `decisivas` de `evaluables`: en cuántas aportó los votos que cambiaban el resultado, entre las disputadas con mayoría
   requerida conocida. `evaluables` no exige que el gobierno haya tenido posición: puede superar a `votaciones`.
+- Una votación en la que el bloque solo figura presidiendo o "sin votar" no le cuenta, ni en `votaciones` ni en `evaluables`.
 - Para varios años se suman los conteos; promediar los porcentajes da otra cosa.
+- Para comparar todos los bloques de un año: `GET /analitica/apoyo-gobierno` (§5.9).
 
 ### 5.5 Votaciones
 
@@ -460,12 +464,13 @@ atribuir a nadie (se conserva `nombreImpreso`).
 ### 5.9 Analítica
 
 Todos aceptan `anio` **o** `periodo` (los dos juntos es `400`). Sin ninguno, usan el último año
-con datos.
+con datos. La excepción es `/analitica/apoyo-gobierno`: `anio` es obligatorio y no acepta `periodo`.
 
 | Ruta | Notas |
 |---|---|
 | `GET /analitica/similitud/bloques` | Matriz de coincidencia entre bloques. `minMiembros`, `minComparables` (30). `bloqueId`: con **uno solo** devuelve todos los pares en los que participa (y en `bloques`, él y sus contrapartes); con **dos o más**, la matriz restringida a los listados; sin ninguno, todos los del año. |
 | `GET /analitica/similitud/bloques/votaciones` `[lista]` | Las votaciones detrás de un par de la matriz (`VotacionDePar`: la votación, cómo votó cada bloque y `coinciden`). `bloqueId` (exactamente 2; `a` y `b` salen en ese orden), `coinciden=true|false`. Mismo criterio que la matriz: `meta.total` es `comparables` del par y, con `coinciden=true`, `coincidencias`. No aplica `minComparables`. `meta` incluye `AnioResuelto`. |
+| `GET /analitica/apoyo-gobierno` | `ApoyoGobiernoAnual`: todos los bloques de un año frente a cada gobierno que hubo (dos si cambió ese año), en orden cronológico. `anio` (obligatorio), `alcance=fondo` (por defecto) o `todas`. Mismos conteos que `/bloques/:id/apoyo`; `bancas` es el promedio por votación (las cuatro partes sobre `votaciones`). `bloque` es el del Presidente y no va en `bloques`; si ese año cambió de nombre (2017: UNION PRO y PRO) no va ninguno de los dos, `bloque` es el último y `votaciones` suma las de ambos. Sin los `esBasura`. Un año sin votaciones comparables da `gobiernos: []`. |
 | `GET /analitica/similitud/personas` | Matriz entre personas. `bloqueId`, `distritoId`, `personaId`, `minComparables` (30), `max` (tope de personas, 150; `truncado` avisa si se recortó). |
 | `GET /analitica/mapa` | Coordenadas 2D de cada persona, con varianza explicada por eje y bloques ancla. `bloqueId`, `distritoId`, `personaId`. |
 | `GET /analitica/rankings` `[lista]` | `metrica=presentismo|asistencia|lealtad|rebeldias|intervenciones|palabras|ausencias`, `order`, `minVotaciones` (30), `bloqueId`, `distritoId`, `personaId`, `q`. `meta` incluye `anio`/`periodo`, `metrica` y `minVotaciones`. |

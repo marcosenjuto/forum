@@ -146,6 +146,16 @@ export interface Cobertura {
 
 // ── Catálogos ───────────────────────────────────────────────────────────────
 
+/** Un tramo de una presidencia con el nombre que tenía el bloque del partido del Presidente: si cambió, hay más de uno. */
+export interface GobiernoPeriodo {
+  id: string;
+  presidencia: string;
+  desde: ISODate;
+  /** null: en funciones. */
+  hasta: ISODate | null;
+  bloque: BloqueRef;
+}
+
 export interface Periodo {
   id: string;
   numero: number;
@@ -271,6 +281,27 @@ export interface BloqueApoyoAnual {
   evaluables: number;
   /** De las evaluables, en cuántas aportó al lado ganador los votos que alcanzaban para cambiar el resultado. */
   decisivas: number;
+}
+
+/** Un bloque frente a un gobierno en un año, para compararlo con los demás. */
+export interface ApoyoDeBloque extends Omit<BloqueApoyoAnual, 'anio' | 'gobierno' | 'oficialista'> {
+  bloque: BloqueRef;
+  /** Promedio de bancas por votación: las cuatro partes sobre `votaciones`. Sin quien preside ni quien figura sin votar. */
+  bancas: number;
+}
+
+/** Todos los bloques de un año frente a cada gobierno que hubo. Vacío si ese año no hubo votaciones comparables. */
+export interface ApoyoGobiernoAnual {
+  anio: number;
+  gobiernos: {
+    gobierno: { id: string; presidencia: string };
+    /** Bloque del partido del Presidente; si ese año cambió de nombre, el último. */
+    bloque: BloqueRef;
+    /** Las que tuvieron línea del gobierno, con cualquiera de esos nombres. */
+    votaciones: number;
+    /** Sin el del Presidente ni los `esBasura`, de más a menos bancas. */
+    bloques: ApoyoDeBloque[];
+  }[];
 }
 
 // ── Personas ────────────────────────────────────────────────────────────────

@@ -1,9 +1,8 @@
 import type { BloqueApoyoAnual } from '@/shared/api/contracts'
-import { StackedShareBar } from '@/shared/charts'
+import { ConteosApoyo, StackedShareBar } from '@/shared/charts'
 import { proporcionApoyo, segmentosApoyo } from '@/shared/domain/dinamica'
 import { cn } from '@/shared/lib/cn'
 import { fmtPct, plural } from '@/shared/lib/format'
-import { ConteosApoyo } from './ConteosApoyo'
 
 /** Un año del bloque frente a un gobierno: barra fina y % con el gobierno o, con pocas votaciones, solo los números. */
 export function ApoyoAnioRow({ fila, actual }: { fila: BloqueApoyoAnual; actual: boolean }) {

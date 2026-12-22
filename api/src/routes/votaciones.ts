@@ -136,7 +136,6 @@ export function registerVotaciones(app: App) {
       );
     }
     w.inList('v.resultado', q.resultado);
-    w.inList('d.tipo', q.conflicto);
     if (q.tipoMayoria) w.add('instr(lower(v.tipo_mayoria), lower(?)) > 0', q.tipoMayoria);
     if (q.tipo) w.add('v.tipo = ?', q.tipo);
     if (q.quorum !== undefined) w.add('v.quorum = ?', q.quorum ? 1 : 0);
@@ -145,15 +144,24 @@ export function registerVotaciones(app: App) {
     if (q.grupo) w.add('v.grupo = ?', q.grupo);
     if (q.proyectoId) w.add('v.votacion_id IN (SELECT votacion_id FROM votacion_expedientes WHERE proyecto_id = ?)', q.proyectoId);
     const porConflicto = Boolean(q.conflicto?.length);
+    const soloConflicto = porConflicto && w.isEmpty;
+    // Un solo tipo, sin más filtros y por fecha: el índice (tipo, fecha, votacion_id) ya da el orden y la lista se corta al
+    // llenar la página. `d.fecha` es el día de `v.fecha_hora`, así que el orden es el mismo. Con IN habría que leer todo el
+    // tipo y ordenarlo, o recorrer todas las votaciones; con otros filtros conviene que SQLite elija por dónde empezar.
+    const enOrdenDelIndice = soloConflicto && q.conflicto?.length === 1 && p.sort === 'fecha';
+    if (enOrdenDelIndice) w.add('d.tipo = ?', q.conflicto?.[0]);
+    else w.inList('d.tipo', q.conflicto);
     const result = await paged(
       c.env.DB,
       {
         select: `${VOTACION_COLS}, ${DINAMICA_COLS}`,
         from: `votaciones v ${porConflicto ? DINAMICA_JOIN_FILTRO : DINAMICA_JOIN}`,
         where: w,
-        page: p,
-        // El conteo solo necesita la dinámica si se filtra por ella.
-        countSql: `SELECT count(*) AS n FROM votaciones v ${porConflicto ? DINAMICA_JOIN_FILTRO : ''} ${w.sql}`,
+        page: enOrdenDelIndice ? { ...p, orderBy: `d.fecha ${p.order}, ${p.orderBy}` } : p,
+        // El conteo solo necesita la dinámica si se filtra por ella, y nada más que ella si es el único filtro.
+        countSql: soloConflicto
+          ? `SELECT count(*) AS n FROM votacion_dinamica d ${w.sql}`
+          : `SELECT count(*) AS n FROM votaciones v ${porConflicto ? DINAMICA_JOIN_FILTRO : ''} ${w.sql}`,
         knownTotal: w.isEmpty ? tableRows(c, 'votaciones') : undefined,
       },
       (r): VotacionResumen => ({ ...toVotacion(r), dinamica: toDinamicaResumen(r) }),

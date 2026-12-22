@@ -1,8 +1,8 @@
 import { APOYO, PARTES_APOYO, type ConteoApoyo } from '@/shared/domain/dinamica'
-import { SwatchLabel } from '@/shared/charts'
 import { fmtInt } from '@/shared/lib/format'
+import { SwatchLabel } from './SwatchLabel'
 
-/** Las cuatro partes en números, en el orden y con los colores de la barra: para un año con pocas votaciones. */
+/** Las cuatro partes en números, en el orden y con los colores de la barra: para cuando hay pocas votaciones. */
 export function ConteosApoyo({ conteo }: { conteo: ConteoApoyo }) {
   return (
     <ul className="num flex min-w-0 flex-wrap items-center gap-x-3">

@@ -1,4 +1,4 @@
-export { FilterBar, type FilterBarProps, type FilterField, type FilterOptions } from './FilterBar'
+export { FilterBar, type FilterBarProps, type FilterField, type FilterOptions, type PageFilter } from './FilterBar'
 export {
   codecs,
   countActiveFilters,
@@ -17,4 +17,4 @@ export {
   type FiltersPatch,
   type GlobalFilters,
 } from './serialization'
-export { useFilters, usePageParam, useUrlParam, type SetOptions, type UrlParamOptions, type UseFiltersResult } from './useFilters'
+export { useFilters, usePageParam, useUrlParam, type SetFiltersOptions, type SetOptions, type UrlParamOptions, type UseFiltersResult } from './useFilters'

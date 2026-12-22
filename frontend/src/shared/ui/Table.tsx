@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Skeleton } from './Skeleton'
+import { SortSelect } from './SortSelect'
 import { EmptyState, ErrorState } from './States'
 
 export type SortDir = 'asc' | 'desc'
@@ -23,6 +24,8 @@ export interface Column<T> {
   sortable?: boolean
   /** Dirección al ordenar por primera vez (las métricas suelen arrancar en `desc`). */
   sortFirst?: SortDir
+  /** Nombre de cada sentido en el selector de orden de pantallas chicas (`mobileSort`): "Más recientes". */
+  sortLabels?: Record<SortDir, string>
   /** Clase de ancho (`w-40`, `min-w-56`). */
   width?: string
   /** Visibilidad responsive (`hidden md:table-cell`). */
@@ -38,6 +41,11 @@ export interface DataTableProps<T> {
   rowKey: (row: T) => string | number
   sort?: SortState | null
   onSortChange?: (sort: SortState) => void
+  /**
+   * En pantallas chicas cambia la fila de encabezados por un selector de orden. Para tablas que ahí muestran una sola
+   * columna: sin las demás a la vista no habría cómo ordenar por ellas.
+   */
+  mobileSort?: boolean
   /** Primera carga: muestra filas esqueleto con la misma altura que las reales. */
   loading?: boolean
   /** Recarga con datos previos visibles: atenúa el cuerpo. */
@@ -67,6 +75,7 @@ export function DataTable<T>({
   rowKey,
   sort,
   onSortChange,
+  mobileSort = false,
   loading = false,
   fetching = false,
   error,
@@ -90,9 +99,17 @@ export function DataTable<T>({
       style={maxHeight ? { maxHeight } : undefined}
       aria-busy={loading || fetching || undefined}
     >
+      {mobileSort && sort && onSortChange ? (
+        <SortSelect
+          columns={columns}
+          sort={sort}
+          onSortChange={onSortChange}
+          className="flex items-center justify-between gap-3 border-b border-line-strong px-3 py-1 md:hidden"
+        />
+      ) : null}
       <table className="w-full border-separate border-spacing-0 text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead>
+        <thead className={mobileSort ? 'hidden md:table-header-group' : undefined}>
           <tr>
             {columns.map((column) => {
               const active = sort?.id === column.id

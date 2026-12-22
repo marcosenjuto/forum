@@ -1,5 +1,6 @@
 import type { Distrito, Interbloque, Periodo } from '../contracts/api';
-import type { App } from '../lib/context';
+import { ok, type App } from '../lib/context';
+import { GOBIERNOS_SQL, toGobiernoPeriodo } from '../lib/dinamica';
 import { resolvePage, WIDE_LIMITS, type SortOptions } from '../lib/pagination';
 import { commonShape, combineWindow, parseQuery } from '../lib/query';
 import { all, bloqueRef, paged, Where } from '../lib/sql';
@@ -53,6 +54,12 @@ export function registerCatalogos(app: App) {
       bancas: r.bancas,
     }));
     return c.json(result);
+  });
+
+  // Sin paginar: son un puñado de filas. En ruta propia para que solo dependa de `gobiernos` la pantalla que la muestra.
+  app.get('/gobiernos', async (c) => {
+    parseQuery(c.req.url, {});
+    return ok(c, (await all(c.env.DB, GOBIERNOS_SQL)).map(toGobiernoPeriodo));
   });
 
   app.get('/interbloques', async (c) => {

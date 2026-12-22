@@ -17,6 +17,16 @@ export const CONFLICTO: Record<ConflictoVotacion, { label: string; regla: string
   SIN_DATOS: { label: 'Sin datos', regla: 'El acta no trae los votos.' },
 }
 
+/** Orden en que se prueban las reglas: cada votación queda en la primera que cumple. */
+export const ORDEN_CONFLICTO = [
+  'SIN_DATOS',
+  'CONSENSO',
+  'TRANSVERSAL',
+  'GOBIERNO_VS_OPOSICION',
+  'GOBIERNO_Y_OPOSICION',
+  'SIN_ALINEAMIENTO',
+] as const satisfies readonly ConflictoVotacion[]
+
 export const TERCEROS: Record<LadoTerceros, string> = {
   GOBIERNO: 'mayormente con el gobierno',
   OPOSICION: 'mayormente contra el gobierno',

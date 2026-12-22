@@ -1,9 +1,10 @@
-import { SlidersHorizontal, X } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { Fragment, useMemo, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { fmtDate } from '@/shared/lib/format'
 import { useMediaQuery } from '@/shared/lib/hooks'
-import { Button, DateRange, Drawer, MultiSelect, SearchInput, Select, type ComboOption, type SelectOption } from '@/shared/ui'
+import { DateRange, MultiSelect, SearchInput, Select, type ComboOption, type SelectOption } from '@/shared/ui'
+import { FilterDrawer } from './FilterDrawer'
 import { countActiveFilters, type FilterKey, type FiltersPatch, type GlobalFilters } from './serialization'
 import { useFilters } from './useFilters'
 
@@ -22,8 +23,17 @@ export interface FilterOptions {
   maxFecha?: string
 }
 
+/** Filtro propio de una página: un parámetro de la URL que no es uno de los globales. */
+export interface PageFilter {
+  /** Clave en la URL. Quitar el filtro la borra, y sin la clave la página usa su valor por defecto. */
+  param: string
+  /** Texto de su etiqueta cuando está filtrando ("Rechazadas"); `null` si no filtra. */
+  active: string | null
+  control: ReactNode
+}
+
 export interface FilterBarProps {
-  /** Qué controles muestra esta página, en orden. */
+  /** Qué controles muestra esta página, en orden. Si no hay `q`, el primero queda a la vista en pantallas chicas. */
   fields: readonly FilterField[]
   options?: FilterOptions
   optionsLoading?: boolean
@@ -31,7 +41,9 @@ export interface FilterBarProps {
   qPlaceholder?: string
   /** Búsqueda remota de diputados (cuando la lista completa no entra en memoria). */
   onPersonaSearch?: (query: string) => void
-  /** Controles propios de la página (orden, vista…), a la derecha de los filtros. */
+  /** Filtros propios de la página, después de los globales. En pantallas chicas van al panel, con su etiqueta si están activos. */
+  pageFilters?: readonly PageFilter[]
+  /** Controles de la página que no son filtros (orden, vista…), a la derecha de los filtros. Siempre a la vista. */
   children?: ReactNode
   className?: string
 }
@@ -50,7 +62,11 @@ interface Chip {
   key: string
   label: string
   patch: FiltersPatch
+  /** Parámetros propios de la página que quita. */
+  drop?: readonly string[]
 }
+
+const NO_PAGE_FILTERS: readonly PageFilter[] = []
 
 function labelOf<V extends string | number>(options: ReadonlyArray<{ value: V; label: string }> | undefined, id: V, fallback: string): string {
   return options?.find((option) => option.value === id)?.label ?? `${fallback} ${id}`
@@ -101,7 +117,8 @@ function buildChips(filters: GlobalFilters, fields: readonly FilterField[], opti
 /**
  * Barra de filtros globales. Lee y escribe la URL a través de `useFilters`, así que no recibe estado:
  * cada página declara qué campos usa y de dónde salen las opciones.
- * En pantallas chicas los controles se mueven a un panel inferior; la búsqueda queda siempre a la vista.
+ * En pantallas chicas los controles se mueven a un panel inferior; quedan a la vista la búsqueda (o el primer campo, si
+ * la página no tiene), la cantidad de filtros del panel y una etiqueta por filtro activo.
  */
 export function FilterBar({
   fields,
@@ -110,20 +127,26 @@ export function FilterBar({
   qLabel = 'Buscar',
   qPlaceholder = 'Buscar…',
   onPersonaSearch,
+  pageFilters = NO_PAGE_FILTERS,
   children,
   className,
 }: FilterBarProps) {
   const { filters, setFilters } = useFilters()
   const isDesktop = useMediaQuery('(min-width: 768px)')
-  const [drawerOpen, setDrawerOpen] = useState(false)
 
   const activeKeys = useMemo(() => fields.flatMap((field) => FIELD_KEYS[field]), [fields])
-  const chips = useMemo(() => buildChips(filters, fields, options), [filters, fields, options])
-  const panelFields = fields.filter((field) => field !== 'q')
-  const panelCount = countActiveFilters(
-    filters,
-    activeKeys.filter((key) => key !== 'q'),
+  // En escritorio los controles propios están a la vista y se limpian ahí mismo; en el panel no se verían.
+  const ownActive = useMemo(() => (isDesktop ? [] : pageFilters.filter((filter) => filter.active !== null)), [isDesktop, pageFilters])
+  const chips = useMemo<Chip[]>(
+    () => [
+      ...buildChips(filters, fields, options),
+      ...ownActive.map(({ param, active }) => ({ key: `propio-${param}`, label: active ?? '', patch: {}, drop: [param] })),
+    ],
+    [filters, fields, options, ownActive],
   )
+  const lead = fields.includes('q') ? 'q' : fields[0]
+  const panelFields = fields.filter((field) => field !== lead)
+  const panelCount = countActiveFilters(filters, panelFields.flatMap((field) => FIELD_KEYS[field])) + ownActive.length
 
   const anioOptions = useMemo(() => (options.anios ?? []).map((anio) => ({ value: anio, label: String(anio) })), [options.anios])
 
@@ -134,10 +157,12 @@ export function FilterBar({
       else if (key === 'q') patch.q = ''
       else patch[key] = undefined
     }
-    setFilters(patch)
+    setFilters(patch, { drop: ownActive.map((filter) => filter.param) })
   }
 
-  function renderField(field: FilterField, stacked: boolean): ReactNode {
+  /** Ancho propio en la barra; en pantallas chicas, el que queda al lado del botón o el del panel entero. */
+  function renderField(field: FilterField, place: 'bar' | 'lead' | 'panel'): ReactNode {
+    const width = (bar: string) => (place === 'bar' ? bar : place === 'lead' ? 'min-w-0 flex-1' : undefined)
     switch (field) {
       case 'anio':
         return (
@@ -148,7 +173,7 @@ export function FilterBar({
             options={anioOptions}
             value={filters.anio ?? null}
             onChange={(anio) => setFilters({ anio: anio ?? undefined })}
-            className={stacked ? undefined : 'w-28'}
+            className={width('w-28')}
           />
         )
       case 'periodo':
@@ -160,7 +185,7 @@ export function FilterBar({
             options={options.periodos ?? []}
             value={filters.periodo ?? null}
             onChange={(periodo) => setFilters({ periodo: periodo ?? undefined })}
-            className={stacked ? undefined : 'w-44'}
+            className={width('w-44')}
           />
         )
       case 'fechas':
@@ -171,7 +196,7 @@ export function FilterBar({
             min={options.minFecha}
             max={options.maxFecha}
             onChange={(range) => setFilters({ desde: range.desde, hasta: range.hasta })}
-            className={stacked ? undefined : 'w-76'}
+            className={width('w-76')}
           />
         )
       case 'bloque':
@@ -184,7 +209,7 @@ export function FilterBar({
             loading={optionsLoading}
             value={filters.bloqueId}
             onChange={(bloqueId) => setFilters({ bloqueId })}
-            className={stacked ? undefined : 'w-48'}
+            className={width('w-48')}
           />
         )
       case 'distrito':
@@ -197,7 +222,7 @@ export function FilterBar({
             loading={optionsLoading}
             value={filters.distritoId}
             onChange={(distritoId) => setFilters({ distritoId })}
-            className={stacked ? undefined : 'w-48'}
+            className={width('w-48')}
           />
         )
       case 'persona':
@@ -212,7 +237,7 @@ export function FilterBar({
             onSearchChange={onPersonaSearch}
             value={filters.personaId}
             onChange={(personaId) => setFilters({ personaId })}
-            className={stacked ? undefined : 'w-56'}
+            className={width('w-56')}
           />
         )
       case 'q':
@@ -223,7 +248,7 @@ export function FilterBar({
             placeholder={qPlaceholder}
             value={filters.q}
             onChange={(q) => setFilters({ q }, { replace: true })}
-            className={stacked ? 'min-w-0 flex-1' : 'w-64'}
+            className={width('w-64')}
           />
         )
       default:
@@ -235,47 +260,26 @@ export function FilterBar({
     <section aria-label="Filtros" className={cn('flex flex-col gap-3', className)}>
       {isDesktop ? (
         <div className="flex flex-wrap items-end gap-3">
-          {fields.map((field) => renderField(field, false))}
+          {fields.map((field) => renderField(field, 'bar'))}
+          {pageFilters.map((filter) => (
+            <Fragment key={filter.param}>{filter.control}</Fragment>
+          ))}
           {children != null ? <div className="contents">{children}</div> : null}
         </div>
       ) : (
         <>
           <div className="flex items-end gap-2">
-            {fields.includes('q') ? renderField('q', true) : <span className="flex-1" />}
-            {panelFields.length > 0 ? (
-              <Button
-                onClick={() => setDrawerOpen(true)}
-                leadingIcon={<SlidersHorizontal className="size-4" aria-hidden />}
-                aria-haspopup="dialog"
-              >
-                Filtros
-                {panelCount > 0 ? (
-                  <span className="num inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1 text-2xs font-semibold text-accent-fg">
-                    {panelCount}
-                  </span>
-                ) : null}
-              </Button>
+            {lead ? renderField(lead, 'lead') : null}
+            {panelFields.length + pageFilters.length > 0 ? (
+              <FilterDrawer activeCount={panelCount} onClear={clearOwn} clearDisabled={chips.length === 0}>
+                {panelFields.map((field) => renderField(field, 'panel'))}
+                {pageFilters.map((filter) => (
+                  <Fragment key={filter.param}>{filter.control}</Fragment>
+                ))}
+              </FilterDrawer>
             ) : null}
           </div>
           {children != null ? <div className="flex flex-wrap items-end gap-3">{children}</div> : null}
-          <Drawer
-            side="bottom"
-            open={drawerOpen}
-            onOpenChange={setDrawerOpen}
-            title="Filtros"
-            footer={
-              <>
-                <Button variant="ghost" onClick={clearOwn} disabled={chips.length === 0}>
-                  Limpiar
-                </Button>
-                <Button variant="primary" onClick={() => setDrawerOpen(false)}>
-                  Ver resultados
-                </Button>
-              </>
-            }
-          >
-            <div className="flex flex-col gap-4 px-5 py-4">{panelFields.map((field) => renderField(field, true))}</div>
-          </Drawer>
         </>
       )}
 
@@ -287,7 +291,7 @@ export function FilterBar({
               <li key={chip.key}>
                 <button
                   type="button"
-                  onClick={() => setFilters(chip.patch)}
+                  onClick={() => setFilters(chip.patch, { drop: chip.drop })}
                   aria-label={`Quitar filtro ${chip.label}`}
                   className="group inline-flex h-7 max-w-64 items-center gap-1 rounded-full border border-line-strong bg-surface pr-1.5 pl-2.5 text-xs font-medium text-ink transition-colors duration-150 hover:border-ink-subtle"
                 >

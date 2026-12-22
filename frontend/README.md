@@ -107,7 +107,7 @@ const [orden, setOrden] = useUrlParam('orden', codecs.sort, { id: 'fecha', dir: 
 const [page, setPage] = usePageParam()   // ?pagina=
 ```
 
-- `<FilterBar fields={[...]} options={...} />` dibuja los controles pedidos, chips de filtros activos y "Limpiar". En pantallas chicas colapsa en un panel inferior. La búsqueda de texto tiene debounce.
+- `<FilterBar fields={[...]} options={...} />` dibuja los controles pedidos, chips de filtros activos y "Limpiar". En pantallas chicas quedan a la vista la búsqueda (o el primer campo) y un botón "Filtros" con la cantidad activa; el resto va a un panel inferior. Los filtros propios de la página se pasan en `pageFilters` (parámetro de URL, etiqueta si está activo y control) y van al panel; `children` es para lo que no filtra (orden, vista) y queda siempre visible. La búsqueda de texto tiene debounce.
 - `<PageFilters fields={[...]} />` (`features/catalogo`) es la misma barra ya conectada al catálogo de bloques, distritos, períodos y años, con búsqueda asíncrona de diputados (`/personas?q=`).
 - `filtersToQuery(filters, keys?)` convierte los filtros en parámetros para el cliente de API.
 

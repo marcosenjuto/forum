@@ -63,8 +63,8 @@ Cast votes = AFIRMATIVO, NEGATIVO, ABSTENCION.
 
 **bloque_apoyo_anual** (bloc × year × government × `alcance`; disputed votaciones only)
 - `alcance` = FONDO (`fase` {" or ".join(sorted(dyn.FASES_DE_FONDO))}) or TODAS (every `fase`).
-- `votaciones` = those with a government line where the bloc has a row; `con`, `contra`, `abstenciones`, `ausentes` = its seats in them (chairing or not voting is left out).
-- `evaluables` = those with `votos_para_cambiar`; `decisivas` = where the bloc gave the winning side at least that many votes.
+- `votaciones` = those with a government line where the bloc has at least one seat in the four parts; `con`, `contra`, `abstenciones`, `ausentes` = its seats in them (chairing or not voting is left out).
+- `evaluables` = those with `votos_para_cambiar` where the bloc has at least one seat in the four parts; `decisivas` = where the bloc gave the winning side at least that many votes.
 """
 
 

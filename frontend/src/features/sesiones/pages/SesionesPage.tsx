@@ -10,6 +10,7 @@ import { sesionTitulo } from '../estados'
 
 const ORDEN: SortState = { id: 'inicio', dir: 'desc' }
 const CON = ['votaciones', 'intervenciones'] as const
+const CON_LABEL = { votaciones: 'Con votaciones', intervenciones: 'Con diario procesado' } as const
 const CAMARA_LABEL: Record<string, string> = { DIPUTADOS: 'Diputados', ASAMBLEA: 'Asamblea Legislativa', SENADO: 'Senado' }
 
 export function SesionesPage() {
@@ -58,19 +59,36 @@ export function SesionesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Sesiones" lede="Cada reunión del recinto: quiénes estuvieron, qué se votó, cuánta gente había en cada votación y qué se dijo." />
-      <PageFilters fields={['anio', 'periodo', 'fechas']}>
-        {/* Valores y cantidades de /meta/catalogos; la API filtra por tipo exacto. */}
-        <Select
-          label="Tipo de sesión"
-          className="w-56"
-          placeholder="Todos"
-          value={tipo || null}
-          onChange={(v) => setTipo(v ?? '')}
-          options={(catalogos?.tiposReunion ?? []).map((t) => ({ value: t.valor, label: `${t.valor} (${fmtInt(t.cantidad)})` }))}
-        />
-        <Select label="Con contenido" className="w-48" placeholder="Todas" value={con || null} onChange={(v) => setCon(v ?? '')} options={[{ value: 'votaciones', label: 'Con votaciones' }, { value: 'intervenciones', label: 'Con diario procesado' }]} />
-        <Select label="Cuerpo" className="w-48" placeholder="Todos" value={camara || null} onChange={(v) => setCamara(v ?? '')} options={(catalogos?.camaras ?? []).map((c) => ({ value: c.valor, label: `${CAMARA_LABEL[c.valor] ?? c.valor} (${fmtInt(c.cantidad)})` }))} />
-      </PageFilters>
+      {/* Tipo de sesión y cuerpo: valores y cantidades de /meta/catalogos; la API filtra por tipo exacto. */}
+      <PageFilters
+        fields={['anio', 'periodo', 'fechas']}
+        pageFilters={[
+          {
+            param: 'tipo',
+            active: tipo || null,
+            control: (
+              <Select
+                label="Tipo de sesión"
+                className="w-56"
+                placeholder="Todos"
+                value={tipo || null}
+                onChange={(v) => setTipo(v ?? '')}
+                options={(catalogos?.tiposReunion ?? []).map((t) => ({ value: t.valor, label: `${t.valor} (${fmtInt(t.cantidad)})` }))}
+              />
+            ),
+          },
+          {
+            param: 'con',
+            active: con ? CON_LABEL[con] : null,
+            control: <Select label="Con contenido" className="w-48" placeholder="Todas" value={con || null} onChange={(v) => setCon(v ?? '')} options={CON.map((value) => ({ value, label: CON_LABEL[value] }))} />,
+          },
+          {
+            param: 'camara',
+            active: camara ? (CAMARA_LABEL[camara] ?? camara) : null,
+            control: <Select label="Cuerpo" className="w-48" placeholder="Todos" value={camara || null} onChange={(v) => setCamara(v ?? '')} options={(catalogos?.camaras ?? []).map((c) => ({ value: c.valor, label: `${CAMARA_LABEL[c.valor] ?? c.valor} (${fmtInt(c.cantidad)})` }))} />,
+          },
+        ]}
+      />
       <Card as="section" padding="flush" footer={data ? <Pagination page={data.meta.page} pageSize={data.meta.limit} total={data.meta.total} onPageChange={setPage} itemsLabel="sesiones" /> : undefined}>
         <DataTable
           caption="Sesiones"

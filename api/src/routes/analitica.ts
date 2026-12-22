@@ -16,6 +16,7 @@ import type {
   VotoDeBloque,
 } from '../contracts/api';
 import { ok, timeWindow, type App, type Ctx } from '../lib/context';
+import { ALCANCES, APOYO_ANIO_SQL, apoyoDelAnio, GOBIERNOS_SQL, toGobiernoPeriodo } from '../lib/dinamica';
 import { HttpError, notFound } from '../lib/errors';
 import { resolvePage, WIDE_LIMITS, type SortOptions } from '../lib/pagination';
 import { nameKey, parseList } from '../lib/parsers';
@@ -385,6 +386,13 @@ export function registerAnalitica(app: App) {
       pares,
     };
     return ok(c, body);
+  });
+
+  app.get('/analitica/apoyo-gobierno', async (c) => {
+    const { anio, alcance = 'fondo' } = parseQuery(c.req.url, { anio: periodoShape.anio, alcance: optEnum(ALCANCES, false) });
+    if (anio === undefined) throw new HttpError(400, 'anio: es obligatorio');
+    const [gobiernos, filas] = await batch(c.env.DB, [[GOBIERNOS_SQL], [APOYO_ANIO_SQL, [anio, alcance.toUpperCase()]]]);
+    return ok(c, apoyoDelAnio(anio, filas, gobiernos.map(toGobiernoPeriodo)));
   });
 
   app.get('/analitica/hemiciclo', async (c) => {

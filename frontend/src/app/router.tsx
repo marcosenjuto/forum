@@ -69,6 +69,7 @@ const pages: RouteObject[] = [
     page('analisis', () => import('@/features/analisis/components/AnalisisLayout'), 'AnalisisLayout', [
       { index: true, element: <Navigate to="similitud" replace /> },
       page('similitud', () => import('@/features/analisis/pages/SimilitudPage'), 'SimilitudPage'),
+      page('apoyo', () => import('@/features/analisis/pages/ApoyoPage'), 'ApoyoPage'),
       page('mapa', () => import('@/features/analisis/pages/MapaPage'), 'MapaPage'),
       page('rankings', () => import('@/features/analisis/pages/RankingsPage'), 'RankingsPage'),
       page('quorum', () => import('@/features/analisis/pages/QuorumPage'), 'QuorumPage'),

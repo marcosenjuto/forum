@@ -1013,6 +1013,65 @@
    "order": "asc"
   }
  },
+ "/gobiernos": {
+  "data": [
+   {
+    "id": "cfk-2007",
+    "presidencia": "Cristina Fernández de Kirchner",
+    "desde": "2007-12-10",
+    "hasta": "2015-12-09",
+    "bloque": {
+     "id": "frente-para-la-victoria-pj",
+     "nombre": "FRENTE PARA LA VICTORIA - PJ",
+     "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+    }
+   },
+   {
+    "id": "macri-2015",
+    "presidencia": "Mauricio Macri",
+    "desde": "2015-12-10",
+    "hasta": "2017-12-09",
+    "bloque": {
+     "id": "union-pro",
+     "nombre": "UNION PRO",
+     "familia": "PRO"
+    }
+   },
+   {
+    "id": "macri-2015",
+    "presidencia": "Mauricio Macri",
+    "desde": "2017-12-10",
+    "hasta": "2019-12-09",
+    "bloque": {
+     "id": "pro",
+     "nombre": "PRO",
+     "familia": "PRO"
+    }
+   },
+   {
+    "id": "fernandez-2019",
+    "presidencia": "Alberto Fernández",
+    "desde": "2019-12-10",
+    "hasta": "2023-12-09",
+    "bloque": {
+     "id": "frente-de-todos",
+     "nombre": "FRENTE DE TODOS",
+     "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+    }
+   },
+   {
+    "id": "milei-2023",
+    "presidencia": "Javier Milei",
+    "desde": "2023-12-10",
+    "hasta": null,
+    "bloque": {
+     "id": "la-libertad-avanza",
+     "nombre": "LA LIBERTAD AVANZA",
+     "familia": null
+    }
+   }
+  ]
+ },
  "/bloques": {
   "data": [
    {
@@ -6383,6 +6442,537 @@
    "periodo": null,
    "periodoAproximado": false,
    "nota": null
+  }
+ },
+ "/analitica/apoyo-gobierno": {
+  "data": {
+   "anio": 2025,
+   "gobiernos": [
+    {
+     "gobierno": {
+      "id": "milei-2023",
+      "presidencia": "Javier Milei"
+     },
+     "bloque": {
+      "id": "la-libertad-avanza",
+      "nombre": "LA LIBERTAD AVANZA",
+      "familia": null
+     },
+     "votaciones": 35,
+     "bloques": [
+      {
+       "bloque": {
+        "id": "union-por-la-patria",
+        "nombre": "UNIÓN POR LA PATRIA",
+        "familia": "Frente para la Victoria / Frente de Todos / Unión por la Patria"
+       },
+       "bancas": 97.71428571428571,
+       "votaciones": 35,
+       "con": 39,
+       "contra": 3184,
+       "abstenciones": 35,
+       "ausentes": 162,
+       "evaluables": 36,
+       "decisivas": 25
+      },
+      {
+       "bloque": {
+        "id": "pro",
+        "nombre": "PRO",
+        "familia": "PRO"
+       },
+       "bancas": 34.31428571428572,
+       "votaciones": 35,
+       "con": 883,
+       "contra": 79,
+       "abstenciones": 33,
+       "ausentes": 206,
+       "evaluables": 36,
+       "decisivas": 7
+      },
+      {
+       "bloque": {
+        "id": "provincias-unidas",
+        "nombre": "PROVINCIAS UNIDAS",
+        "familia": null
+       },
+       "bancas": 17,
+       "votaciones": 2,
+       "con": 1,
+       "contra": 13,
+       "abstenciones": 18,
+       "ausentes": 2,
+       "evaluables": 2,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "ucr-union-civica-radical",
+        "nombre": "UCR - UNIÓN CÍVICA RADICAL",
+        "familia": "UCR"
+       },
+       "bancas": 15.428571428571429,
+       "votaciones": 35,
+       "con": 225,
+       "contra": 187,
+       "abstenciones": 25,
+       "ausentes": 103,
+       "evaluables": 36,
+       "decisivas": 4
+      },
+      {
+       "bloque": {
+        "id": "encuentro-federal",
+        "nombre": "ENCUENTRO FEDERAL",
+        "familia": null
+       },
+       "bancas": 14.371428571428572,
+       "votaciones": 35,
+       "con": 85,
+       "contra": 310,
+       "abstenciones": 20,
+       "ausentes": 88,
+       "evaluables": 36,
+       "decisivas": 3
+      },
+      {
+       "bloque": {
+        "id": "democracia-para-siempre",
+        "nombre": "DEMOCRACIA PARA SIEMPRE",
+        "familia": null
+       },
+       "bancas": 12,
+       "votaciones": 33,
+       "con": 63,
+       "contra": 240,
+       "abstenciones": 18,
+       "ausentes": 75,
+       "evaluables": 34,
+       "decisivas": 1
+      },
+      {
+       "bloque": {
+        "id": "innovacion-federal",
+        "nombre": "INNOVACIÓN FEDERAL",
+        "familia": null
+       },
+       "bancas": 7.942857142857143,
+       "votaciones": 35,
+       "con": 64,
+       "contra": 69,
+       "abstenciones": 12,
+       "ausentes": 133,
+       "evaluables": 36,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "liga-del-interior-eli",
+        "nombre": "LIGA DEL INTERIOR ELI",
+        "familia": null
+       },
+       "bancas": 6,
+       "votaciones": 22,
+       "con": 80,
+       "contra": 4,
+       "abstenciones": 1,
+       "ausentes": 47,
+       "evaluables": 23,
+       "decisivas": 1
+      },
+      {
+       "bloque": {
+        "id": "coalicion-civica",
+        "nombre": "COALICIÓN CÍVICA",
+        "familia": null
+       },
+       "bancas": 5.771428571428571,
+       "votaciones": 35,
+       "con": 40,
+       "contra": 133,
+       "abstenciones": 16,
+       "ausentes": 13,
+       "evaluables": 36,
+       "decisivas": 1
+      },
+      {
+       "bloque": {
+        "id": "coherencia",
+        "nombre": "COHERENCIA",
+        "familia": null
+       },
+       "bancas": 4,
+       "votaciones": 6,
+       "con": 0,
+       "contra": 20,
+       "abstenciones": 0,
+       "ausentes": 4,
+       "evaluables": 7,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "frente-de-izquierda-y-de-trabajadores-unidad",
+        "nombre": "FRENTE DE IZQUIERDA Y DE TRABAJADORES UNIDAD",
+        "familia": "Frente de Izquierda"
+       },
+       "bancas": 4,
+       "votaciones": 2,
+       "con": 0,
+       "contra": 8,
+       "abstenciones": 0,
+       "ausentes": 0,
+       "evaluables": 2,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "elijo-catamarca",
+        "nombre": "ELIJO CATAMARCA",
+        "familia": null
+       },
+       "bancas": 3,
+       "votaciones": 2,
+       "con": 6,
+       "contra": 0,
+       "abstenciones": 0,
+       "ausentes": 0,
+       "evaluables": 2,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "independencia",
+        "nombre": "INDEPENDENCIA",
+        "familia": null
+       },
+       "bancas": 3,
+       "votaciones": 35,
+       "con": 28,
+       "contra": 30,
+       "abstenciones": 0,
+       "ausentes": 47,
+       "evaluables": 36,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "pais-federal",
+        "nombre": "PAIS FEDERAL",
+        "familia": null
+       },
+       "bancas": 3,
+       "votaciones": 2,
+       "con": 2,
+       "contra": 2,
+       "abstenciones": 0,
+       "ausentes": 2,
+       "evaluables": 2,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "mid-movimiento-de-integracion-y-desarrollo",
+        "nombre": "MID - MOVIMIENTO DE INTEGRACIÓN Y DESARROLLO",
+        "familia": null
+       },
+       "bancas": 2.7714285714285714,
+       "votaciones": 35,
+       "con": 46,
+       "contra": 22,
+       "abstenciones": 3,
+       "ausentes": 26,
+       "evaluables": 36,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "pts-frente-de-izquierda-unidad",
+        "nombre": "PTS-FRENTE DE IZQUIERDA UNIDAD",
+        "familia": "Frente de Izquierda"
+       },
+       "bancas": 2.4545454545454546,
+       "votaciones": 33,
+       "con": 0,
+       "contra": 79,
+       "abstenciones": 2,
+       "ausentes": 0,
+       "evaluables": 34,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "futuro-y-libertad",
+        "nombre": "FUTURO Y LIBERTAD",
+        "familia": null
+       },
+       "bancas": 2,
+       "votaciones": 22,
+       "con": 21,
+       "contra": 6,
+       "abstenciones": 0,
+       "ausentes": 17,
+       "evaluables": 23,
+       "decisivas": 1
+      },
+      {
+       "bloque": {
+        "id": "produccion-y-trabajo",
+        "nombre": "PRODUCCIÓN Y TRABAJO",
+        "familia": null
+       },
+       "bancas": 2,
+       "votaciones": 35,
+       "con": 41,
+       "contra": 14,
+       "abstenciones": 2,
+       "ausentes": 13,
+       "evaluables": 36,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "por-santa-cruz",
+        "nombre": "POR SANTA CRUZ",
+        "familia": null
+       },
+       "bancas": 1.9428571428571428,
+       "votaciones": 35,
+       "con": 21,
+       "contra": 33,
+       "abstenciones": 12,
+       "ausentes": 2,
+       "evaluables": 36,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "izquierda-socialista-fit-unidad",
+        "nombre": "IZQUIERDA SOCIALISTA FIT-UNIDAD",
+        "familia": "Frente de Izquierda"
+       },
+       "bancas": 1.6206896551724137,
+       "votaciones": 29,
+       "con": 0,
+       "contra": 42,
+       "abstenciones": 2,
+       "ausentes": 3,
+       "evaluables": 30,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "adelante-buenos-aires",
+        "nombre": "ADELANTE BUENOS AIRES",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 2,
+       "con": 2,
+       "contra": 0,
+       "abstenciones": 0,
+       "ausentes": 0,
+       "evaluables": 2,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "creo",
+        "nombre": "CREO",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 33,
+       "con": 24,
+       "contra": 2,
+       "abstenciones": 1,
+       "ausentes": 6,
+       "evaluables": 34,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "defendamos-cordoba",
+        "nombre": "DEFENDAMOS CÓRDOBA",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 2,
+       "con": 0,
+       "contra": 2,
+       "abstenciones": 0,
+       "ausentes": 0,
+       "evaluables": 2,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "defendamos-santa-fe",
+        "nombre": "DEFENDAMOS SANTA FE",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 33,
+       "con": 1,
+       "contra": 29,
+       "abstenciones": 1,
+       "ausentes": 2,
+       "evaluables": 34,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "fuerzas-del-cielo-espacio-liberal-f-c-e",
+        "nombre": "FUERZAS DEL CIELO - ESPACIO LIBERAL F.C.E",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 5,
+       "con": 3,
+       "contra": 1,
+       "abstenciones": 0,
+       "ausentes": 1,
+       "evaluables": 5,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "la-neuquinidad",
+        "nombre": "LA NEUQUINIDAD",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 2,
+       "con": 2,
+       "contra": 0,
+       "abstenciones": 0,
+       "ausentes": 0,
+       "evaluables": 2,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "movimiento-popular-neuquino",
+        "nombre": "MOVIMIENTO POPULAR NEUQUINO",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 33,
+       "con": 12,
+       "contra": 8,
+       "abstenciones": 1,
+       "ausentes": 12,
+       "evaluables": 34,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "mst-frente-de-izquierda-y-trabajadores-unidad",
+        "nombre": "MST - FRENTE DE IZQUIERDA Y TRABAJADORES UNIDAD",
+        "familia": "Frente de Izquierda"
+       },
+       "bancas": 1,
+       "votaciones": 22,
+       "con": 0,
+       "contra": 21,
+       "abstenciones": 1,
+       "ausentes": 0,
+       "evaluables": 23,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "partido-obrero-frente-de-izquierda-y-de-trabajadores-unidad",
+        "nombre": "PARTIDO OBRERO FRENTE DE IZQUIERDA Y DE TRABAJADORES UNIDAD",
+        "familia": "Frente de Izquierda"
+       },
+       "bancas": 1,
+       "votaciones": 15,
+       "con": 0,
+       "contra": 15,
+       "abstenciones": 0,
+       "ausentes": 0,
+       "evaluables": 15,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "primero-san-luis",
+        "nombre": "PRIMERO SAN LUIS",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 2,
+       "con": 0,
+       "contra": 1,
+       "abstenciones": 1,
+       "ausentes": 0,
+       "evaluables": 2,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "republicanos-unidos",
+        "nombre": "REPUBLICANOS UNIDOS",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 29,
+       "con": 3,
+       "contra": 7,
+       "abstenciones": 5,
+       "ausentes": 14,
+       "evaluables": 30,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "somos-fueguinos",
+        "nombre": "SOMOS FUEGUINOS",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 30,
+       "con": 28,
+       "contra": 1,
+       "abstenciones": 0,
+       "ausentes": 1,
+       "evaluables": 31,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "transformacion",
+        "nombre": "TRANSFORMACIÓN",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 22,
+       "con": 4,
+       "contra": 10,
+       "abstenciones": 2,
+       "ausentes": 6,
+       "evaluables": 22,
+       "decisivas": 0
+      },
+      {
+       "bloque": {
+        "id": "unidos",
+        "nombre": "UNIDOS",
+        "familia": null
+       },
+       "bancas": 1,
+       "votaciones": 33,
+       "con": 5,
+       "contra": 17,
+       "abstenciones": 1,
+       "ausentes": 10,
+       "evaluables": 34,
+       "decisivas": 0
+      }
+     ]
+    }
+   ]
   }
  },
  "/analitica/similitud/personas": {
