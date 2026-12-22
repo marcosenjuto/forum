@@ -50,6 +50,10 @@
   --vote-ausente-ink: #5f5d56;
   --vote-ausente-soft: #eeece7;
 
+  /* Apoyo al gobierno (relleno): no usa el verde y el rojo del voto, porque acompañar a veces es votar en contra */
+  --apoyo-con: #3f72d8;
+  --apoyo-contra: #7b3871;
+
   /* Rampa secuencial (heatmaps) */
   --heat-lo: #f3f5ee;
   --heat-hi: #1b2a6b;
@@ -106,6 +110,9 @@
   --vote-ausente: #7d7b74;
   --vote-ausente-ink: #b0aea6;
   --vote-ausente-soft: #272825;
+
+  --apoyo-con: #5376ea;
+  --apoyo-contra: #cb81be;
 
   --heat-lo: #1b2432;
   --heat-hi: #f3efa5;

@@ -73,6 +73,10 @@ describe.each(Object.entries(themes))('tokens de color — tema %s', (_name, t) 
     expect(contrastRatio(fill, c('canvas'))).toBeGreaterThanOrEqual(3)
   })
 
+  it.each(['con', 'contra'])('apoyo %s: relleno distinguible del fondo y del renglón resaltado (≥ 3:1)', (parte) => {
+    for (const surface of SURFACES) expect(contrastRatio(c(`apoyo-${parte}`), c(surface))).toBeGreaterThanOrEqual(3)
+  })
+
   it('afirmativo y negativo no dependen del eje rojo–verde: difieren en luminancia o en el eje azul–amarillo', () => {
     // Simulación simple de deuteranopía: se colapsan R y G en un solo canal.
     const collapse = (hex: string) => {

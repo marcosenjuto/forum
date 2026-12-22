@@ -53,6 +53,16 @@ export const METRICAS = {
     short: 'Similitud',
     help: 'De las votaciones en las que ambos votaron a favor, en contra o se abstuvieron ("comparables"), proporción en la que votaron igual. Las ausencias no cuentan.',
   },
+  apoyo: {
+    label: 'Apoyo al gobierno',
+    short: 'Apoyo',
+    help: 'En las votaciones disputadas (sin las de consenso), cómo votaron los diputados del bloque comparados con la mayoría del bloque del Presidente. Suma votación por votación: quien estuvo en diez cuenta diez veces. «De fondo» son las votaciones en general, los decretos y las insistencias; «Todas» agrega artículos, apartamientos y mociones. El acta no dice por qué alguien faltó.',
+  },
+  decisivo: {
+    label: 'Bloque decisivo',
+    short: 'Decisivo',
+    help: 'Votaciones en las que el bloque aportó al lado que ganó votos suficientes para dar vuelta el resultado, si votaba al revés. Se cuentan las disputadas en las que se conoce la mayoría requerida (casi todas desde 2011), aunque el bloque del Presidente no haya tenido una posición: por eso el total puede no coincidir con las votaciones comparadas.',
+  },
 } as const
 
 export type MetricaKey = keyof typeof METRICAS

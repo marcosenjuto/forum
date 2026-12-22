@@ -1,4 +1,4 @@
-import type { BloqueDetalle, BloqueListado, CohesionPunto, SimilitudBloques } from '@/shared/api/contracts'
+import type { AlcanceApoyo, BloqueApoyoAnual, BloqueDetalle, BloqueListado, CohesionPunto, SimilitudBloques } from '@/shared/api/contracts'
 import { useApiPage, useApiQuery } from '@/shared/api/hooks'
 import type { QueryParams } from '@/shared/lib/api'
 
@@ -17,6 +17,11 @@ export interface CohesionResumen {
 
 export function useBloqueCohesion(id: string | null, params: QueryParams, enabled = true) {
   return useApiPage<CohesionPunto, CohesionResumen>(id ? `/bloques/${id}/cohesion` : null, params, { enabled })
+}
+
+/** Una fila por año y gobierno, en orden cronológico; incluye los gobiernos en los que fue el bloque del Presidente. */
+export function useBloqueApoyo(id: string | null, alcance: AlcanceApoyo, enabled = true) {
+  return useApiQuery<BloqueApoyoAnual[]>(id ? `/bloques/${id}/apoyo` : null, { alcance }, { enabled })
 }
 
 export function useSimilitudBloques(params: QueryParams, enabled = true) {

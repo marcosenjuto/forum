@@ -1,5 +1,5 @@
 import type { VotacionDetalle } from '@/shared/api/contracts'
-import { StackedShareBar } from '@/shared/charts'
+import { StackedShareBar, SwatchLabel } from '@/shared/charts'
 import { BANCAS, conteoSegments, QUORUM, VOTO_META, type Voto } from '@/shared/domain/votes'
 import { fmtInt } from '@/shared/lib/format'
 import { Card, Skeleton, Stat } from '@/shared/ui'
@@ -28,12 +28,7 @@ export function VotacionTotales({ votacion }: { votacion: VotacionDetalle | unde
                 <Stat
                   key={voto}
                   size="sm"
-                  label={
-                    <span className="inline-flex items-center gap-1.5">
-                      <span aria-hidden className="size-2.5 shrink-0 rounded-xs" style={{ backgroundColor: VOTO_META[voto].color }} />
-                      {label}
-                    </span>
-                  }
+                  label={<SwatchLabel color={VOTO_META[voto].color}>{label}</SwatchLabel>}
                   value={<span className={VOTO_META[voto].inkClass}>{fmtInt(votacion[campo])}</span>}
                 />
               ))}

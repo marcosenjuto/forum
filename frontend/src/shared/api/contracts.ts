@@ -248,6 +248,31 @@ export interface CohesionPunto {
   rice: number | null;
 }
 
+/** FONDO: votaciones en general y las que no son ni artículos, ni apartamientos, ni mociones. TODAS: también esas. */
+export type AlcanceApoyo = 'fondo' | 'todas';
+
+/**
+ * Cómo votó un bloque frente al gobierno en un año, en las votaciones disputadas (ni consenso ni sin datos). Un año con
+ * cambio de gobierno tiene dos filas. `con`, `contra`, `abstenciones` y `ausentes` son bancas sumadas votación por
+ * votación, no personas.
+ */
+export interface BloqueApoyoAnual {
+  anio: number;
+  gobierno: { id: string; presidencia: string };
+  /** El bloque es el del partido del Presidente en ese gobierno: se lo compara consigo mismo. */
+  oficialista: boolean;
+  /** Las que tuvieron línea del gobierno: su bloque votó mayoritariamente a favor o en contra. */
+  votaciones: number;
+  con: number;
+  contra: number;
+  abstenciones: number;
+  ausentes: number;
+  /** Disputadas con mayoría requerida conocida, haya o no línea del gobierno: puede superar a `votaciones`. 0 antes de 2011. */
+  evaluables: number;
+  /** De las evaluables, en cuántas aportó al lado ganador los votos que alcanzaban para cambiar el resultado. */
+  decisivas: number;
+}
+
 // ── Personas ────────────────────────────────────────────────────────────────
 
 export interface PersonaResumen {

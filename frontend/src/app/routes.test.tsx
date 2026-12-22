@@ -72,7 +72,7 @@ const CASES: Case[] = [
   { path: `/diputados/${IDS.persona}?vista=asistencia`, heading: nombre, settled: 'Asistencia oficial, sesión por sesión', calls: [`/personas/${IDS.persona}/stats`, `/personas/${IDS.persona}/asistencia`, '/meta/catalogos'] },
   { path: `/diputados/${IDS.persona}?por=periodo`, heading: nombre, settled: 'Indicadores por período legislativo', calls: [`/personas/${IDS.persona}/stats`] },
   { path: '/bloques', heading: 'Bloques', settled: 'Bloques vigentes', calls: ['/bloques'] },
-  { path: `/bloques/${IDS.bloque}`, heading: 'PRO', settled: /Cohesión mínima/, calls: [`/bloques/${IDS.bloque}`, `/bloques/${IDS.bloque}/cohesion`, '/analitica/similitud/bloques', '/analitica/rankings'] },
+  { path: `/bloques/${IDS.bloque}`, heading: 'PRO', settled: /Cohesión mínima/, calls: [`/bloques/${IDS.bloque}`, `/bloques/${IDS.bloque}/apoyo`, `/bloques/${IDS.bloque}/cohesion`, '/analitica/similitud/bloques', '/analitica/rankings'] },
   { path: '/votaciones', heading: 'Votaciones', settled: /de [\d.]+ votaciones/, calls: ['/votaciones', '/meta/catalogos'] },
   { path: `/votaciones/${IDS.votacion}`, heading: displayTitle(votacion.titulo), settled: 'Qué se dijo en el debate', calls: [`/votaciones/${IDS.votacion}`, `/votaciones/${IDS.votacion}/votos`, '/analitica/hemiciclo', '/intervenciones', '/intervenciones/oradores'] },
   { path: '/sesiones', heading: 'Sesiones', settled: /de [\d.]+ sesiones/, calls: ['/reuniones'] },

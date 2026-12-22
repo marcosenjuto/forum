@@ -1584,6 +1584,280 @@
    ]
   }
  },
+ "/bloques/pro/apoyo": {
+  "data": [
+   {
+    "anio": 2007,
+    "gobierno": {
+     "id": "cfk-2007",
+     "presidencia": "Cristina Fernández de Kirchner"
+    },
+    "oficialista": false,
+    "votaciones": 7,
+    "con": 0,
+    "contra": 46,
+    "abstenciones": 0,
+    "ausentes": 24,
+    "evaluables": 0,
+    "decisivas": 0
+   },
+   {
+    "anio": 2008,
+    "gobierno": {
+     "id": "cfk-2007",
+     "presidencia": "Cristina Fernández de Kirchner"
+    },
+    "oficialista": false,
+    "votaciones": 30,
+    "con": 48,
+    "contra": 145,
+    "abstenciones": 2,
+    "ausentes": 75,
+    "evaluables": 0,
+    "decisivas": 0
+   },
+   {
+    "anio": 2009,
+    "gobierno": {
+     "id": "cfk-2007",
+     "presidencia": "Cristina Fernández de Kirchner"
+    },
+    "oficialista": false,
+    "votaciones": 51,
+    "con": 36,
+    "contra": 196,
+    "abstenciones": 17,
+    "ausentes": 165,
+    "evaluables": 0,
+    "decisivas": 0
+   },
+   {
+    "anio": 2010,
+    "gobierno": {
+     "id": "cfk-2007",
+     "presidencia": "Cristina Fernández de Kirchner"
+    },
+    "oficialista": false,
+    "votaciones": 17,
+    "con": 20,
+    "contra": 122,
+    "abstenciones": 7,
+    "ausentes": 38,
+    "evaluables": 0,
+    "decisivas": 0
+   },
+   {
+    "anio": 2011,
+    "gobierno": {
+     "id": "cfk-2007",
+     "presidencia": "Cristina Fernández de Kirchner"
+    },
+    "oficialista": false,
+    "votaciones": 19,
+    "con": 62,
+    "contra": 81,
+    "abstenciones": 9,
+    "ausentes": 57,
+    "evaluables": 19,
+    "decisivas": 0
+   },
+   {
+    "anio": 2012,
+    "gobierno": {
+     "id": "cfk-2007",
+     "presidencia": "Cristina Fernández de Kirchner"
+    },
+    "oficialista": false,
+    "votaciones": 42,
+    "con": 33,
+    "contra": 249,
+    "abstenciones": 14,
+    "ausentes": 166,
+    "evaluables": 42,
+    "decisivas": 0
+   },
+   {
+    "anio": 2013,
+    "gobierno": {
+     "id": "cfk-2007",
+     "presidencia": "Cristina Fernández de Kirchner"
+    },
+    "oficialista": false,
+    "votaciones": 41,
+    "con": 19,
+    "contra": 333,
+    "abstenciones": 4,
+    "ausentes": 95,
+    "evaluables": 41,
+    "decisivas": 0
+   },
+   {
+    "anio": 2017,
+    "gobierno": {
+     "id": "macri-2015",
+     "presidencia": "Mauricio Macri"
+    },
+    "oficialista": true,
+    "votaciones": 5,
+    "con": 268,
+    "contra": 0,
+    "abstenciones": 0,
+    "ausentes": 2,
+    "evaluables": 5,
+    "decisivas": 5
+   },
+   {
+    "anio": 2018,
+    "gobierno": {
+     "id": "macri-2015",
+     "presidencia": "Mauricio Macri"
+    },
+    "oficialista": true,
+    "votaciones": 26,
+    "con": 1289,
+    "contra": 17,
+    "abstenciones": 6,
+    "ausentes": 92,
+    "evaluables": 26,
+    "decisivas": 21
+   },
+   {
+    "anio": 2019,
+    "gobierno": {
+     "id": "macri-2015",
+     "presidencia": "Mauricio Macri"
+    },
+    "oficialista": true,
+    "votaciones": 9,
+    "con": 387,
+    "contra": 7,
+    "abstenciones": 42,
+    "ausentes": 43,
+    "evaluables": 11,
+    "decisivas": 4
+   },
+   {
+    "anio": 2019,
+    "gobierno": {
+     "id": "fernandez-2019",
+     "presidencia": "Alberto Fernández"
+    },
+    "oficialista": false,
+    "votaciones": 1,
+    "con": 0,
+    "contra": 46,
+    "abstenciones": 0,
+    "ausentes": 4,
+    "evaluables": 1,
+    "decisivas": 0
+   },
+   {
+    "anio": 2020,
+    "gobierno": {
+     "id": "fernandez-2019",
+     "presidencia": "Alberto Fernández"
+    },
+    "oficialista": false,
+    "votaciones": 13,
+    "con": 93,
+    "contra": 262,
+    "abstenciones": 267,
+    "ausentes": 50,
+    "evaluables": 13,
+    "decisivas": 1
+   },
+   {
+    "anio": 2021,
+    "gobierno": {
+     "id": "fernandez-2019",
+     "presidencia": "Alberto Fernández"
+    },
+    "oficialista": false,
+    "votaciones": 10,
+    "con": 122,
+    "contra": 273,
+    "abstenciones": 64,
+    "ausentes": 63,
+    "evaluables": 10,
+    "decisivas": 1
+   },
+   {
+    "anio": 2022,
+    "gobierno": {
+     "id": "fernandez-2019",
+     "presidencia": "Alberto Fernández"
+    },
+    "oficialista": false,
+    "votaciones": 12,
+    "con": 175,
+    "contra": 239,
+    "abstenciones": 115,
+    "ausentes": 71,
+    "evaluables": 12,
+    "decisivas": 1
+   },
+   {
+    "anio": 2023,
+    "gobierno": {
+     "id": "fernandez-2019",
+     "presidencia": "Alberto Fernández"
+    },
+    "oficialista": false,
+    "votaciones": 24,
+    "con": 14,
+    "contra": 626,
+    "abstenciones": 183,
+    "ausentes": 335,
+    "evaluables": 24,
+    "decisivas": 2
+   },
+   {
+    "anio": 2024,
+    "gobierno": {
+     "id": "milei-2023",
+     "presidencia": "Javier Milei"
+    },
+    "oficialista": false,
+    "votaciones": 24,
+    "con": 758,
+    "contra": 26,
+    "abstenciones": 38,
+    "ausentes": 71,
+    "evaluables": 24,
+    "decisivas": 16
+   },
+   {
+    "anio": 2025,
+    "gobierno": {
+     "id": "milei-2023",
+     "presidencia": "Javier Milei"
+    },
+    "oficialista": false,
+    "votaciones": 35,
+    "con": 883,
+    "contra": 79,
+    "abstenciones": 33,
+    "ausentes": 206,
+    "evaluables": 36,
+    "decisivas": 7
+   },
+   {
+    "anio": 2026,
+    "gobierno": {
+     "id": "milei-2023",
+     "presidencia": "Javier Milei"
+    },
+    "oficialista": false,
+    "votaciones": 21,
+    "con": 233,
+    "contra": 2,
+    "abstenciones": 12,
+    "ausentes": 5,
+    "evaluables": 21,
+    "decisivas": 4
+   }
+  ]
+ },
  "/bloques/pro/cohesion": {
   "data": [
    {

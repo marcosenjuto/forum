@@ -1,5 +1,5 @@
-import type { BloqueRef, ConflictoVotacion, DinamicaResumen, LadoTerceros, PosicionBloque, VotacionDetalle } from '@/shared/api/contracts'
-import { VOTO_META } from './votes'
+import type { AlcanceApoyo, BloqueApoyoAnual, BloqueRef, ConflictoVotacion, DinamicaResumen, LadoTerceros, PosicionBloque, VotacionDetalle } from '@/shared/api/contracts'
+import { VOTO_META, type SegmentoVoto } from './votes'
 
 /**
  * Dinámica política de una votación, en palabras. Las reglas las aplica el pipeline
@@ -68,4 +68,36 @@ export function votosDecisivos(votacion: VotacionDetalle): VotosDecisivos | null
       .sort((a, b) => grupo(a.bloque.id) - grupo(b.bloque.id) || b.votos - a.votos),
     ausentes: ausentesAlcanzaban(dinamica) ? votacion.ausentes : null,
   }
+}
+
+/** Las cuatro partes en que se reparte un bloque frente al gobierno, en el orden de la barra. Suman 100 %. */
+export const PARTES_APOYO = ['con', 'contra', 'abstenciones', 'ausentes'] as const
+export type ParteApoyo = (typeof PARTES_APOYO)[number]
+
+export const APOYO: Record<ParteApoyo, { label: string; color: string }> = {
+  con: { label: 'Con el gobierno', color: 'var(--apoyo-con)' },
+  contra: { label: 'En contra', color: 'var(--apoyo-contra)' },
+  abstenciones: { label: 'Se abstuvo', color: VOTO_META.ABSTENCION.color },
+  ausentes: { label: 'Ausente', color: VOTO_META.AUSENTE.color },
+}
+
+export const ALCANCES_APOYO = ['fondo', 'todas'] as const satisfies readonly AlcanceApoyo[]
+export const ALCANCE_APOYO: Record<AlcanceApoyo, string> = { fondo: 'De fondo', todas: 'Todas' }
+
+/** Con menos votaciones que estas se muestran solo los números. */
+export const MIN_VOTACIONES_APOYO = 10
+/** El primer gobierno con datos empieza el 10-12-2007 (pipeline/analytics/gobiernos.csv). */
+export const PRIMER_ANIO_APOYO = 2007
+
+/** Un año o la suma de varios. Las partes son bancas sumadas votación por votación, no personas. */
+export type ConteoApoyo = Pick<BloqueApoyoAnual, ParteApoyo | 'votaciones' | 'evaluables' | 'decisivas'>
+
+/** De 0 a 1; null si son pocas votaciones para un porcentaje. */
+export function proporcionApoyo(conteo: ConteoApoyo, parte: ParteApoyo): number | null {
+  const total = PARTES_APOYO.reduce((suma, p) => suma + conteo[p], 0)
+  return conteo.votaciones < MIN_VOTACIONES_APOYO || total === 0 ? null : conteo[parte] / total
+}
+
+export function segmentosApoyo(conteo: ConteoApoyo): SegmentoVoto[] {
+  return PARTES_APOYO.map((parte) => ({ key: parte, value: conteo[parte], ...APOYO[parte] }))
 }

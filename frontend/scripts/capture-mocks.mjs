@@ -29,6 +29,7 @@ const ENDPOINTS = [
   // Con `anio` cada fila trae `stats` (la misma respuesta sirve de catálogo de bloques).
   [`/bloques?limit=12&activo=true&anio=${ANIO}&sort=miembros&order=desc`],
   [`/bloques/${BLOQUE}`, (d) => ({ ...d, miembros: cut(d.miembros, 12) })],
+  [`/bloques/${BLOQUE}/apoyo`],
   [`/bloques/${BLOQUE}/cohesion?anio=${ANIO}&limit=5&sort=rice&order=asc`],
   [`/personas?limit=5&q=stol&anio=${ANIO}`],
   [`/personas/${PERSONA}`],

@@ -11,6 +11,7 @@ import { blocName, blocShort, personName } from '@/shared/lib/names'
 import { useIdParam } from '@/shared/lib/params'
 import { BlocLogo, Card, DataTable, ErrorState, InfoTip, MetricLabel, NotFoundState, PageHeader, PersonaCell, Select, Skeleton, type Column } from '@/shared/ui'
 import { useBloque, useSimilitudBloques } from '../api/queries'
+import { ApoyoAlGobierno } from '../components/ApoyoAlGobierno'
 import { BloqueIndicadores } from '../components/BloqueIndicadores'
 import { BloqueMeta } from '../components/BloqueMeta'
 import { VotacionesBloque } from '../components/VotacionesBloque'
@@ -101,6 +102,8 @@ export function BloqueDetailPage() {
       />
 
       <BloqueIndicadores stats={fila} loading={isPending} />
+
+      <ApoyoAlGobierno key={id} bloqueId={id} anio={anio} loading={isPending} />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card as="section" title="Cohesión, presentismo y éxito por año">

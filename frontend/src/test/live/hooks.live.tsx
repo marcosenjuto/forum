@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { useComparacion, useMapa, useQuorumReuniones, useQuorumVotaciones, useRanking, useSimilitudBloques, useSimilitudPersonas } from '@/features/analisis/api/queries'
-import { useBloque, useBloqueCohesion, useBloques } from '@/features/bloques/api/queries'
+import { useBloque, useBloqueApoyo, useBloqueCohesion, useBloques } from '@/features/bloques/api/queries'
 import { useDiputado, useDiputadoIntervenciones, useDiputadoAsistencia, useDiputadoSimilares, useDiputadosIndicadores, useDiputadoStats, useDiputadoStatsPeriodo, useDiputadoVotos, usePadron } from '@/features/diputados/api/queries'
 import { useIntervencion, useIntervenciones } from '@/features/intervenciones/api/queries'
 import { useProyecto, useProyectos } from '@/features/proyectos/api/queries'
@@ -178,6 +178,7 @@ const CASES: Case[] = [
   { page: 'Bloques', name: '/bloques (lista)', hook: () => useBloques({ activo: true, sort: 'personas', order: 'desc', page: 1, limit: 20 }), check: rows() },
   { page: 'Bloques', name: '/bloques?anio=', hook: () => useBloques({ anio: ANIO, q: 'union', sort: 'nombre', order: 'asc', page: 1, limit: 20 }), check: rows() },
   { page: 'Bloque', name: '/bloques/:id', hook: () => useBloque(B), check: (d: { stats: unknown[]; miembros: unknown[] }) => (expect(d.stats.length).toBeGreaterThan(3), expect(d.miembros.length).toBeGreaterThan(10)) },
+  { page: 'Bloque', name: '/bloques/:id/apoyo', hook: () => useBloqueApoyo(B, 'todas'), check: (d: { oficialista: boolean }[]) => expect(new Set(d.map((f) => f.oficialista)).size).toBe(2) },
   { page: 'Bloque', name: '/bloques/:id/cohesion', hook: () => useBloqueCohesion(B, { anio: ANIO, sort: 'rice', order: 'asc', page: 1, limit: 10 }), check: (d: { meta: { resumen: { riceMedia: number } } }) => expect(d.meta.resumen.riceMedia).toBeGreaterThan(0) },
   {
     page: 'Bloque',

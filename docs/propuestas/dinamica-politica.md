@@ -1,7 +1,7 @@
 # Propuesta: dinámica política de las votaciones
 
-Estado: **decisiones A–D aprobadas el 2026-12-22; etapas 1 (datos) y 2 (votación) implementadas en local, sin
-publicar. Etapas 3 y 4 pendientes.** Fecha: 2026-12-21. Cifras medidas sobre
+Estado: **decisiones A–D aprobadas el 2026-12-22; etapas 1 (datos), 2 (votación) y 3 (bloque) implementadas en
+local, sin publicar. Etapa 4 pendiente.** Fecha: 2026-12-21. Cifras medidas sobre
 `forum-data/build/forum.db` (datos hasta el 17-12-2026), abierta en solo lectura.
 
 Marcas: **[V]** verificado contra la base o el código. **[P]** propuesto, a construir.
@@ -239,7 +239,7 @@ por votación listada, por clave primaria.
 |---|---|---|
 | `features/votaciones/components/TipoVotacionBadge.tsx` | `VotacionMeta` y `VotacionTitulo` (vía `marca`) | "Gobierno contra oposición · ganó el gobierno". Usa `Badge`; la regla va en un `Tooltip` |
 | `features/votaciones/components/BloquesDecisivos.tsx` | Ficha de votación, pegado a `VotacionTotales` | "Alcanzaba con que cambiaran **3 votos**" y los `BlocChip` con sus votos, terceros primero |
-| `features/bloques/components/ApoyoAlGobierno.tsx` | Página del bloque, debajo de `BloqueIndicadores` | `StackedShareBar` de cuatro partes, cantidad de votaciones y selector de alcance (`Segmented`) |
+| `features/bloques/components/ApoyoAlGobierno.tsx` | Página del bloque, debajo de `BloqueIndicadores` | Por cada gobierno del año elegido: total de todo ese gobierno en cuatro partes (`StackedShareBar`), cantidad de votaciones, en cuántas fue decisivo y una fila por año. Selector de alcance (`Segmented`) |
 | `features/analisis/components/ApoyoPorBloque.tsx` | Análisis (etapa 4) | Todos los bloques comparados, una barra por fila |
 
 - El dato va primero: en la votación, ni título ni explicación antes de los "3 votos". Año, gobierno y
