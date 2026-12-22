@@ -73,8 +73,6 @@ CREATE TABLE personas (
   n_intervenciones INTEGER NOT NULL DEFAULT 0   -- derivada
 ) STRICT;
 CREATE INDEX personas_clave ON personas (nombre_clave, persona_id);
-CREATE INDEX personas_bloque ON personas (bloque_id);
-CREATE INDEX personas_distrito ON personas (distrito_id);
 
 -- Ids que dejaron de existir (personas fusionadas) -> id canónico.
 CREATE TABLE persona_id_alias (
@@ -189,7 +187,6 @@ CREATE TABLE reuniones (
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX reuniones_inicio ON reuniones (inicio);
 CREATE INDEX reuniones_periodo ON reuniones (periodo, reunion_no);
-CREATE INDEX reuniones_anio ON reuniones (anio, inicio);
 
 CREATE TABLE proyectos (
   rid               INTEGER PRIMARY KEY,
@@ -209,7 +206,6 @@ CREATE TABLE proyectos (
 CREATE INDEX proyectos_fecha ON proyectos (fecha, proyecto_id);
 CREATE INDEX proyectos_expediente ON proyectos (expediente);
 CREATE INDEX proyectos_tipo ON proyectos (tipo, fecha);
-CREATE INDEX proyectos_anio ON proyectos (anio, fecha);
 CREATE INDEX proyectos_con_ley ON proyectos (fecha) WHERE ley_numero IS NOT NULL;
 CREATE INDEX proyectos_con_votacion ON proyectos (fecha) WHERE n_votaciones > 0;
 
@@ -223,7 +219,6 @@ CREATE TABLE leyes (
   segunda_media_sancion TEXT
 ) STRICT;
 CREATE INDEX leyes_proyecto ON leyes (proyecto_id);
-CREATE INDEX leyes_numero ON leyes (ley_numero);
 
 CREATE TABLE votaciones (
   votacion_id           INTEGER PRIMARY KEY,
@@ -265,12 +260,12 @@ CREATE TABLE votaciones (
   grupo                 TEXT                -- misma reunión y mismo proyecto/OD: la votación en general y sus particulares
 ) STRICT;
 CREATE INDEX votaciones_fecha ON votaciones (fecha_hora);
-CREATE INDEX votaciones_anio ON votaciones (anio, fecha_hora);
 CREATE INDEX votaciones_periodo ON votaciones (periodo, fecha_hora);
 CREATE INDEX votaciones_reunion ON votaciones (reunion_id, fecha_hora);
 CREATE INDEX votaciones_resultado ON votaciones (resultado, fecha_hora);
 CREATE INDEX votaciones_margen ON votaciones (margen_abs, fecha_hora);
 CREATE INDEX votaciones_grupo ON votaciones (grupo, fecha_hora) WHERE grupo IS NOT NULL;
+CREATE INDEX votaciones_sin_quorum ON votaciones (fecha_hora) WHERE quorum = 0;
 
 -- Una fila por banca impresa en el acta. persona_id es NULL en los renglones
 -- que el pipeline no pudo identificar (es_placeholder = 1).
@@ -422,7 +417,6 @@ CREATE INDEX intervenciones_persona ON intervenciones (persona_id, fecha);
 CREATE INDEX intervenciones_reunion ON intervenciones (reunion_id, orden);
 CREATE INDEX intervenciones_tema ON intervenciones (tema_id, orden);
 CREATE INDEX intervenciones_bloque ON intervenciones (bloque_id, fecha);
-CREATE INDEX intervenciones_anio ON intervenciones (anio, fecha);
 
 CREATE TABLE persona_stats_anual (
   persona_id          TEXT NOT NULL REFERENCES personas (persona_id),
@@ -613,8 +607,19 @@ CREATE VIRTUAL TABLE votaciones_fts USING fts5 (
   content = 'votaciones', content_rowid = 'votacion_id',
   tokenize = 'unicode61 remove_diacritics 2'
 );
-CREATE VIRTUAL TABLE proyectos_fts USING fts5 (
+-- El rowid de este índice es la fecha y el número del proyecto: días desde 1970 × 1 000 000 + los seis
+-- dígitos de 'HCDNnnnnnn'. Recorrerlo de mayor a menor es el orden de la lista (fecha DESC,
+-- proyecto_id DESC) y un rango de fechas es un rango de rowid (api/src/routes/proyectos.ts). Sin fecha,
+-- día 0. El constructor verifica que proyecto_id y fecha tengan esa forma (check_proyectos). La vista va en
+-- ese mismo orden porque llenar un índice FTS5 con rowids salteados escribe el doble.
+CREATE VIEW proyectos_busqueda AS
+  SELECT CAST(strftime('%s', coalesce(fecha, '1970-01-01')) AS INTEGER) / 86400 * 1000000
+           + CAST(substr(proyecto_id, 5) AS INTEGER) AS fid,
+         titulo, autor
+    FROM proyectos
+   ORDER BY fecha, proyecto_id;
+CREATE VIRTUAL TABLE proyectos_busqueda_fts USING fts5 (
   titulo, autor,
-  content = 'proyectos', content_rowid = 'rid',
-  tokenize = 'unicode61 remove_diacritics 2', detail = 'column'
+  content = 'proyectos_busqueda', content_rowid = 'fid',
+  tokenize = 'unicode61 remove_diacritics 2', detail = 'column', columnsize = 0
 );

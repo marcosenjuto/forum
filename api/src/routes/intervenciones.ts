@@ -233,7 +233,9 @@ function totalPorRol(c: Ctx, q: IntervencionesQuery, window: TimeWindow, scope: 
 function scopeWhere(a: string, q: IntervencionesQuery, window: { desde?: string; hasta?: string; empty: boolean }, scope: Scope): Where {
   const w = new Where();
   if (window.empty || scope.vacio) w.add('0');
-  w.dateRange(`${a}.fecha`, window);
+  // "+": con pocas filas por tema o reunión, recorrer el índice de fechas de todo el rango sale mucho más caro.
+  const acotado = q.temaId?.length || scope.temas || q.reunionId || scope.reunionId;
+  w.dateRange(`${acotado ? '+' : ''}${a}.fecha`, window);
   w.inList(`${a}.persona_id`, q.personaId).inList(`${a}.bloque_id`, q.bloqueId).inList(`${a}.distrito_id`, q.distritoId);
   w.inList(`${a}.rol`, q.rol).inList(`${a}.tema_id`, scope.temas).inList(`${a}.tema_id`, q.temaId).inList(`${a}.persona_id`, scope.personas);
   if (q.reunionId) w.add(`${a}.reunion_id = ?`, q.reunionId);

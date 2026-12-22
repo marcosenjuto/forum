@@ -422,7 +422,7 @@ describe('votaciones', () => {
     expect(ids((await api.get('/votaciones?grupo=141-5-Tbf82fec710&sort=fecha&order=asc')).body)).toEqual([91, 92]);
     expect(await total('grupo=nada')).toBe(0);
     expect(await total('expediente=0001-d-2024')).toBe(1);
-    expect(await total('proyectoId=PR1')).toBe(1);
+    expect(await total('proyectoId=HCDN000001')).toBe(1);
     expect(await total('personaId=DER-1')).toBe(1);
     expect(await total('bloqueId=azul')).toBe(2);
     expect(await total('q=***')).toBe(0);
@@ -453,7 +453,7 @@ describe('votaciones', () => {
       { bloque: { id: 'rojo', nombre: 'UNIÓN ROJA', familia: null }, afirmativos: 0, negativos: 1, abstenciones: 0, ausentes: 0, sinVotar: 0, posicionMayoritaria: 'NEGATIVO', rice: 1 },
     ]);
     expect(body.data.expedientes).toEqual([
-      { expediente: '0001-D-2024', proyecto: { id: 'PR1', tipo: 'LEY', titulo: 'Ley de financiamiento de la educación universitaria' } },
+      { expediente: '0001-D-2024', proyecto: { id: 'HCDN000001', tipo: 'LEY', titulo: 'Ley de financiamiento de la educación universitaria' } },
     ]);
     expect((await api.get('/votaciones/101')).body.data.expedientes).toEqual([{ expediente: '9999-D-2099', proyecto: null }]);
     expect(body.data.debate).toEqual({
@@ -561,7 +561,7 @@ describe('reuniones', () => {
         titulo: 'Financiamiento universitario',
         pagina: 2,
         ordenDia: 'OD 1',
-        expedientes: [{ expediente: '0001-D-2024', proyectoId: 'PR1' }],
+        expedientes: [{ expediente: '0001-D-2024', proyectoId: 'HCDN000001' }],
         intervenciones: 2,
         primeraIntervencion: 1,
         votaciones: [100],
@@ -742,7 +742,7 @@ describe('intervenciones', () => {
       distrito: { id: 'AR-C', nombre: 'Ciudad Autónoma de Buenos Aires' },
       fuentePdf: 'diario_1.pdf',
       fuenteUrl: 'https://www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/periodo-142/diario_1.pdf',
-      expedientes: [{ expediente: '0001-D-2024', proyectoId: 'PR1' }],
+      expedientes: [{ expediente: '0001-D-2024', proyectoId: 'HCDN000001' }],
       anteriorId: 'R1-00001',
       siguienteId: 'R1-00003',
     });
@@ -841,9 +841,9 @@ describe('bloques', () => {
 describe('proyectos', () => {
   it('GET /proyectos', async () => {
     const { body } = await api.get('/proyectos');
-    expect(ids(body)).toEqual(['PR2', 'PR1']);
+    expect(ids(body)).toEqual(['HCDN000002', 'HCDN000001']);
     expect(body.data[1]).toEqual({
-      id: 'PR1',
+      id: 'HCDN000001',
       expediente: '0001-D-2024',
       tipo: 'LEY',
       titulo: 'Ley de financiamiento de la educación universitaria',
@@ -854,27 +854,27 @@ describe('proyectos', () => {
       votaciones: 1,
     });
     const found = async (query: string) => ids((await api.get(`/proyectos?${query}`)).body);
-    expect(await found('q=educacion')).toEqual(['PR1']);
-    expect(await found('q=educac')).toEqual(['PR1']);
+    expect(await found('q=educacion')).toEqual(['HCDN000001']);
+    expect(await found('q=educac')).toEqual(['HCDN000001']);
     expect(await found('q="educac"')).toEqual([]);
     expect(await found('q=ed')).toEqual([]);
     expect(await found('autor=garc')).toEqual([]);
-    expect(await found('q=1-d-2024')).toEqual(['PR1']);
-    expect(await found('q=arbol&autor=lopez')).toEqual(['PR2']);
+    expect(await found('q=1-d-2024')).toEqual(['HCDN000001']);
+    expect(await found('q=arbol&autor=lopez')).toEqual(['HCDN000002']);
     expect(await found('q=arbol&autor=garcia')).toEqual([]);
-    expect(await found('autor=garcia')).toEqual(['PR1']);
-    expect(await found('tipo=resolucion')).toEqual(['PR2']);
-    expect(await found('conLey=true')).toEqual(['PR1']);
-    expect(await found('conLey=false')).toEqual(['PR2']);
-    expect(await found('conVotacion=true')).toEqual(['PR1']);
-    expect(await found('desde=2024-03-06')).toEqual(['PR2']);
+    expect(await found('autor=garcia')).toEqual(['HCDN000001']);
+    expect(await found('tipo=resolucion')).toEqual(['HCDN000002']);
+    expect(await found('conLey=true')).toEqual(['HCDN000001']);
+    expect(await found('conLey=false')).toEqual(['HCDN000002']);
+    expect(await found('conVotacion=true')).toEqual(['HCDN000001']);
+    expect(await found('desde=2024-03-06')).toEqual(['HCDN000002']);
     expect(await found('anio=2023')).toEqual([]);
-    expect(await found('sort=expediente&order=asc')).toEqual(['PR1', 'PR2']);
+    expect(await found('sort=expediente&order=asc')).toEqual(['HCDN000001', 'HCDN000002']);
     await expect400('/proyectos?sort=titulo', /sort inválido/);
   });
 
   it('GET /proyectos/:id', async () => {
-    const { body } = await api.get('/proyectos/PR1');
+    const { body } = await api.get('/proyectos/HCDN000001');
     expect(body.data.leyes).toEqual([
       { leyNumero: 27999, fechaSancion: '2024-09-01', camaraSancionadora: 'SENADO', primeraMediaSancion: '2024-04-10', segundaMediaSancion: null },
     ]);
@@ -887,7 +887,7 @@ describe('proyectos', () => {
         votaciones: [100],
       },
     ]);
-    expect((await api.get('/proyectos/PR2')).body.data.tratamientos).toEqual([]);
+    expect((await api.get('/proyectos/HCDN000002')).body.data.tratamientos).toEqual([]);
     expect((await api.get('/proyectos/NOPE')).status).toBe(404);
   });
 });
@@ -1069,7 +1069,7 @@ describe('búsqueda global', () => {
     expect(body.data.q).toBe('educacion');
     expect(ids({ data: body.data.votaciones })).toEqual([100]);
     expect(ids({ data: body.data.intervenciones })).toEqual(['R1-00001']);
-    expect(ids({ data: body.data.proyectos })).toEqual(['PR1']);
+    expect(ids({ data: body.data.proyectos })).toEqual(['HCDN000001']);
     expect(body.data.personas).toEqual([]);
     const nombres = (await api.get('/search?q=lop')).body.data;
     expect(ids({ data: nombres.personas })).toEqual(['P2']);
@@ -1079,7 +1079,7 @@ describe('búsqueda global', () => {
   it('GET /search con una palabra incompleta: títulos por prefijo, discursos exactos', async () => {
     const { data } = (await api.get('/search?q=educac')).body;
     expect(ids({ data: data.votaciones })).toEqual([100]);
-    expect(ids({ data: data.proyectos })).toEqual(['PR1']);
+    expect(ids({ data: data.proyectos })).toEqual(['HCDN000001']);
     expect(data.intervenciones).toEqual([]);
     const corta = (await api.get('/search?q=ed')).body.data;
     expect(corta.votaciones).toEqual([]);

@@ -109,7 +109,13 @@ al 76 % del límite: si crece, lo primero a mover a una tercera base es `similit
   forma con los archivos de `api/migrations/` en orden (`wrangler d1 execute forum --remote
   --file migrations/0001_recinto.sql`) y después se cargan las filas (reimportación o delta).
   Las columnas nuevas van al final de cada tabla, así migrada y reconstruida coinciden
-  (`pipeline/tests/test_migrations.py`).
+  (`pipeline/tests/test_migrations.py`). Una migración que borra algo que la API publicada usa va
+  en dos partes: `0005` agrega el índice de búsqueda nuevo, se publica el Worker, y `0006` borra el
+  viejo y los índices sin uso.
+- **Estadísticas del planificador** (`sqlite_stat1`). Sin ellas SQLite elige mal en varias consultas:
+  `/personas/:id/similares` lee 112 361 filas en vez de 2 555, `/proyectos?conVotacion=true` 16 319 en
+  vez de 2 271. La base construida las trae (`ANALYZE`); en D1 las calcula `PRAGMA optimize`, al final
+  del volcado y de `0006`. Hay que repetirlo después de crear un índice.
 
 ---
 
@@ -145,8 +151,8 @@ npx wrangler deploy
 Los volcados (`--dump`) están escritos para las restricciones de importación de D1: sin
 `BEGIN`/`COMMIT`, tablas en orden de dependencia y `PRAGMA defer_foreign_keys = true`, ninguna
 sentencia de más de 80 KB (los discursos largos —el mayor pesa ~200 KB— se insertan en partes
-con `UPDATE … SET texto = texto || '…'`), índices al final y tablas FTS5 creadas vacías y
-pobladas con `INSERT INTO x_fts(x_fts) VALUES('rebuild')`.
+con `UPDATE … SET texto = texto || '…'`), índices al final, tablas FTS5 creadas vacías y
+pobladas con `INSERT INTO x_fts(x_fts) VALUES('rebuild')` y `PRAGMA optimize` como última sentencia.
 
 **Actualizar datos.** D1 no tiene "reemplazar base". Opciones, de más simple a más prolija:
 (a) crear una base nueva (`forum-AAAAMMDD`), importar, cambiar el `database_id` y volver a
@@ -241,15 +247,16 @@ en los títulos de votaciones y proyectos también, desde 3 letras (`inviola` en
 En proyectos no hay frases (el índice es por columna, para que ocupe menos): una frase se trata
 como palabras sueltas. Un `q` con forma de expediente (`155-D-2010`) busca por expediente.
 
-**Costo de la búsqueda en proyectos.** Leer y ordenar por fecha todas las coincidencias de una
-palabra común gasta la cuota de filas (`con`: 48 253 proyectos, 337 771 filas por página). Por eso,
-con `q` de palabras y el orden por defecto (fecha↓), `GET /proyectos` trabaja sobre las últimas
-1000 coincidencias **que cumplen los filtros** (3 999 filas para `con`). Hasta 1000, el total, las
-páginas y el orden son exactos; si hay más, `total` es 1000 con `totalEsMinimo: true`. Las últimas se
-eligen por el orden de los ids oficiales, que es casi siempre el de fecha, y se reordenan por fecha: en
-las páginas finales de una búsqueda muy amplia puede faltar algún expediente cuyo id no va con su fecha.
-Con cualquier otro orden se leen todas y el total es exacto. `GET /search` hace lo mismo con las
-últimas 100.
+**Costo de la búsqueda en proyectos.** El rowid de `proyectos_busqueda_fts` es la fecha y el número del
+proyecto (`días desde 1970 × 1 000 000 + nnnnnn`, vista `proyectos_busqueda`), así que recorrer el
+índice de atrás para adelante ya es el orden por defecto (fecha↓) y `anio`, `periodo`, `desde` y `hasta`
+son un rango del índice. Exige `proyecto_id` = `HCDN` + 6 dígitos y fechas posteriores a 1970-01-01: si
+llega otra cosa, la construcción falla. Con ese orden se leen solo las filas de la página y, para el
+total, hasta 1001 coincidencias **que cumplen los filtros**: con `q` de palabras se recorren las últimas
+1000 por fecha y, si hay más, `total` es 1000 con `totalEsMinimo: true`. Solo por `autor` el total es exacto.
+Con otro orden se leen todas las coincidencias del rango de fechas. Filas leídas: `q=con` 1 049;
+`q=con&anio=2010` 1 049 (con el filtro después de la búsqueda eran 167 052). Siguen siendo caras una palabra
+muy común con `conLey` o `conVotacion` y sin fechas (~120 000), o con otro orden (337 771).
 
 Los `snippet` son HTML seguro: todo el texto viene escapado y lo único que puede aparecer como
 marcado es `<mark>…</mark>` alrededor de las coincidencias.

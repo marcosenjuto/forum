@@ -56,10 +56,10 @@ ib-1,P1,azul,"GARCÍA, ANA",2024-09-01,true`,
 R1,142,1,1,Especial,DIPUTADOS,2024-04-10T10:00:00,2024-04-10T20:00:00
 R2,141,5,,Ordinaria,DIPUTADOS,2023-06-01T10:00:00,`,
   proyectos: `proyecto_id,expediente,tipo,titulo,fecha,camara_origen,expediente_senado,publicacion_id,autor
-PR1,0001-D-2024,LEY,Ley de financiamiento de la educación universitaria,2024-03-05,DIPUTADOS,,,"GARCIA, ANA"
-PR2,0002-D-2024,RESOLUCION,Declarar de interés el día del árbol,2024-03-06,DIPUTADOS,,,"LOPEZ, JUAN"`,
+HCDN000001,0001-D-2024,LEY,Ley de financiamiento de la educación universitaria,2024-03-05,DIPUTADOS,,,"GARCIA, ANA"
+HCDN000002,0002-D-2024,RESOLUCION,Declarar de interés el día del árbol,2024-03-06,DIPUTADOS,,,"LOPEZ, JUAN"`,
   leyes: `ley_numero,proyecto_id,expediente,fecha_sancion,camara_sancionadora,primera_media_sancion,segunda_media_sancion
-27999,PR1,0001-D-2024,2024-09-01,SENADO,2024-04-10,`,
+27999,HCDN000001,0001-D-2024,2024-09-01,SENADO,2024-04-10,`,
   votaciones: `votacion_id,periodo,reunion_no,sesion_no,numero,reunion_id,fecha_hora,anio,titulo,tipo,resultado,tipo_mayoria,base_mayoria,presidente_nombre,presidente_persona_id,afirmativos,negativos,abstenciones,ausentes,sin_votar,presentes,quorum,margen,orden_dia,observaciones,detalle,n_expedientes,pdf_url,fuente_url,video_url,fase,parte,grupo
 100,142,1,1,1,R1,2024-04-10T15:00:00,2024,Ley de financiamiento de la educación universitaria - en general,NOMINAL,AFIRMATIVO,Más de la mitad,Votos Emitidos,"LÓPEZ, Juan",P2,2,1,0,1,0,3,true,1,OD 1,,,1,https://example.org/100.pdf,https://example.org/100,,GENERAL,,
 101,142,1,1,2,R1,2024-04-10T16:00:00,2024,Presupuesto - artículo 3,NOMINAL,NEGATIVO,Dos tercios,,,,1,2,0,0,0,3,true,-1,,,,0,,,,PARTICULAR,Artículo 3,
@@ -78,7 +78,7 @@ PR2,0002-D-2024,RESOLUCION,Declarar de interés el día del árbol,2024-03-06,DI
 91,1,DER-1,rojo,AR-C,AFIRMATIVO,"PÉREZ, Luis",U. Roja,,derivada,false,
 91,2,P2,rojo,AR-C,AFIRMATIVO,"LÓPEZ, Juan",U. Roja,,exact,false,`,
   votacion_expedientes: `votacion_id,expediente,proyecto_id,fuente
-100,0001-D-2024,PR1,titulo
+100,0001-D-2024,HCDN000001,titulo
 101,9999-D-2099,,titulo`,
   reunion_videos: `video_id,reunion_id,parte,titulo,inicio_utc,duracion
 vidR1b,R1,2,SESIÓN ESPECIAL - 2da. Parte,2024-04-10T23:00:00Z,7200
@@ -92,7 +92,7 @@ R1,diario_1.pdf,abc,2024-04-10,142,1,sesión,1ª SESIÓN ESPECIAL,R1,exact,10,,3
   temas: `tema_id,fuente_pdf,reunion_id,orden,numero,nivel,titulo,pagina,expedientes,orden_dia
 R1-T001,diario_1.pdf,R1,1,1,1,Financiamiento universitario,2,0001-D-2024,OD 1`,
   tema_expedientes: `tema_id,expediente,proyecto_id
-R1-T001,0001-D-2024,PR1`,
+R1-T001,0001-D-2024,HCDN000001`,
   asistencia: `reunion_id,fuente_pdf,persona_id,nombre_impreso,estado,categoria_impresa,match_metodo,match_candidatos
 R1,diario_1.pdf,P1,"GARCÍA, Ana",PRESENTE,DIPUTADOS PRESENTES,exact,
 R1,diario_1.pdf,P2,"LÓPEZ, Juan",LICENCIA,"AUSENTE, CON LICENCIA",exact,

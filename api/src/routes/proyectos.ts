@@ -5,7 +5,7 @@ import { notFound } from '../lib/errors';
 import { asExpediente, ftsQuery, PREFIJO_TITULO } from '../lib/fts';
 import { resolvePage, type SortOptions } from '../lib/pagination';
 import { parseUpperList } from '../lib/parsers';
-import { commonShape, optBool, optText, parseQuery } from '../lib/query';
+import { commonShape, optBool, optText, parseQuery, type TimeWindow } from '../lib/query';
 import { all, batch, paged, Where, type Row } from '../lib/sql';
 import { toVotacion, VOTACION_COLS } from './votaciones';
 
@@ -34,21 +34,34 @@ export function toProyecto(r: Row): ProyectoResumen {
 }
 
 /**
- * Buscar "con" da 48 000 proyectos: leerlos y ordenarlos todos para mostrar una página gasta la cuota de
- * filas de D1. El índice FTS entrega las coincidencias por `rid` y puede cortar, así que se toman las de
- * `rid` más alto. El `rid` sigue casi, pero no exactamente, el orden de fecha (es el de los ids oficiales,
- * y algunos no van con su fecha): por eso se toman más de las que se muestran y se reordenan por fecha.
+ * Índice de búsqueda. Su rowid es la fecha y el número del proyecto (días desde 1970 × 1 000 000 + los seis
+ * dígitos de `HCDNnnnnnn`; ver la vista proyectos_busqueda en schema.sql): recorrerlo de mayor a menor es el
+ * orden por defecto de la lista (fecha DESC, proyecto_id DESC) y un rango de fechas es un rango de rowid.
  */
-const VENTANA_DIALOGO = 100;
-/** En la lista es también el máximo de resultados que se pueden recorrer. */
+const FTS = 'proyectos_busqueda_fts';
+const FTS_ID = `printf('HCDN%06d', ${FTS}.rowid % 1000000)`;
+const ORDEN_FTS = `${FTS}.rowid DESC`;
+/** CROSS JOIN: SQLite recorre el índice de búsqueda en orden y busca cada proyecto por su id. */
+const FTS_PROYECTOS = `${FTS} CROSS JOIN proyectos pr ON pr.proyecto_id = ${FTS_ID}`;
+const DIA_MS = 86_400_000;
+const POR_DIA = 1_000_000;
+
+/**
+ * Buscar "con" da 48 000 proyectos: contarlos todos gasta la cuota de filas de D1. En el orden por defecto
+ * se recorren y se cuentan hasta las últimas 1000 coincidencias.
+ */
 const VENTANA_LISTA = 1000;
 
-/** `rid` de las últimas coincidencias que cumplen los filtros de `w`. El último parámetro, el tope, lo agrega quien llama. */
-function ultimasCoincidencias(filtros: Where, match: string): { sql: string; params: unknown[] } {
-  // CROSS JOIN: SQLite recorre el índice FTS en orden y corta al llegar al tope.
-  const join = filtros.isEmpty ? '' : 'CROSS JOIN proyectos pr ON pr.rid = proyectos_fts.rowid';
-  const w = filtros.add('proyectos_fts MATCH ?', match);
-  return { sql: `SELECT proyectos_fts.rowid AS rid FROM proyectos_fts ${join} ${w.sql} ORDER BY proyectos_fts.rowid DESC LIMIT ?`, params: w.params };
+const dia = (fecha: string) => Date.parse(fecha) / DIA_MS;
+
+/** Coincidencias de `match` dentro de `window`, sobre el índice de búsqueda. */
+function coincidencias(match: string, window: Pick<TimeWindow, 'desde' | 'hasta'> = {}): Where {
+  const w = new Where().add(`${FTS} MATCH ?`, match);
+  if (!window.desde && !window.hasta) return w;
+  // Un proyecto sin fecha va en el día 0: ningún rango lo incluye. CAST: D1 pasa los números como REAL.
+  const desde = Math.max(1, window.desde ? dia(window.desde) : 1) * POR_DIA;
+  const hasta = dia(window.hasta ?? '9999-12-31') * POR_DIA + POR_DIA - 1;
+  return w.add(`${FTS}.rowid BETWEEN CAST(? AS INTEGER) AND CAST(? AS INTEGER)`, desde, hasta);
 }
 
 /**
@@ -78,11 +91,14 @@ function textMatch(w: Where, q: string | undefined, autor: string | undefined): 
 export async function searchProyectos(db: D1Database, q: string, limit: number): Promise<ProyectoResumen[]> {
   const w = new Where();
   const match = textMatch(w, q, undefined);
-  const orden = 'ORDER BY pr.fecha DESC, pr.proyecto_id DESC LIMIT ?';
-  if (!match) return (await all(db, `SELECT ${COLS} FROM proyectos pr ${w.sql} ${orden}`, [...w.params, limit])).map(toProyecto);
-  const ultimas = ultimasCoincidencias(w, match);
-  const rows = await all(db, `SELECT ${COLS} FROM (${ultimas.sql}) s JOIN proyectos pr ON pr.rid = s.rid ${orden}`, [...ultimas.params, VENTANA_DIALOGO, limit]);
-  return rows.map(toProyecto);
+  let from = 'proyectos pr';
+  let orden = 'pr.fecha DESC, pr.proyecto_id DESC';
+  if (match) {
+    from = FTS_PROYECTOS;
+    orden = ORDEN_FTS;
+    w.and(coincidencias(match));
+  }
+  return (await all(db, `SELECT ${COLS} FROM ${from} ${w.sql} ORDER BY ${orden} LIMIT ?`, [...w.params, limit])).map(toProyecto);
 }
 
 export function registerProyectos(app: App) {
@@ -100,31 +116,31 @@ export function registerProyectos(app: App) {
     const w = new Where();
     if (window.empty) w.add('0');
     const match = textMatch(w, q.q, q.autor);
-    // Búsqueda por palabras con lo más nuevo primero: solo las últimas coincidencias. Con otro orden hay que leerlas todas.
-    const enVentana = match !== undefined && q.q !== undefined && !asExpediente(q.q) && p.sort === 'fecha' && p.order === 'desc';
-    if (match && !enVentana) w.add('pr.rid IN (SELECT rowid FROM proyectos_fts WHERE proyectos_fts MATCH ?)', match);
-    w.dateRange('pr.fecha', window).inList('pr.tipo', q.tipo);
+    w.inList('pr.tipo', q.tipo);
     if (q.conLey !== undefined) w.add(q.conLey ? 'pr.ley_numero IS NOT NULL' : 'pr.ley_numero IS NULL');
     if (q.conVotacion !== undefined) w.add(q.conVotacion ? 'pr.n_votaciones > 0' : 'pr.n_votaciones = 0');
-    if (enVentana) {
-      const ultimas = ultimasCoincidencias(w, match);
-      return c.json(
-        await paged(
-          c.env.DB,
-          {
-            select: COLS,
-            from: `(${ultimas.sql}) s JOIN proyectos pr ON pr.rid = s.rid`,
-            where: new Where(),
-            page: p,
-            fromParams: [...ultimas.params, VENTANA_LISTA],
-            // Una más que el tope, para saber si hay más.
-            countSql: `SELECT count(*) AS n FROM (${ultimas.sql})`,
-            countParams: [...ultimas.params, VENTANA_LISTA + 1],
+    const porExpediente = q.q !== undefined && asExpediente(q.q) !== null;
+    if (match && !porExpediente && p.sort === 'fecha' && p.order === 'desc') {
+      // El índice de búsqueda ya da el orden pedido: se lee hasta la página y nada más.
+      const contarEn = w.isEmpty ? FTS : FTS_PROYECTOS;
+      w.and(coincidencias(match, window));
+      const query = { select: COLS, from: FTS_PROYECTOS, where: w, page: { ...p, orderBy: ORDEN_FTS } };
+      // Solo por autor son pocas: el total es exacto. Con palabras se cuenta uno más que el tope, para saber si
+      // hay más, y desde lo más nuevo, donde los filtros encuentran antes.
+      const conteo = q.q === undefined
+        ? { countSql: `SELECT count(*) AS n FROM ${contarEn} ${w.sql}` }
+        : {
+            countSql: `SELECT count(*) AS n FROM (SELECT 1 FROM ${contarEn} ${w.sql} ORDER BY ${ORDEN_FTS} LIMIT ?)`,
+            countParams: [...w.params, VENTANA_LISTA + 1],
             maxTotal: VENTANA_LISTA,
-          },
-          toProyecto,
-        ),
-      );
+          };
+      return c.json(await paged(c.env.DB, { ...query, ...conteo }, toProyecto));
+    }
+    if (match) {
+      const en = coincidencias(match, window);
+      w.add(`pr.proyecto_id IN (SELECT ${FTS_ID} FROM ${FTS} ${en.sql})`, ...en.params);
+    } else {
+      w.dateRange('pr.fecha', window);
     }
     const result = await paged(
       c.env.DB,

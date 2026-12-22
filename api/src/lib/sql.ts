@@ -21,6 +21,13 @@ export class Where {
     return this;
   }
 
+  /** Suma las condiciones de otro. */
+  and(otro: Where): this {
+    this.conds.push(...otro.conds);
+    this.params.push(...otro.params);
+    return this;
+  }
+
   /** `expr IN (lista)`; sin lista no filtra. */
   inList(expr: string, list: readonly (string | number)[] | undefined): this {
     if (list?.length) this.add(`${expr} IN (SELECT value FROM json_each(?))`, JSON.stringify(list));
@@ -77,7 +84,7 @@ export interface PagedQuery {
   countParams?: unknown[];
   /** Parámetros del SELECT/FROM de la página, anteriores a los del WHERE. */
   fromParams?: unknown[];
-  /** Tope de la lista: un conteo mayor se informa como este total con `totalEsMinimo`. */
+  /** Tope de la lista: no se muestran más filas, y un conteo mayor se informa como este total con `totalEsMinimo`. */
   maxTotal?: number;
 }
 
@@ -88,7 +95,8 @@ export async function paged<T>(
   map: (row: Row) => T,
 ): Promise<{ data: T[]; meta: PageMeta }> {
   const rowsSql = `SELECT ${q.select} FROM ${q.from} ${q.where.sql} ORDER BY ${q.page.orderBy} LIMIT ? OFFSET ?`;
-  const rowsParams = [...(q.fromParams ?? []), ...q.where.params, q.page.limit, q.page.offset];
+  const limit = q.maxTotal === undefined ? q.page.limit : Math.max(0, Math.min(q.page.limit, q.maxTotal - q.page.offset));
+  const rowsParams = [...(q.fromParams ?? []), ...q.where.params, limit, q.page.offset];
   if (q.knownTotal !== undefined) {
     const rows = await all(db, rowsSql, rowsParams);
     return { data: rows.map(map), meta: pageMeta(q.knownTotal, q.page) };

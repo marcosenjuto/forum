@@ -21,6 +21,29 @@ async function pedir(path: string) {
 }
 const cuentaVotos = (sql: string[]) => sql.some((s) => /count\(\*\)[^]*FROM votos/.test(s));
 
+/** Plan de cada consulta que hizo `path`, sin la de meta (que se guarda por un minuto). */
+async function planes(path: string): Promise<string[]> {
+  const desde = api.log.length;
+  await pedir(path);
+  const db = new DatabaseSync(join(BUILD_DIR, 'forum.db'), { readOnly: true });
+  const consultas = api.log.slice(desde).filter(({ sql }) => !sql.includes('FROM meta'));
+  return consultas.map(({ sql, params }) => db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(params as never[])).map((r) => r.detail).join(' | '));
+}
+
+describe('índices', () => {
+  it('/votaciones?quorum=false usa el índice parcial', async () => {
+    const p = await planes('/votaciones?quorum=false');
+    expect(p).toHaveLength(2);
+    for (const plan of p) expect(plan).toContain('votaciones_sin_quorum');
+  });
+
+  it('los turnos de un tema o una reunión no se buscan por el índice de fechas', async () => {
+    for (const filtro of ['temaId=R1-T001', 'expediente=0001-D-2024', 'reunionId=R1']) {
+      for (const plan of await planes(`/intervenciones?anio=2024&${filtro}`)) expect(plan).not.toMatch(/intervenciones_fecha \(fecha/);
+    }
+  });
+});
+
 describe('GET /personas/:id/votos: total', () => {
   it('sin filtros sale de personas.n_votos; con filtros se cuenta', async () => {
     const todos = await pedir('/personas/P2/votos');

@@ -124,7 +124,7 @@ DERIVED: tuple[str, ...] = (
          intervenciones = (SELECT count(*) FROM intervenciones i WHERE i.anio = cobertura_anual.anio)""",
 )
 
-FTS_TABLES = ("personas_fts", "votaciones_fts", "proyectos_fts")
+FTS_TABLES = ("personas_fts", "votaciones_fts", "proyectos_busqueda_fts")
 
 #: meta.catalogos: distinct values and row counts of these columns, as GET /meta/catalogos serves them.
 #: Same tables, columns and order as the fallback queries in api/src/routes/meta.ts.
@@ -279,6 +279,19 @@ def clear_orphans(con: sqlite3.Connection, table: str, warn: Callable[[str], Non
             warn(f"{table}.{column}: {count} valores sin fila en {parent} -> NULL")
 
 
+def check_proyectos(con: sqlite3.Connection) -> None:
+    """The rowid of proyectos_busqueda_fts is made of `fecha` and the digits of `proyecto_id` (view
+    proyectos_busqueda in api/schema.sql). It is unique, in list order and reversible only if every id is
+    HCDN + six digits and every date is a real one after 1970-01-01, the day of the bills without date."""
+    bad = con.execute(
+        "SELECT proyecto_id, fecha FROM proyectos WHERE proyecto_id NOT GLOB 'HCDN[0-9][0-9][0-9][0-9][0-9][0-9]' "
+        "OR (fecha IS NOT NULL AND (date(fecha) IS NOT fecha OR fecha <= '1970-01-01')) ORDER BY rid").fetchall()
+    if bad:
+        raise ValueError(
+            f"proyectos: {len(bad)} filas que el índice de búsqueda no puede numerar (proyecto_id HCDN + 6 dígitos, "
+            f"fecha AAAA-MM-DD posterior a 1970-01-01): {bad[:5]}")
+
+
 def catalogos_json(con: sqlite3.Connection, build_id: str) -> str:
     """Value of meta.catalogos. It carries the build_id it was counted for: the API ignores it (and
     counts again) when it is not the one in meta, so a load that forgets this row cannot serve old totals."""
@@ -355,7 +368,8 @@ def _quote(value: object) -> str:
 
 def write_dump(db_path: Path, out_path: Path) -> None:
     """A .sql file `wrangler d1 execute --file` accepts: no transactions, every
-    statement under the D1 size limit, FTS tables created empty then rebuilt."""
+    statement under the D1 size limit, FTS tables created empty then rebuilt. The planner
+    statistics (sqlite_stat1) cannot be inserted: `PRAGMA optimize` computes them at the end."""
     con = sqlite3.connect(db_path)
     objects = con.execute(
         "SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY rowid"
@@ -365,6 +379,7 @@ def write_dump(db_path: Path, out_path: Path) -> None:
               and not n.startswith("sqlite_")]
     virtual = [(n, s) for t, n, s in objects if t == "table" and s.startswith("CREATE VIRTUAL")]
     indexes = [s for t, n, s in objects if t == "index"]
+    views = [s for t, n, s in objects if t == "view"]
     with out_path.open("w", encoding="utf-8", newline="\n") as out:
         out.write("PRAGMA defer_foreign_keys = true;\n")
         for _, sql in tables:
@@ -405,11 +420,12 @@ def write_dump(db_path: Path, out_path: Path) -> None:
                             piece = _quote(rest[start:start + DUMP_TEXT_CHUNK_CHARS])
                             out.write(f'UPDATE "{name}" SET "{column}" = "{column}" || {piece} WHERE {key};\n')
             flush()
-        for sql in indexes:
+        for sql in [*indexes, *views]:
             out.write(sql + ";\n")
         for name, sql in virtual:
             out.write(sql + ";\n")
             out.write(f"INSERT INTO {name} ({name}) VALUES ('rebuild');\n")
+        out.write("PRAGMA optimize;\n")
     con.close()
 
 
@@ -508,6 +524,7 @@ def build(
     for statement in indexes:
         con.execute(statement)
     log(f"  índices                   {time.perf_counter() - t0:6.1f}s")
+    check_proyectos(con)
     for table in tables:
         clear_orphans(con, table, warn)
     t0 = time.perf_counter()
