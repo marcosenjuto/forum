@@ -9,3 +9,6 @@ forum-data/
 # Fotos de diputados (las genera pipeline/fotos; se suben con el deploy, no al repo)
 frontend/fotos/
 frontend/public/fotos/
+# Local: configuracion de Claude Code y cache de wrangler (trae datos de la conexion)
+.claude/
+.wrangler/
