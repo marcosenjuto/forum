@@ -146,6 +146,19 @@ def test_the_search_migration_works_with_the_published_api():
     assert {"proyectos_busqueda", "proyectos_busqueda_fts", "votaciones_sin_quorum"} <= names
 
 
+def test_the_political_dynamics_migration_only_adds():
+    """0007 goes before the delta and the deploy: the published API keeps everything it reads."""
+    con = _previous()
+    for path in MIGRATIONS:
+        if path.name < "0007":
+            con.executescript(path.read_text(encoding="utf-8"))
+    before = _shape(con)
+    con.executescript(next(p for p in MIGRATIONS if p.name.startswith("0007")).read_text(encoding="utf-8"))
+    after = _shape(con)
+    assert {"gobiernos", "votacion_dinamica", "bloque_apoyo_anual"} == after.keys() - before.keys()
+    assert {name: after[name] for name in before} == before
+
+
 def test_new_columns_are_the_last_of_their_table():
     """ALTER TABLE ADD COLUMN appends: schema.sql must declare them last too, or the shapes differ."""
     con = _current()

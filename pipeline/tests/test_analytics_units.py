@@ -56,7 +56,8 @@ def test_embedding_separates_two_camps_and_orientation_is_fixed() -> None:
 
 # --- tiny end-to-end ---------------------------------------------------------------------------------
 
-VOTACION_COLUMNS = ["votacion_id", "periodo", "reunion_no", "reunion_id", "fecha_hora", "anio", "tipo", "resultado", "presentes", "ausentes"]
+VOTACION_COLUMNS = ["votacion_id", "periodo", "reunion_no", "reunion_id", "fecha_hora", "anio", "tipo", "resultado", "presentes", "ausentes",
+                    "afirmativos", "negativos", "abstenciones", "tipo_mayoria", "base_mayoria", "fase"]
 VOTO_COLUMNS = ["votacion_id", "orden", "persona_id", "bloque_id", "distrito_id", "valor", "es_placeholder"]
 #          persona → votes in votaciones 1..4 (bloc X: p1 p2 p3; bloc Y: p4 p5)
 PATTERN = {"p1": "AAAN", "p2": "AANN", "p3": "ANAN", "p4": "NNNA", "p5": "NNXA"}
@@ -67,7 +68,9 @@ def _fixture(directory: Path) -> None:
     results = ["AFIRMATIVO", "NEGATIVO", "AFIRMATIVO", "NEGATIVO"]
     write_csv(directory / "votaciones.csv", VOTACION_COLUMNS, [
         {"votacion_id": i + 1, "periodo": 140, "reunion_no": 1 + i // 2, "reunion_id": "", "fecha_hora": f"2022-0{i + 1}-01T1{i}:00:00",
-         "anio": 2022, "tipo": "NOMINAL", "resultado": results[i], "presentes": 5 - (i == 2), "ausentes": int(i == 2)} for i in range(4)])
+         "anio": 2022, "tipo": "NOMINAL", "resultado": results[i], "presentes": 5 - (i == 2), "ausentes": int(i == 2),
+         "afirmativos": sum(p[i] == "A" for p in PATTERN.values()), "negativos": sum(p[i] == "N" for p in PATTERN.values()), "abstenciones": 0,
+         "tipo_mayoria": "Más de la mitad", "base_mayoria": "Votos Emitidos", "fase": "GENERAL" if i < 2 else "PARTICULAR"} for i in range(4)])
     votos = [{"votacion_id": i + 1, "orden": n + 1, "persona_id": pid, "bloque_id": "x" if pid in ("p1", "p2", "p3") else "y",
               "distrito_id": "AR-B", "valor": LETTER[pattern[i]], "es_placeholder": False}
              for i in range(4) for n, (pid, pattern) in enumerate(PATTERN.items())]
@@ -76,6 +79,12 @@ def _fixture(directory: Path) -> None:
     write_csv(directory / "personas.csv", ["persona_id", "nombre_completo", "origen"],
               [{"persona_id": pid, "nombre_completo": pid, "origen": "DERIVADA" if pid == "p5" else "OFICIAL"} for pid in PATTERN])
     write_csv(directory / "bloques.csv", ["bloque_id", "nombre"], [{"bloque_id": "x", "nombre": "X"}, {"bloque_id": "y", "nombre": "Y"}])
+    write_csv(_gobiernos(directory), ["gobierno_id", "presidencia", "desde", "hasta", "bloque_id", "justificacion"],
+              [{"gobierno_id": "g", "presidencia": "G", "desde": "2020-01-01", "hasta": "", "bloque_id": "x", "justificacion": "fixture"}])
+
+
+def _gobiernos(directory: Path) -> Path:
+    return directory / "gobiernos_curados.csv"
 
 
 def _records(columns: dict) -> list[dict]:
@@ -84,7 +93,7 @@ def _records(columns: dict) -> list[dict]:
 
 def test_end_to_end_on_a_hand_made_chamber(tmp_path: Path) -> None:
     _fixture(tmp_path)
-    tables = build(tmp_path)
+    tables = build(tmp_path, _gobiernos(tmp_path))
 
     cohesion = {(r["votacion_id"], r["bloque_id"]): r for r in _records(tables["cohesion_bloque_votacion"])}
     assert (cohesion[(1, "x")]["afirmativos"], cohesion[(1, "x")]["posicion_mayoritaria"], cohesion[(1, "x")]["rice"]) == (3, "AFIRMATIVO", 1.0)
@@ -115,17 +124,32 @@ def test_end_to_end_on_a_hand_made_chamber(tmp_path: Path) -> None:
     assert [(r["reunion_no"], r["votaciones"], r["presentes_min"], r["presentes_max"]) for r in reuniones] == [(1, 2, 5, 5), (2, 2, 4, 5)]
     assert reuniones[1]["ausentes_mediana"] == 0.5 and reuniones[0]["duracion_min"] == 31 * 24 * 60 + 60
 
+    dynamics = _records(tables["votacion_dinamica"])
+    assert [(r["tipo"], r["linea_gobierno"], r["posicion_oposicion"], r["votos_para_cambiar"]) for r in dynamics] == [
+        ("GOBIERNO_VS_OPOSICION", "AFIRMATIVO", "NEGATIVO", 1), ("TRANSVERSAL", "AFIRMATIVO", "NEGATIVO", 1),
+        ("TRANSVERSAL", "AFIRMATIVO", "NEGATIVO", 1), ("GOBIERNO_VS_OPOSICION", "NEGATIVO", "AFIRMATIVO", 1)]
+    support = {(r["bloque_id"], r["alcance"]): r for r in _records(tables["bloque_apoyo_anual"])}
+    y = support[("y", "TODAS")]
+    assert (y["votaciones"], y["con"], y["contra"], y["ausentes"], support[("y", "FONDO")]["votaciones"]) == (4, 0, 7, 1, 2)
+
     assert len(tables["similitud_personas"]["anio"]) == 0                     # nobody shares 10 votes
     assert len(tables["persona_coords"]["anio"]) == 0                         # nobody cast 20 votes
 
 
+def test_a_government_whose_bloc_does_not_exist_stops_the_stage(tmp_path: Path) -> None:
+    _fixture(tmp_path)
+    with pytest.raises(ValueError, match="la-libertad-avanza"):
+        build(tmp_path)                                                       # the real gobiernos.csv against blocs x and y
+
+
 def test_writer_and_speeches_join(tmp_path: Path) -> None:
     _fixture(tmp_path)
-    counts = run_analytics(tmp_path, tmp_path)
+    counts = run_analytics(tmp_path, tmp_path, _gobiernos(tmp_path))
     assert counts["persona_stats_anual"] == 5 and set(counts) == set(SPECS)
     stats = read_csv(tmp_path / "persona_stats_anual.csv")
     assert list(stats[0]) == list(SPECS["persona_stats_anual"].columns)
     assert next(r for r in stats if r["persona_id"] == "p5")["lealtad_bloque"] == ""
+    assert read_csv(tmp_path / "votacion_dinamica.csv")[0]["ausencias_alcanzaban"] == "false"
     assert join_speeches(tmp_path) is None                                    # no intervenciones.csv yet
     write_csv(tmp_path / "intervenciones.csv", ["persona_id", "fecha", "palabras", "rol"], [
         {"persona_id": "p1", "fecha": "2022-03-01", "palabras": 100, "rol": "DIPUTADO"},

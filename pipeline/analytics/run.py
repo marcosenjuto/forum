@@ -11,9 +11,10 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 
 from pipeline import paths
+from pipeline.analytics import dinamica
 from pipeline.analytics import formulas as f
 from pipeline.analytics import report
-from pipeline.csvio import read_csv
+from pipeline.csvio import _cell, read_csv
 from pipeline.tables import TableSpec, _arrow_type, pa, pq
 
 DIGITS = 4
@@ -56,6 +57,11 @@ SPECS = {spec.name: spec for spec in (
               {"anio": "int", "votaciones": "int", "votaciones_nominales": "int", "votos": "int", "personas": "int",
                "bloques": "int", "pct_identidad_oficial": "float", "pct_identidad_derivada": "float",
                "pct_sin_identidad": "float", "intervenciones": "int"}),
+    TableSpec("gobiernos", list(dinamica.Gobierno.__dataclass_fields__), {"desde": "date", "hasta": "date"}),
+    TableSpec("votacion_dinamica", dinamica.DINAMICA_COLUMNS,
+              {"votacion_id": "int", "fecha": "date", "terceros_con_gobierno": "int", "terceros_contra_gobierno": "int",
+               "disidencia": "float", "votos_para_cambiar": "int", "ausencias_alcanzaban": "bool"}),
+    TableSpec("bloque_apoyo_anual", dinamica.APOYO_COLUMNS, {"anio": "int", **dict.fromkeys(dinamica.APOYO_COUNTS, "int")}),
 )}
 
 
@@ -69,6 +75,8 @@ def _plain(values: Any, kind: str) -> list[object]:
                 return [None if np.isnan(v) else int(v) for v in values]
             return [None if np.isnan(v) else round(float(v), DIGITS) + 0.0 for v in values]
         values = values.tolist()
+    if kind == "float":
+        return [None if v is None or v != v else round(float(v), DIGITS) + 0.0 for v in values]
     return [None if v is None or (isinstance(v, float) and v != v) else v for v in values]
 
 
@@ -82,7 +90,7 @@ def write_columns(directory: Path, spec: TableSpec, columns: Mapping[str, Any]) 
     with (directory / f"{spec.name}.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(spec.columns)
-        writer.writerows(zip(*(("" if v is None else v for v in data[name]) for name in spec.columns)))
+        writer.writerows(zip(*((_cell(v) for v in data[name]) for name in spec.columns)))
     if pa is not None:
         arrays = []
         for name in spec.columns:
@@ -419,8 +427,12 @@ def _with_empty(columns: dict[str, Any], names: Sequence[str]) -> dict[str, Any]
     return {**columns, **{name: [None] * size for name in names}}
 
 
-def build(directory: Path) -> dict[str, dict[str, Any]]:
+def build(directory: Path, gobiernos_path: Path = dinamica.GOBIERNOS_PATH) -> dict[str, dict[str, Any]]:
     """Every table of the stage as columns."""
+    gobiernos = dinamica.load_gobiernos(gobiernos_path)
+    unknown = {g.bloque_id for g in gobiernos} - {row["bloque_id"] for row in read_csv(directory / "bloques.csv")}
+    if unknown:          # a renamed bloc would silently leave its government without a line
+        raise ValueError(f"{gobiernos_path.name} names blocs that do not exist: {sorted(unknown)}")
     votes = load(directory)
     blocs = bloc_votes(votes)
     years, periods = votes.of_votacion("anio"), votes.of_votacion("periodo")
@@ -447,12 +459,14 @@ def build(directory: Path) -> dict[str, dict[str, Any]]:
         "cobertura_anual": coverage(votes, years),
     }
     tables.update(yearly(votes, blocs, years, tables["persona_stats_anual"]))
+    tables.update(dinamica.tablas(votes.votaciones, tables["cohesion_bloque_votacion"], gobiernos))
     return tables
 
 
-def run_analytics(source_dir: Path = paths.NORMALIZED_DIR, out_dir: Path = paths.NORMALIZED_DIR) -> dict[str, int]:
+def run_analytics(source_dir: Path = paths.NORMALIZED_DIR, out_dir: Path = paths.NORMALIZED_DIR,
+                  gobiernos_path: Path = dinamica.GOBIERNOS_PATH) -> dict[str, int]:
     """Compute and write every analytics table plus `_analytics_report.md`; returns `{table: rows}`."""
-    tables = build(source_dir)
+    tables = build(source_dir, gobiernos_path)
     counts = {name: write_columns(out_dir, SPECS[name], tables[name]) for name in SPECS}
     names = {row["bloque_id"]: row["nombre"] for row in read_csv(source_dir / "bloques.csv")}
     people = {row["persona_id"]: row["nombre_completo"] for row in read_csv(source_dir / "personas.csv")}

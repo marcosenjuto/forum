@@ -240,6 +240,34 @@ def test_warns_over_the_daily_limit(tmp_path, capsys, monkeypatch):
     assert "~4 filas escritas superan el límite diario" in out and "sentencia de más de" in out
 
 
+def test_political_dynamics_travel_in_the_delta(tmp_path):
+    """The tables of 0007 are empty in production after the migration; the first delta fills them."""
+    csvs = {
+        "bloques": "bloque_id,nombre,clave\nx,X,x\ny,Y,y\n",
+        "votaciones": "votacion_id,periodo,reunion_no,fecha_hora,anio,titulo\n1,142,1,2024-04-10T10:00:00,2024,Ley\n",
+    }
+    added = {
+        "gobiernos": "gobierno_id,presidencia,desde,hasta,bloque_id\ng,G,2023-12-10,,x\n",
+        "votacion_dinamica": "votacion_id,fecha,tipo,gobierno_id,linea_gobierno,oposicion_bloque_id,disidencia,votos_para_cambiar,"
+                             "ausencias_alcanzaban\n1,2024-04-10,TRANSVERSAL,g,,y,0.25,3,true\n",
+        "bloque_apoyo_anual": "bloque_id,anio,gobierno_id,alcance,votaciones,con,contra,abstenciones,ausentes,evaluables,decisivas\n"
+                              "y,2024,g,FONDO,1,2,3,4,5,1,1\ny,2024,g,TODAS,1,2,3,4,5,1,0\n",
+    }
+    for name, tables in (("old", csvs), ("new", {**csvs, **added})):
+        (tmp_path / f"csv_{name}").mkdir()
+        for table, text in tables.items():
+            (tmp_path / f"csv_{name}" / f"{table}.csv").write_text(text, encoding="utf-8")
+        build(tmp_path / f"csv_{name}", tmp_path / name, log=lambda _: None)
+    assert delta.main([str(tmp_path / "old"), str(tmp_path / "new"), str(tmp_path / "out"), "--check"]) == 0
+    con = sqlite3.connect(tmp_path / "old" / "forum.db")
+    con.executescript("BEGIN;" + (tmp_path / "out" / "forum.delta.sql").read_text(encoding="utf-8") + "COMMIT;")
+    assert con.execute("SELECT tipo, linea_gobierno, votos_para_cambiar, ausencias_alcanzaban FROM votacion_dinamica").fetchall() == [
+        ("TRANSVERSAL", None, 3, 1)]
+    assert con.execute("SELECT alcance, decisivas FROM bloque_apoyo_anual ORDER BY alcance").fetchall() == [("FONDO", 1), ("TODAS", 0)]
+    assert con.execute("SELECT desde, hasta, bloque_id FROM gobiernos").fetchall() == [("2023-12-10", None, "x")]
+    con.close()
+
+
 def test_real_schema_and_meta_catalogos(tmp_path):
     """Two real builds: api/schema.sql is supported as it is and the stored totals travel with their build_id."""
     header = "reunion_id,periodo,reunion_no,tipo,camara,inicio\n"

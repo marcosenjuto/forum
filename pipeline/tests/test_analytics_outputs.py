@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from pipeline import paths
+from pipeline.analytics import dinamica as d
 from pipeline.analytics import formulas as f
 from pipeline.analytics.run import SPECS, run_analytics
 from pipeline.csvio import Row, read_csv
@@ -20,7 +21,8 @@ KEYS = {"persona_stats_anual": ("persona_id", "anio"), "persona_stats_periodo": 
         "cohesion_bloque_votacion": ("votacion_id", "bloque_id"), "bloque_stats_anual": ("bloque_id", "anio"),
         "bloque_stats_periodo": ("bloque_id", "periodo"), "similitud_bloques": ("anio", "bloque_a", "bloque_b"),
         "persona_coords": ("anio", "persona_id"), "persona_coords_anual": ("anio",), "reunion_stats": ("periodo", "reunion_no"),
-        "cobertura_anual": ("anio",)}
+        "cobertura_anual": ("anio",), "gobiernos": ("gobierno_id", "bloque_id"), "votacion_dinamica": ("votacion_id",),
+        "bloque_apoyo_anual": ("bloque_id", "anio", "gobierno_id", "alcance")}
 
 
 @pytest.fixture(scope="module")
@@ -162,6 +164,76 @@ def test_coords_and_coverage(t: dict[str, list[Row]]) -> None:
     by_year = {r["anio"]: r for r in t["cobertura_anual"]}
     assert float(by_year["2012"]["pct_identidad_oficial"]) == 100.0 and float(by_year["1995"]["pct_identidad_oficial"]) < 10
     assert sum(int(r["votaciones"]) for r in t["cobertura_anual"]) == len(t["votaciones"]) == sum(int(r["votaciones"]) for r in t["reunion_stats"])
+
+
+# --- political dynamics: figures approved in docs/propuestas/dinamica-politica.md (data up to 2026-12-17) ---
+
+APPROVED_UNTIL = "2026-12-17"
+#                 consenso, gob vs opos, gob y opos, transversal, sin alineamiento, sin datos
+TIPOS_POR_ANIO = {
+    "2007": (3, 12, 0, 0, 0, 0), "2008": (62, 58, 5, 0, 7, 0), "2009": (66, 35, 7, 0, 11, 0), "2010": (26, 27, 3, 1, 1, 0),
+    "2011": (34, 14, 6, 1, 0, 0), "2012": (57, 34, 10, 1, 1, 0), "2013": (64, 38, 4, 0, 1, 0), "2014": (60, 48, 4, 0, 12, 0),
+    "2015": (34, 21, 3, 0, 1, 0), "2016": (59, 124, 2, 1, 4, 0), "2017": (69, 72, 6, 3, 6, 0), "2018": (28, 70, 2, 1, 4, 0),
+    "2019": (39, 45, 5, 2, 5, 0), "2020": (42, 34, 3, 2, 7, 11), "2021": (36, 26, 3, 1, 2, 0), "2022": (39, 31, 4, 1, 4, 0),
+    "2023": (24, 24, 0, 0, 7, 0), "2024": (26, 150, 2, 0, 2, 0), "2025": (8, 105, 0, 1, 2, 0), "2026": (41, 126, 0, 1, 2, 0)}
+
+
+def test_every_result_since_2011_is_reproduced(t: dict[str, list[Row]]) -> None:
+    """The threshold rule stands on this: no acta with its majority printed contradicts it."""
+    checked = 0
+    for row in t["votaciones"]:
+        acta = d.Acta.from_row(row)
+        if acta.fecha >= d.DECISIVOS_DESDE and acta.tipo_mayoria and acta.afirmativos + acta.negativos:
+            assert d.aprueba(acta, acta.afirmativos, acta.negativos, acta.presentes) == (acta.resultado == d.A), row["votacion_id"]
+            checked += 1
+    assert checked >= 1751
+
+
+def test_kinds_of_votacion(t: dict[str, list[Row]]) -> None:
+    rows = t["votacion_dinamica"]
+    first = min(g["desde"] for g in t["gobiernos"])
+    assert {r["votacion_id"] for r in rows} == {v["votacion_id"] for v in t["votaciones"] if v["fecha_hora"][:10] >= first}
+    kinds = Counter((r["fecha"][:4], r["tipo"]) for r in rows if r["fecha"] <= APPROVED_UNTIL)
+    order = ("CONSENSO", "GOBIERNO_VS_OPOSICION", "GOBIERNO_Y_OPOSICION", "TRANSVERSAL", "SIN_ALINEAMIENTO", "SIN_DATOS")
+    assert {year: tuple(kinds[year, tipo] for tipo in order) for year in TIPOS_POR_ANIO} == TIPOS_POR_ANIO
+    assert sum(kinds.values()) == 2086 and sum(n for (_, tipo), n in kinds.items() if tipo == "TRANSVERSAL") == 16
+    assert {r["votacion_id"]: r["tipo"] for r in rows}["5793"] == "SIN_ALINEAMIENTO"      # 126 to 7 and rejected: not a consensus
+    for r in rows:
+        assert (r["linea_gobierno"] == "") == (r["terceros_con_gobierno"] == "")
+        assert r["fecha"] >= d.DECISIVOS_DESDE or r["votos_para_cambiar"] == r["ausencias_alcanzaban"] == ""
+
+
+@pytest.mark.parametrize("fecha, afirmativos, negativos, k, decisivos", [
+    ("2026-10-21", "124", "119", 3, {"pro": 11, "ucr-union-civica-radical": 6, "provincias-unidas": 5, "argentina-federal": 4}),
+    ("2026-12-16", "139", "113", 11, {"pro": 12, "provincias-unidas": 11}),
+    ("2024-09-11", "153", "87", 7, None),
+])
+def test_the_worked_examples_of_decisive_blocs(t: dict[str, list[Row]], fecha: str, afirmativos: str, negativos: str, k: int,
+                                               decisivos: dict[str, int] | None) -> None:
+    ids = {v["votacion_id"]: v["resultado"] for v in t["votaciones"]
+           if (v["fecha_hora"][:10], v["afirmativos"], v["negativos"]) == (fecha, afirmativos, negativos)}
+    assert ids and {int(r["votos_para_cambiar"]) for r in t["votacion_dinamica"] if r["votacion_id"] in ids} == {k}
+    if decisivos is None:
+        return
+    for votacion_id in ids:
+        votos = {r["bloque_id"]: int(r["afirmativos"]) for r in t["cohesion_bloque_votacion"] if r["votacion_id"] == votacion_id}
+        assert {b: n for b, n in votos.items() if n >= k and b != "la-libertad-avanza"} == decisivos
+
+
+@pytest.mark.parametrize("bloc, alcance, votaciones, shares", [
+    ("pro", "FONDO", 80, (79.9, 4.6, 3.5, 12.0)), ("pro", "TODAS", 389, (81.2, 6.0, 2.0, 10.8)),
+    ("ucr-union-civica-radical", "FONDO", 80, (58.4, 28.0, 4.0, 9.6)), ("ucr-union-civica-radical", "TODAS", 389, (61.9, 24.0, 4.4, 9.7)),
+    ("innovacion-federal", "FONDO", 67, (48.6, 19.3, 5.0, 27.1)), ("innovacion-federal", "TODAS", 321, (48.7, 22.1, 2.5, 26.6)),
+    ("provincias-unidas", "FONDO", 23, (42.2, 30.8, 11.2, 15.8)), ("provincias-unidas", "TODAS", 147, (25.4, 48.7, 10.2, 15.7)),
+])
+def test_support_for_the_government_since_december_2023(t: dict[str, list[Row]], bloc: str, alcance: str, votaciones: int,
+                                                        shares: tuple[float, ...]) -> None:
+    if max(v["fecha_hora"][:10] for v in t["votaciones"]) > APPROVED_UNTIL:
+        pytest.skip("figures approved for the data up to " + APPROVED_UNTIL)
+    rows = [r for r in t["bloque_apoyo_anual"] if (r["bloque_id"], r["gobierno_id"], r["alcance"]) == (bloc, "milei-2023", alcance)]
+    parts = [sum(int(r[c]) for r in rows) for c in ("con", "contra", "abstenciones", "ausentes")]
+    assert sum(int(r["votaciones"]) for r in rows) == votaciones
+    assert tuple(round(100 * part / sum(parts), 1) for part in parts) == shares
 
 
 def test_parquet_mirrors_csv(t: dict[str, list[Row]]) -> None:

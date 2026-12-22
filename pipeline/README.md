@@ -379,6 +379,11 @@ period. Every formula is also written in `_analytics_report.md`.
 | `persona_coords`, `persona_coords_anual` | (`anio`, `persona_id`); `anio` | First two principal components of the year's vote matrix (A = +1, N = −1, abstention = 0, column-centred, missing imputed with the column mean; people with ≥ 20 cast votes), scaled U·S/√votes. Signs fixed so the largest Peronist bloc of the year (justicialista → FPV-PJ → Frente de Todos → UxP) has x > 0 and the UCR bloc y > 0; anchors and per-axis variance in `persona_coords_anual`. The axes are not ideological labels. |
 | `reunion_stats` | (`periodo`, `reunion_no`) | votaciones, min / max / median `presentes`, median `ausentes`, first and last vote, minutes between them. |
 | `cobertura_anual` | `anio` | votaciones, real vote rows, personas, blocs, % of rows with official / derived / no identity, `intervenciones` (deputy interventions of the year, after `speeches_join`). |
+| `gobiernos` | (`gobierno_id`, `bloque_id`) | Copy of `pipeline/analytics/gobiernos.csv` (curated, one justified row per bloc of the President's party, consecutive dates, `hasta` empty = in office). A change of government, or a new name of the ruling bloc, is a new row; the stage stops if a bloc does not exist. |
+| `votacion_dinamica` | `votacion_id` | Votaciones since 2007-12-10. `tipo` ∈ SIN_DATOS, CONSENSO, TRANSVERSAL, GOBIERNO_VS_OPOSICION, GOBIERNO_Y_OPOSICION, SIN_ALINEAMIENTO (first rule that holds; consensus is measured against the option that won, not the most voted one); `linea_gobierno` = A/N majority of the ruling bloc (≥ 3 cast votes); `oposicion_bloque_id` / `posicion_oposicion` = largest other bloc; `terceros_con_gobierno` / `terceros_contra_gobierno` = A/N votes of the rest; `disidencia`; `votos_para_cambiar` = fewest winning votes that, switching sides, turn the result (null before 2011 or without the majority required; 0 of 1,751 results contradicted); `ausencias_alcanzaban`. A bloc is decisive when it gave the winning side ≥ `votos_para_cambiar`: not stored per votación, it is a comparison with `cohesion_bloque_votacion`. |
+| `bloque_apoyo_anual` | (`bloque_id`, `anio`, `gobierno_id`, `alcance`) | Disputed votaciones only (neither CONSENSO nor SIN_DATOS). `alcance` = FONDO (`fase` GENERAL or OTRA) or TODAS. Seats `con`, `contra`, `abstenciones`, `ausentes` over `votaciones` (those with a government line); `decisivas` of `evaluables`. |
+
+The rules of the last three are in `pipeline/analytics/dinamica.py`, with the reasons in `docs/propuestas/dinamica-politica.md`.
 
 Nothing is filtered by sample size beyond the `comparables` ≥ 10 of the similarity tables: `votaciones_posibles`,
 `votaciones_divididas` and `comparables` are published so the API applies `minVotaciones` / `minComparables`
@@ -388,7 +393,7 @@ Nothing is filtered by sample size beyond the `comparables` ≥ 10 of the simila
 limitation the public Metodología page must disclose, with the numbers measured on the current tables.
 
 Layout additions: `core/fusiones.py` + `core/persona_ids_fusionados.csv`, `core/bloques_equivalentes.csv`, `votes/` (unpack, parse, identidad,
-bloques, run, report + five curated CSVs), `analytics/` (formulas, run, report, join_speeches, caveats), `tests/test_votes_*.py`, `tests/test_analytics_*.py`.
+bloques, run, report + five curated CSVs), `analytics/` (formulas, dinamica + `gobiernos.csv`, run, report, join_speeches, caveats), `tests/test_votes_*.py`, `tests/test_analytics_*.py`, `tests/test_dinamica_units.py`.
 
 ## Updating production: `pipeline/sqlite_build/delta.py`
 

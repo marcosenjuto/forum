@@ -1,8 +1,10 @@
 """`_analytics_report.md`: formulas, row counts and a few tables a human can eyeball."""
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any, Mapping, Sequence
 
+from pipeline.analytics import dinamica as dyn
 from pipeline.analytics import formulas as f
 
 ANCHORS_X = ("justicialista", "frente-para-la-victoria-pj", "frente-de-todos", "union-por-la-patria")
@@ -52,6 +54,17 @@ Cast votes = AFIRMATIVO, NEGATIVO, ABSTENCION.
 **reunion_stats** (one row per periodo + reunión): `presentes_*` and `ausentes_mediana` over the nominal votaciones of the meeting (`votaciones.presentes` / `.ausentes`); `duracion_min` = minutes between the first and the last votación.
 
 **cobertura_anual**: `votos` = real rows; `pct_identidad_oficial` / `_derivada` / `pct_sin_identidad` = share of those rows whose persona is official / derived / null.
+
+**votacion_dinamica** (one row per votación since the first row of `pipeline/analytics/gobiernos.csv`, which `gobiernos` copies)
+- `linea_gobierno` = strict majority position (A / N) of the ruling bloc; null when it is missing, cast fewer than {dyn.MIN_VOTANTES_LINEA} votes, is tied or mostly abstained. `oposicion_bloque_id` = the other bloc with most seats in the votación (ties → smallest id) and `posicion_oposicion` its majority position. `terceros_con_gobierno` / `terceros_contra_gobierno` = A / N votes of all the remaining blocs for and against the line (null without line).
+- `disidencia` = cast votes (A / N / abstention) other than the majority position of their own bloc (blocs with ≥ {dyn.MIN_VOTANTES_DISIDENCIA} cast votes and a position) / cast votes of the chamber.
+- `tipo` = first that holds: SIN_DATOS (no votes on the acta); CONSENSO (less than {float(dyn.UMBRAL_CONSENSO):.0%} of cast votes, abstentions included, away from the option that won; a tie or an acta without result is never consensus); TRANSVERSAL (`disidencia` ≥ {float(dyn.UMBRAL_TRANSVERSAL):.0%}); GOBIERNO_VS_OPOSICION / GOBIERNO_Y_OPOSICION (line and main opposition on A / N, opposite / equal); SIN_ALINEAMIENTO (the rest). "Disputed" = neither SIN_DATOS nor CONSENSO.
+- `votos_para_cambiar` = fewest votes of the winning side that, moved to the other one, turn the result under the majority of the acta (votos emitidos = A + N; presentes; {dyn.MIEMBROS_DEL_CUERPO} members). `ausencias_alcanzaban` = the result changes if every absentee votes with the losing side. Both null before {dyn.DECISIVOS_DESDE} or when the majority is not printed.
+
+**bloque_apoyo_anual** (bloc × year × government × `alcance`; disputed votaciones only)
+- `alcance` = FONDO (`fase` {" or ".join(sorted(dyn.FASES_DE_FONDO))}) or TODAS (every `fase`).
+- `votaciones` = those with a government line where the bloc has a row; `con`, `contra`, `abstenciones`, `ausentes` = its seats in them (chairing or not voting is left out).
+- `evaluables` = those with `votos_para_cambiar`; `decisivas` = where the bloc gave the winning side at least that many votes.
 """
 
 
@@ -91,6 +104,12 @@ def render(tables: Mapping[str, Mapping[str, Any]], counts: Mapping[str, int], n
     out += ["## Map axes per year", ""]
     out += _table(list(tables["persona_coords_anual"]),
                   [[_num(v) if isinstance(v, float) else v for v in r.values()] for r in _records(tables["persona_coords_anual"])])
+
+    dynamics = _records(tables["votacion_dinamica"])
+    kinds = Counter((row["fecha"][:4], row["tipo"]) for row in dynamics)
+    out += ["## Kind of votación per year", ""]
+    out += _table(["año", *dyn.TIPOS], [[year, *(kinds[year, tipo] for tipo in dyn.TIPOS)]
+                                        for year in sorted({row["fecha"][:4] for row in dynamics})])
 
     for year in (2024, 2025):
         most, least = bloc_pairs(tables["similitud_bloques"], year, names)
