@@ -389,3 +389,30 @@ limitation the public Metodología page must disclose, with the numbers measured
 
 Layout additions: `core/fusiones.py` + `core/persona_ids_fusionados.csv`, `core/bloques_equivalentes.csv`, `votes/` (unpack, parse, identidad,
 bloques, run, report + five curated CSVs), `analytics/` (formulas, run, report, join_speeches, caveats), `tests/test_votes_*.py`, `tests/test_analytics_*.py`.
+
+## Updating production: `pipeline/sqlite_build/delta.py`
+
+```
+.venv/Scripts/python.exe -m pipeline.sqlite_build.delta OLD_DIR NEW_DIR OUT_DIR --check
+```
+
+Writes `OUT_DIR/forum.delta.sql` and `OUT_DIR/forum_text.delta.sql`, the SQL that turns production (Cloudflare D1)
+into a new build without loading it again. Both input folders hold `forum.db` and `forum_text.db` and are only read.
+
+1. `OLD_DIR`: a local copy of production. If the schema changed, apply the pending `api/migrations/*.sql` to that copy
+   first; otherwise the command stops and names what is missing.
+2. `NEW_DIR`: the output of `python -m pipeline.sqlite_build`.
+3. Run with `--check`: it applies the files to a temporary copy of `OLD_DIR` (about 400 MB in the system temp folder) and
+   compares every table with `NEW_DIR`, the foreign keys, every search index with its content, and searches each added row.
+4. Migrate production, then `wrangler d1 execute <db> --remote --file <x>.delta.sql` for each database.
+
+Exit code: 0 ok, 1 the check failed (do not apply the files), 2 the delta cannot be generated.
+
+- Search indexes (FTS5 with external content, on a table or a view) are found in the schema and maintained by the delta.
+- `rid` is load order: existing rows keep the one of production and new rows go after the last, so it may differ from
+  `NEW_DIR`. A table is treated this way when it has an `INTEGER PRIMARY KEY` that no foreign key references and a
+  `NOT NULL UNIQUE` key.
+- The rows written are an estimate (table + indexes + search index); it warns over 100,000, the daily limit of D1's free
+  plan, and when a statement is over 100 KB.
+- Not supported, stops with a message: triggers, FTS tables without external content, UNIQUE indexes on expressions, and
+  texts over 20,000 characters in a table without a primary key.
