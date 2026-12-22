@@ -111,11 +111,14 @@ al 76 % del límite: si crece, lo primero a mover a una tercera base es `similit
   Las columnas nuevas van al final de cada tabla, así migrada y reconstruida coinciden
   (`pipeline/tests/test_migrations.py`). Una migración que borra algo que la API publicada usa va
   en dos partes: `0005` agrega el índice de búsqueda nuevo, se publica el Worker, y `0006` borra el
-  viejo y los índices sin uso.
+  viejo y los índices sin uso. `0007` solo agrega las tablas de dinámica política (`gobiernos`,
+  `votacion_dinamica`, `bloque_apoyo_anual`); las llena el delta. `GET /votaciones` y
+  `GET /votaciones/:id` leen las dos primeras: el Worker se publica **después** de `0007`, o responden 500.
 - **Estadísticas del planificador** (`sqlite_stat1`). Sin ellas SQLite elige mal en varias consultas:
   `/personas/:id/similares` lee 112 361 filas en vez de 2 555, `/proyectos?conVotacion=true` 16 319 en
   vez de 2 271. La base construida las trae (`ANALYZE`); en D1 las calcula `PRAGMA optimize`, al final
-  del volcado y de `0006`. Hay que repetirlo después de crear un índice.
+  del volcado y de `0006`. Hay que repetirlo después de crear un índice
+  (el de `0007`, después del delta: al migrar la tabla está vacía).
 
 ---
 
@@ -395,13 +398,23 @@ responde siempre.
 
 | Ruta | Notas |
 |---|---|
-| `GET /votaciones` `[lista]` | (fecha↓, margen, afirmativos, negativos, abstenciones, ausentes, presentes). `q` (título), tiempo, `resultado=AFIRMATIVO|NEGATIVO|EMPATE`, `tipo=NOMINAL|SIGNOS`, `tipoMayoria` (texto), `quorum`, `ajustada=N` (margen absoluto ≤ N), `reunionId`, `ordenDia` (número de orden del día, exacto), `grupo` (la votación en general y sus particulares: `VotacionResumen.grupo`), `expediente`, `proyectoId`, `personaId` (votaciones donde votó), `bloqueId` (donde el bloque tuvo votos). Cada votación trae `fase` (GENERAL, PARTICULAR, MOCION, APARTAMIENTO, OTRA), `parte` ('Título II', 'Artículo 8'…) y `grupo`, leídos del título por `pipeline/votes/fase.py`. |
-| `GET /votaciones/:id` | `VotacionDetalle`: totales, presidente, enlaces (acta PDF, fuente, video), resumen por bloque con posición mayoritaria y Rice, expedientes vinculados y `debate` (`VotacionDebate`): los temas del Diario de Sesiones en que se debatió, ubicados por número de Orden del Día, por expediente o —para los apartamientos del reglamento, que no citan nada— por posición entre las mociones de apartamiento si las cantidades coinciden y, si no, por el apellido de quien lo pidió cuando una única moción lo nombra. Se suman los temas "Continuación de la consideración del asunto … número N". `criterio` es `null` si no se pudo ubicar; `diario` dice si la reunión tiene diario procesado. El cruce lo calcula el pipeline al construir la base (`pipeline/sqlite_build/debate.py` → tabla `votacion_temas`); la API solo lo lee. `grupoVotaciones`: las votaciones de su `grupo`, esta incluida. |
+| `GET /votaciones` `[lista]` | (fecha↓, margen, afirmativos, negativos, abstenciones, ausentes, presentes). `q` (título), tiempo, `resultado=AFIRMATIVO|NEGATIVO|EMPATE`, `tipo=NOMINAL|SIGNOS`, `conflicto` (uno o varios tipos de `dinamica`, abajo), `tipoMayoria` (texto), `quorum`, `ajustada=N` (margen absoluto ≤ N), `reunionId`, `ordenDia` (número de orden del día, exacto), `grupo` (la votación en general y sus particulares: `VotacionResumen.grupo`), `expediente`, `proyectoId`, `personaId` (votaciones donde votó), `bloqueId` (donde el bloque tuvo votos). Cada votación trae `fase` (GENERAL, PARTICULAR, MOCION, APARTAMIENTO, OTRA), `parte` ('Título II', 'Artículo 8'…) y `grupo`, leídos del título por `pipeline/votes/fase.py`, y `dinamica` (`DinamicaResumen`). |
+| `GET /votaciones/:id` | `VotacionDetalle`: totales, presidente, enlaces (acta PDF, fuente, video), resumen por bloque con posición mayoritaria y Rice, expedientes vinculados y `debate` (`VotacionDebate`): los temas del Diario de Sesiones en que se debatió, ubicados por número de Orden del Día, por expediente o —para los apartamientos del reglamento, que no citan nada— por posición entre las mociones de apartamiento si las cantidades coinciden y, si no, por el apellido de quien lo pidió cuando una única moción lo nombra. Se suman los temas "Continuación de la consideración del asunto … número N". `criterio` es `null` si no se pudo ubicar; `diario` dice si la reunión tiene diario procesado. El cruce lo calcula el pipeline al construir la base (`pipeline/sqlite_build/debate.py` → tabla `votacion_temas`); la API solo lo lee. `grupoVotaciones`: las votaciones de su `grupo`, esta incluida. `dinamica` (`DinamicaVotacion`) y `decisivo` en cada bloque: abajo. |
 | `GET /votaciones/:id/votos` `[lista]` | (nombre, bloque, distrito, valor, orden). `valor`, `bloqueId`, `distritoId`, `q` (nombre). Cada voto trae `disidente` (regla en §5.3), `bloqueFuente`, `bloqueImpresoId`, `bloquePadronId`, `bloqueImpresoRef`, `bloquePadronRef` (`bloqueImpreso` sigue siendo el texto del acta). |
 
 `GET /votaciones` **no acepta `distritoId`** (`400`): en casi todas las votaciones votan los 24
 distritos, así que el filtro no distingue nada. Para "cómo votó un distrito" usar
 `/votaciones/:id/votos?distritoId=`.
+
+**Dinámica política** (`dinamica`; reglas y ejemplos en `docs/propuestas/dinamica-politica.md`). `null` antes del
+10-12-2007. Solo viene en esas dos rutas: las votaciones embebidas en otras respuestas no la traen.
+
+- `tipo`: `CONSENSO`, `TRANSVERSAL`, `GOBIERNO_VS_OPOSICION`, `GOBIERNO_Y_OPOSICION`, `SIN_ALINEAMIENTO` o `SIN_DATOS`.
+- `ganoGobierno`: el resultado coincidió con la mayoría del bloque del Presidente. `terceros`: de qué lado quedaron los
+  bloques que no son ni ese ni la principal oposición (`GOBIERNO` ≥ 2/3 de sus votos, `OPOSICION` ≤ 1/3, `DIVIDIDOS`).
+- `votosParaCambiar` (solo en la ficha): mínimo de votos que, cambiando de lado, daba otro resultado. Un bloque es
+  `decisivo` si aportó al menos esos votos al lado ganador. `ausenciasAlcanzaban`: cambiaba con todos los ausentes votando
+  del lado que perdió. Los tres son `null` antes de 2011 o si el acta no informa la mayoría requerida.
 
 Las votaciones por signos (`tipo: "SIGNOS"`) no tienen conteos ni votos individuales: los campos
 numéricos vienen en `null`. Un voto con `persona: null` es una fila del acta que no se pudo

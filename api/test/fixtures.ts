@@ -123,6 +123,13 @@ rojo,2023,2,1,0,1.0,1.0,1.0,1.0,1,1.0`,
 101,azul,1,1,0,0,0,2,,0.0,0.5
 101,rojo,0,1,0,0,0,1,NEGATIVO,1.0,1.0
 91,rojo,2,0,0,0,0,2,AFIRMATIVO,1.0,1.0`,
+  gobiernos: `gobierno_id,presidencia,desde,hasta,bloque_id
+viejo-2019,Presidencia Roja,2019-12-10,2023-12-09,rojo
+nuevo-2023,Presidencia Azul,2023-12-10,2024-04-09,verde
+nuevo-2023,Presidencia Azul,2024-04-10,,azul`,
+  votacion_dinamica: `votacion_id,fecha,tipo,gobierno_id,linea_gobierno,oposicion_bloque_id,posicion_oposicion,terceros_con_gobierno,terceros_contra_gobierno,disidencia,votos_para_cambiar,ausencias_alcanzaban
+100,2024-04-10,GOBIERNO_VS_OPOSICION,nuevo-2023,AFIRMATIVO,rojo,NEGATIVO,3,1,0.0,1,true
+101,2024-04-10,SIN_ALINEAMIENTO,nuevo-2023,,rojo,NEGATIVO,,,0.0,,`,
   similitud_personas: `anio,persona_a,persona_b,comparables,coincidencias,indice
 2024,P1,P2,2,0,0.0
 2024,P1,P3,2,1,0.5

@@ -478,6 +478,48 @@ export interface VotacionResumen {
    * null si la votación queda sola o es una moción. Filtra `/votaciones?grupo=`.
    */
   grupo: string | null;
+  /** Solo en `GET /votaciones` y `GET /votaciones/:id`. null antes del 10-12-2007. */
+  dinamica?: DinamicaResumen | null;
+}
+
+/**
+ * Tipo de conflicto político. CONSENSO: menos del 10 % de los votos no acompañó a la opción ganadora. TRANSVERSAL: 15 % o más
+ * votó distinto a la mayoría de su bloque. Los otros comparan al bloque del Presidente con el principal bloque opositor.
+ */
+export type ConflictoVotacion =
+  | 'CONSENSO'
+  | 'TRANSVERSAL'
+  | 'GOBIERNO_VS_OPOSICION'
+  | 'GOBIERNO_Y_OPOSICION'
+  | 'SIN_ALINEAMIENTO'
+  | 'SIN_DATOS';
+
+/** Con quién votaron los bloques que no son ni el oficialista ni la principal oposición. */
+export type LadoTerceros = 'GOBIERNO' | 'OPOSICION' | 'DIVIDIDOS';
+
+export interface DinamicaResumen {
+  tipo: ConflictoVotacion;
+  /** El resultado coincidió con la línea del gobierno. null si su bloque no tuvo línea o hubo empate. */
+  ganoGobierno: boolean | null;
+  terceros: LadoTerceros | null;
+  /** Con todos los ausentes votando del lado perdedor cambiaba el resultado. null antes de 2011 o sin mayoría informada. */
+  ausenciasAlcanzaban: boolean | null;
+}
+
+export interface DinamicaVotacion extends DinamicaResumen {
+  /** Gobierno en esa fecha y el bloque del partido del Presidente. */
+  gobierno: { id: string; presidencia: string; bloque: BloqueRef } | null;
+  /** Posición mayoritaria de ese bloque; null si no llegó a 3 votos, se partió o se abstuvo. */
+  lineaGobierno: 'AFIRMATIVO' | 'NEGATIVO' | null;
+  /** El bloque no oficialista con más bancas en esa votación. */
+  oposicion: { bloque: BloqueRef; posicion: PosicionBloque | null } | null;
+  /** Votos a favor o en contra de los demás bloques, según coincidan o no con la línea del gobierno. */
+  tercerosConGobierno: number | null;
+  tercerosContraGobierno: number | null;
+  /** Parte de los votos (abstenciones incluidas) distinta a la mayoría de su propio bloque, de 0 a 1. */
+  disidencia: number | null;
+  /** Mínimo de votos del lado ganador que, pasándose al otro, daba vuelta el resultado. null antes de 2011 o sin mayoría informada. */
+  votosParaCambiar: number | null;
 }
 
 export interface VotacionBloque {
@@ -489,6 +531,8 @@ export interface VotacionBloque {
   sinVotar: number;
   posicionMayoritaria: PosicionBloque | null;
   rice: number | null;
+  /** Aportó al lado ganador al menos `dinamica.votosParaCambiar` votos. null si ese número no se conoce. */
+  decisivo: boolean | null;
 }
 
 export interface VotacionExpediente {
@@ -510,6 +554,7 @@ export interface VotacionVideoSesion {
 }
 
 export interface VotacionDetalle extends VotacionResumen {
+  dinamica: DinamicaVotacion | null;
   sinVotar: number | null;
   presidente: { nombre: string | null; persona: PersonaRef | null };
   ordenDia: string | null;

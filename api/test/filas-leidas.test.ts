@@ -37,6 +37,18 @@ describe('índices', () => {
     for (const plan of p) expect(plan).toContain('votaciones_sin_quorum');
   });
 
+  it('la dinámica de cada votación se lee por clave primaria, y no entra en el conteo si no se filtra por ella', async () => {
+    const [lista, conteo] = await planes('/votaciones?resultado=afirmativo');
+    expect(lista).toMatch(/SEARCH d USING INTEGER PRIMARY KEY/);
+    expect(conteo).not.toMatch(/\bd\b USING/);
+    expect(await planes('/votaciones')).toHaveLength(1); // sin filtros el total ya se conoce
+  });
+
+  it('/votaciones?conflicto= cuenta con el índice por tipo', async () => {
+    const [, conteo] = await planes('/votaciones?conflicto=TRANSVERSAL');
+    expect(conteo).toContain('votacion_dinamica_tipo');
+  });
+
   it('los turnos de un tema o una reunión no se buscan por el índice de fechas', async () => {
     for (const filtro of ['temaId=R1-T001', 'expediente=0001-D-2024', 'reunionId=R1']) {
       for (const plan of await planes(`/intervenciones?anio=2024&${filtro}`)) expect(plan).not.toMatch(/intervenciones_fecha \(fecha/);

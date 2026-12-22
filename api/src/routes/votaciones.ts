@@ -7,6 +7,7 @@ import { resolvePage, ROSTER_LIMITS, type SortOptions } from '../lib/pagination'
 import { nameKey } from '../lib/parsers';
 import { commonShape, enumList, optBool, optInt, optText, optUpper, parseQuery, VALORES_VOTO } from '../lib/query';
 import { esDisidenciaEvaluable } from '../lib/disidencia';
+import { CONFLICTOS, DINAMICA_COLS, DINAMICA_DETALLE_SQL, DINAMICA_JOIN, DINAMICA_JOIN_FILTRO, esDecisivo, toDinamica, toDinamicaResumen } from '../lib/dinamica';
 import { resolverDebate } from '../lib/debate';
 import { batch, bloqueRef, bool, distritoRef, paged, personaRef, Where, type Row } from '../lib/sql';
 import { toVideoSesion } from '../lib/video';
@@ -97,6 +98,8 @@ const listShape = {
   ...busquedaShape,
   /** AFIRMATIVO, NEGATIVO, EMPATE (uno o varios). */
   resultado: enumList(['AFIRMATIVO', 'NEGATIVO', 'EMPATE']),
+  /** Tipo de conflicto político (uno o varios): VotacionResumen.dinamica.tipo. `tipo` es otra cosa: NOMINAL o SIGNOS. */
+  conflicto: enumList(CONFLICTOS),
   tipoMayoria: optText(2, 60),
   tipo: z.preprocess((v) => (typeof v === 'string' ? v.trim().toUpperCase() : v), z.enum(['NOMINAL', 'SIGNOS']).optional()),
   quorum: optBool(),
@@ -133,6 +136,7 @@ export function registerVotaciones(app: App) {
       );
     }
     w.inList('v.resultado', q.resultado);
+    w.inList('d.tipo', q.conflicto);
     if (q.tipoMayoria) w.add('instr(lower(v.tipo_mayoria), lower(?)) > 0', q.tipoMayoria);
     if (q.tipo) w.add('v.tipo = ?', q.tipo);
     if (q.quorum !== undefined) w.add('v.quorum = ?', q.quorum ? 1 : 0);
@@ -140,10 +144,19 @@ export function registerVotaciones(app: App) {
     if (q.reunionId) w.add('v.reunion_id = ?', q.reunionId);
     if (q.grupo) w.add('v.grupo = ?', q.grupo);
     if (q.proyectoId) w.add('v.votacion_id IN (SELECT votacion_id FROM votacion_expedientes WHERE proyecto_id = ?)', q.proyectoId);
+    const porConflicto = Boolean(q.conflicto?.length);
     const result = await paged(
       c.env.DB,
-      { select: VOTACION_COLS, from: 'votaciones v', where: w, page: p, knownTotal: w.isEmpty ? tableRows(c, 'votaciones') : undefined },
-      toVotacion,
+      {
+        select: `${VOTACION_COLS}, ${DINAMICA_COLS}`,
+        from: `votaciones v ${porConflicto ? DINAMICA_JOIN_FILTRO : DINAMICA_JOIN}`,
+        where: w,
+        page: p,
+        // El conteo solo necesita la dinámica si se filtra por ella.
+        countSql: `SELECT count(*) AS n FROM votaciones v ${porConflicto ? DINAMICA_JOIN_FILTRO : ''} ${w.sql}`,
+        knownTotal: w.isEmpty ? tableRows(c, 'votaciones') : undefined,
+      },
+      (r): VotacionResumen => ({ ...toVotacion(r), dinamica: toDinamicaResumen(r) }),
     );
     return c.json(result);
   });
@@ -151,7 +164,7 @@ export function registerVotaciones(app: App) {
   app.get('/votaciones/:id', async (c) => {
     const id = Number(c.req.param('id'));
     if (!/^\d{1,9}$/.test(c.req.param('id'))) throw notFound(`la votación ${c.req.param('id')}`);
-    const [[head, bloques, expedientes, grupo, video], debate] = await Promise.all([
+    const [[head, bloques, expedientes, grupo, video, dinamicas], debate] = await Promise.all([
       batch(c.env.DB, [
       [
         `SELECT ${VOTACION_COLS}, v.sin_votar, v.presidente_nombre, v.presidente_persona_id, pp.nombre_completo AS presidente,
@@ -178,13 +191,16 @@ export function registerVotaciones(app: App) {
         [id],
       ],
       ['SELECT video_id, segundo, origen FROM votacion_videos WHERE votacion_id = ?', [id]],
+      [DINAMICA_DETALLE_SQL, [id]],
       ]),
       resolverDebate(c.env.DB, id),
     ]);
     const v = head[0];
     if (!v || !debate) throw notFound(`la votación ${id}`);
+    const dinamica = toDinamica(dinamicas[0]);
     const body: VotacionDetalle = {
       ...toVotacion(v),
+      dinamica,
       sinVotar: v.sin_votar,
       presidente: { nombre: v.presidente_nombre, persona: personaRef(v.presidente_persona_id, v.presidente) },
       ordenDia: v.orden_dia,
@@ -203,6 +219,7 @@ export function registerVotaciones(app: App) {
           sinVotar: b.sin_votar,
           posicionMayoritaria: (b.posicion_mayoritaria as PosicionBloque) ?? null,
           rice: b.rice,
+          decisivo: esDecisivo(b, v.resultado, dinamica?.votosParaCambiar ?? null),
         }),
       ),
       expedientes: expedientes.map((e) => ({

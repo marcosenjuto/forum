@@ -397,7 +397,10 @@ describe('votaciones', () => {
       fase: 'GENERAL',
       parte: null,
       grupo: null,
+      dinamica: { tipo: 'GOBIERNO_VS_OPOSICION', ganoGobierno: true, terceros: 'GOBIERNO', ausenciasAlcanzaban: true },
     });
+    expect(body.data[0].dinamica).toEqual({ tipo: 'SIN_ALINEAMIENTO', ganoGobierno: null, terceros: null, ausenciasAlcanzaban: null });
+    expect(body.data[4].dinamica).toBeNull(); // sin fila en votacion_dinamica
     expect(body.data[4]).toMatchObject({ id: 90, tipo: 'SIGNOS', afirmativos: null, quorum: null, fase: 'MOCION' });
     expect(body.data[0]).toMatchObject({ id: 101, fase: 'PARTICULAR', parte: 'Artículo 3', grupo: null });
   });
@@ -415,6 +418,12 @@ describe('votaciones', () => {
     expect(await total('resultado=negativo')).toBe(2);
     expect(await total('tipo=signos')).toBe(2);
     expect(await total('tipoMayoria=dos tercios')).toBe(1);
+    expect(await total('conflicto=gobierno_vs_oposicion')).toBe(1);
+    expect(await total('conflicto=GOBIERNO_VS_OPOSICION,SIN_ALINEAMIENTO')).toBe(2);
+    expect(await total('conflicto=GOBIERNO_VS_OPOSICION,SIN_ALINEAMIENTO&resultado=negativo')).toBe(1);
+    expect(await total('conflicto=consenso')).toBe(0);
+    expect(ids((await api.get('/votaciones?conflicto=GOBIERNO_VS_OPOSICION')).body)).toEqual([100]);
+    await expect400('/votaciones?conflicto=pelea');
     expect(await total('quorum=true')).toBe(3);
     expect(await total('quorum=false')).toBe(1);
     expect(await total('ajustada=1')).toBe(3); // incluye la 80 (0 a 0, sin quórum)
@@ -449,8 +458,8 @@ describe('votaciones', () => {
     expect((await api.get('/votaciones/101')).body.data.videoSesion).toMatchObject({ segundo: 10500, calculado: false });
     expect((await api.get('/votaciones/90')).body.data.videoSesion).toBeNull();
     expect(body.data.bloques).toEqual([
-      { bloque: { id: 'azul', nombre: 'PARTIDO AZUL', familia: 'centro' }, afirmativos: 2, negativos: 0, abstenciones: 0, ausentes: 0, sinVotar: 0, posicionMayoritaria: 'AFIRMATIVO', rice: 1 },
-      { bloque: { id: 'rojo', nombre: 'UNIÓN ROJA', familia: null }, afirmativos: 0, negativos: 1, abstenciones: 0, ausentes: 0, sinVotar: 0, posicionMayoritaria: 'NEGATIVO', rice: 1 },
+      { bloque: { id: 'azul', nombre: 'PARTIDO AZUL', familia: 'centro' }, afirmativos: 2, negativos: 0, abstenciones: 0, ausentes: 0, sinVotar: 0, posicionMayoritaria: 'AFIRMATIVO', rice: 1, decisivo: true },
+      { bloque: { id: 'rojo', nombre: 'UNIÓN ROJA', familia: null }, afirmativos: 0, negativos: 1, abstenciones: 0, ausentes: 0, sinVotar: 0, posicionMayoritaria: 'NEGATIVO', rice: 1, decisivo: false },
     ]);
     expect(body.data.expedientes).toEqual([
       { expediente: '0001-D-2024', proyecto: { id: 'HCDN000001', tipo: 'LEY', titulo: 'Ley de financiamiento de la educación universitaria' } },
@@ -465,6 +474,25 @@ describe('votaciones', () => {
     expect((await api.get('/votaciones/101')).body.data.debate).toEqual({ diario: true, criterio: null, temas: [], intervenciones: 0 });
     expect((await api.get('/votaciones/80')).body.data.debate).toEqual({ diario: false, criterio: null, temas: [], intervenciones: 0 });
     expect(body.data.grupoVotaciones).toEqual([]);
+    expect(body.data.dinamica).toEqual({
+      tipo: 'GOBIERNO_VS_OPOSICION',
+      ganoGobierno: true,
+      terceros: 'GOBIERNO',
+      ausenciasAlcanzaban: true,
+      gobierno: { id: 'nuevo-2023', presidencia: 'Presidencia Azul', bloque: { id: 'azul', nombre: 'PARTIDO AZUL', familia: 'centro' } }, // el nombre vigente ese día
+      lineaGobierno: 'AFIRMATIVO',
+      oposicion: { bloque: { id: 'rojo', nombre: 'UNIÓN ROJA', familia: null }, posicion: 'NEGATIVO' },
+      tercerosConGobierno: 3,
+      tercerosContraGobierno: 1,
+      disidencia: 0,
+      votosParaCambiar: 1,
+    });
+    // Sin mayoría informada no se sabe cuántos votos alcanzaban: ningún bloque es decisivo ni deja de serlo.
+    const sinUmbral = (await api.get('/votaciones/101')).body.data;
+    expect(sinUmbral.dinamica).toMatchObject({ tipo: 'SIN_ALINEAMIENTO', lineaGobierno: null, votosParaCambiar: null });
+    expect(sinUmbral.bloques.map((b: { decisivo: boolean | null }) => b.decisivo)).toEqual([null, null]);
+    const sinDinamica = (await api.get('/votaciones/91')).body.data;
+    expect([sinDinamica.dinamica, sinDinamica.bloques[0].decisivo]).toEqual([null, null]);
     const particular = (await api.get('/votaciones/92')).body.data;
     expect(particular).toMatchObject({ fase: 'PARTICULAR', parte: 'Artículo 2', grupo: '141-5-Tbf82fec710' });
     expect(particular.grupoVotaciones.map((v: { id: number; fase: string }) => [v.id, v.fase])).toEqual([
