@@ -49,6 +49,14 @@ describe('índices', () => {
     expect(conteo).toContain('votacion_dinamica_tipo');
   });
 
+  it('/bloques/:id/apoyo lee solo las filas del bloque, por clave primaria', async () => {
+    const [bloque, apoyo] = await planes('/bloques/rojo/apoyo');
+    expect(bloque).toMatch(/SEARCH bloques/);
+    expect(apoyo).toMatch(/SEARCH a USING PRIMARY KEY \(bloque_id=\?/);
+    expect(apoyo).toMatch(/SEARCH g USING PRIMARY KEY \(gobierno_id=\?/);
+    expect(apoyo).not.toMatch(/SCAN/);
+  });
+
   it('los turnos de un tema o una reunión no se buscan por el índice de fechas', async () => {
     for (const filtro of ['temaId=R1-T001', 'expediente=0001-D-2024', 'reunionId=R1']) {
       for (const plan of await planes(`/intervenciones?anio=2024&${filtro}`)) expect(plan).not.toMatch(/intervenciones_fecha \(fecha/);

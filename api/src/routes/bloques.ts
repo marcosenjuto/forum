@@ -1,10 +1,11 @@
 import type { Bloque, BloqueDetalle, BloqueListado, CohesionPunto, PosicionBloque } from '../contracts/api';
 import { HttpError } from '../lib/errors';
 import { ok, timeWindow, type App } from '../lib/context';
+import { ALCANCES, APOYO_SQL, toApoyo } from '../lib/dinamica';
 import { notFound } from '../lib/errors';
 import { resolvePage, WIDE_LIMITS, type SortOptions } from '../lib/pagination';
 import { nameKey } from '../lib/parsers';
-import { commonShape, optBool, parseQuery } from '../lib/query';
+import { commonShape, optBool, optEnum, parseQuery } from '../lib/query';
 import { all, batch, paged, Where, type Row } from '../lib/sql';
 import { buscarVotaciones, busquedaShape } from './votaciones';
 
@@ -135,6 +136,17 @@ export function registerBloques(app: App) {
       })),
     };
     return ok(c, body);
+  });
+
+  app.get('/bloques/:id/apoyo', async (c) => {
+    const id = c.req.param('id');
+    const { alcance = 'fondo' } = parseQuery(c.req.url, { alcance: optEnum(ALCANCES, false) });
+    const [existe, filas] = await batch(c.env.DB, [
+      ['SELECT 1 FROM bloques WHERE bloque_id = ?', [id]],
+      [APOYO_SQL, [id, alcance.toUpperCase()]],
+    ]);
+    if (!existe[0]) throw notFound(`el bloque ${id}`);
+    return ok(c, filas.map(toApoyo));
   });
 
   app.get('/bloques/:id/cohesion', async (c) => {

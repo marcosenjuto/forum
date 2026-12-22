@@ -113,7 +113,8 @@ al 76 % del límite: si crece, lo primero a mover a una tercera base es `similit
   en dos partes: `0005` agrega el índice de búsqueda nuevo, se publica el Worker, y `0006` borra el
   viejo y los índices sin uso. `0007` solo agrega las tablas de dinámica política (`gobiernos`,
   `votacion_dinamica`, `bloque_apoyo_anual`); las llena el delta. `GET /votaciones` y
-  `GET /votaciones/:id` leen las dos primeras: el Worker se publica **después** de `0007`, o responden 500.
+  `GET /votaciones/:id` leen las dos primeras y `GET /bloques/:id/apoyo`, la primera y la última: el Worker
+  se publica **después** de `0007`, o responden 500.
 - **Estadísticas del planificador** (`sqlite_stat1`). Sin ellas SQLite elige mal en varias consultas:
   `/personas/:id/similares` lee 112 361 filas en vez de 2 555, `/proyectos?conVotacion=true` 16 319 en
   vez de 2 271. La base construida las trae (`ANALYZE`); en D1 las calcula `PRAGMA optimize`, al final
@@ -388,11 +389,23 @@ respecto de la versión anterior: en bloques unipersonales antes daba `false`.
 |---|---|
 | `GET /bloques` `[lista]` | (nombre, desde, hasta, personas). `q`, `activo`, `personaId`, `bloqueId`, tiempo, `incluirBasura`. Con `anio` **o** `periodo` (uno solo) cada fila trae `stats: BloqueStatsEmbebidas | null` (`anio`, `periodo`, `miembros`, `miembrosMaxSimultaneos`, `votaciones`, `votacionesDivididas`, `cohesionRiceMedia`, `presentismo`, `tasaExito`) y se agregan las claves de orden `miembros`, `cohesion`, `presentismo`, `tasaExito`, `votaciones`. |
 | `GET /bloques/:id` | `BloqueDetalle`: alias, miembros (padrón oficial) y estadísticas anuales. |
+| `GET /bloques/:id/apoyo` | `BloqueApoyoAnual[]`: cómo votó el bloque frente al gobierno, una fila por año y gobierno, en orden cronológico (reglas abajo). `alcance=fondo` (por defecto: fases GENERAL y OTRA) o `todas` (también artículos, apartamientos y mociones). |
 | `GET /bloques/:id/cohesion` `[lista]` | (fecha, rice). Índice de Rice por votación. `q` (título), `ordenDia` y `expediente` (como en `GET /votaciones`), tiempo. `meta.resumen = { votacionesConRice, riceMedia, riceMin }`. |
 
 Los bloques marcados `esBasura` (nombres que son ruido de las actas) se ocultan de las listas y
 de la búsqueda salvo `incluirBasura=true` o que se pidan por `bloqueId`. El detalle por id
 responde siempre.
+
+**Apoyo al gobierno** (`/bloques/:id/apoyo`; definiciones en `docs/propuestas/dinamica-politica.md`, 2.4 y 2.5). Cuenta
+las votaciones disputadas (ni `CONSENSO` ni `SIN_DATOS`) desde el 10-12-2007; un bloque sin ninguna da `[]`.
+
+- `con`, `contra`, `abstenciones` y `ausentes` son bancas sumadas votación por votación, **no personas**, y se comparan con
+  la mayoría del bloque del Presidente. `votaciones`: las que tuvieron esa mayoría.
+- Un año con cambio de gobierno trae dos filas. `oficialista: true`: era el bloque del Presidente (se lo compara consigo
+  mismo); la API lo devuelve igual y es la pantalla la que no lo muestra.
+- `decisivas` de `evaluables`: en cuántas aportó los votos que cambiaban el resultado, entre las disputadas con mayoría
+  requerida conocida. `evaluables` no exige que el gobierno haya tenido posición: puede superar a `votaciones`.
+- Para varios años se suman los conteos; promediar los porcentajes da otra cosa.
 
 ### 5.5 Votaciones
 

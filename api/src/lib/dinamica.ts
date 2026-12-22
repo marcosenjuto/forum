@@ -1,4 +1,4 @@
-import type { DinamicaResumen, DinamicaVotacion, ConflictoVotacion, LadoTerceros, PosicionBloque } from '../contracts/api';
+import type { AlcanceApoyo, BloqueApoyoAnual, DinamicaResumen, DinamicaVotacion, ConflictoVotacion, LadoTerceros, PosicionBloque } from '../contracts/api';
 import { bloqueRef, bool, type Row } from './sql';
 
 /**
@@ -76,4 +76,30 @@ export function toDinamica(r: Row | undefined): DinamicaVotacion | null {
 export function esDecisivo(b: Row, resultado: unknown, votosParaCambiar: number | null): boolean | null {
   if (votosParaCambiar === null) return null;
   return (resultado === 'AFIRMATIVO' ? b.afirmativos : b.negativos) >= votosParaCambiar;
+}
+
+export const ALCANCES = ['fondo', 'todas'] as const satisfies readonly AlcanceApoyo[];
+
+/**
+ * Apoyo de un bloque al gobierno por año (parámetros: bloque, alcance en mayúsculas), por clave primaria. Un gobierno tiene
+ * más de una fila en `gobiernos` si su bloque cambió de nombre: se agrupa para no repetir el año.
+ */
+export const APOYO_SQL = `SELECT a.*, g.presidencia, max(g.bloque_id = a.bloque_id) AS oficialista
+   FROM bloque_apoyo_anual a JOIN gobiernos g ON g.gobierno_id = a.gobierno_id
+  WHERE a.bloque_id = ? AND a.alcance = ?
+  GROUP BY a.anio, a.gobierno_id ORDER BY a.anio, min(g.desde)`;
+
+export function toApoyo(r: Row): BloqueApoyoAnual {
+  return {
+    anio: r.anio,
+    gobierno: { id: r.gobierno_id, presidencia: r.presidencia },
+    oficialista: Boolean(r.oficialista),
+    votaciones: r.votaciones,
+    con: r.con,
+    contra: r.contra,
+    abstenciones: r.abstenciones,
+    ausentes: r.ausentes,
+    evaluables: r.evaluables,
+    decisivas: r.decisivas,
+  };
 }

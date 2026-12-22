@@ -836,6 +836,33 @@ describe('bloques', () => {
     expect((await api.get('/bloques/nope')).status).toBe(404);
   });
 
+  it('GET /bloques/:id/apoyo: por año y gobierno, sin repetir un gobierno cuyo bloque cambió de nombre', async () => {
+    const { body } = await api.get('/bloques/rojo/apoyo');
+    const viejo = { id: 'viejo-2019', presidencia: 'Presidencia Roja' };
+    const nuevo = { id: 'nuevo-2023', presidencia: 'Presidencia Azul' }; // dos filas en `gobiernos`: verde y azul
+    expect(body.data).toEqual([
+      { anio: 2023, gobierno: viejo, oficialista: true, votaciones: 3, con: 6, contra: 0, abstenciones: 0, ausentes: 0, evaluables: 2, decisivas: 2 },
+      { anio: 2024, gobierno: nuevo, oficialista: false, votaciones: 1, con: 0, contra: 1, abstenciones: 0, ausentes: 0, evaluables: 1, decisivas: 0 },
+    ]);
+    expect((await api.get('/bloques/rojo/apoyo?alcance=fondo')).body).toEqual(body);
+    // El año del cambio de gobierno: una fila por cada uno, el que terminó primero.
+    const todas = (await api.get('/bloques/rojo/apoyo?alcance=TODAS')).body.data;
+    expect(todas.map((f: { anio: number; gobierno: { id: string }; oficialista: boolean; votaciones: number }) => [f.anio, f.gobierno.id, f.oficialista, f.votaciones])).toEqual([
+      [2023, 'viejo-2019', true, 4],
+      [2023, 'nuevo-2023', false, 1],
+      [2024, 'nuevo-2023', false, 2],
+    ]);
+    // Oficialista con cualquiera de los nombres que tuvo el bloque del gobierno.
+    expect((await api.get('/bloques/azul/apoyo')).body.data).toEqual([expect.objectContaining({ anio: 2024, gobierno: nuevo, oficialista: true })]);
+  });
+
+  it('GET /bloques/:id/apoyo: sin filas, bloque inexistente y parámetros inválidos', async () => {
+    expect((await api.get('/bloques/verde/apoyo')).body).toEqual({ data: [] });
+    expect((await api.get('/bloques/nope/apoyo')).status).toBe(404);
+    await expect400('/bloques/rojo/apoyo?alcance=articulos', /alcance/);
+    await expect400('/bloques/rojo/apoyo?anio=2024', /parámetro desconocido: anio/);
+  });
+
   it('GET /bloques/:id/cohesion', async () => {
     const { body } = await api.get('/bloques/azul/cohesion');
     expect(body.data.map((p: { votacionId: number; rice: number }) => [p.votacionId, p.rice])).toEqual([

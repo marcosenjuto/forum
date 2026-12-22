@@ -130,6 +130,14 @@ nuevo-2023,Presidencia Azul,2024-04-10,,azul`,
   votacion_dinamica: `votacion_id,fecha,tipo,gobierno_id,linea_gobierno,oposicion_bloque_id,posicion_oposicion,terceros_con_gobierno,terceros_contra_gobierno,disidencia,votos_para_cambiar,ausencias_alcanzaban
 100,2024-04-10,GOBIERNO_VS_OPOSICION,nuevo-2023,AFIRMATIVO,rojo,NEGATIVO,3,1,0.0,1,true
 101,2024-04-10,SIN_ALINEAMIENTO,nuevo-2023,,rojo,NEGATIVO,,,0.0,,`,
+  bloque_apoyo_anual: `bloque_id,anio,gobierno_id,alcance,votaciones,con,contra,abstenciones,ausentes,evaluables,decisivas
+azul,2024,nuevo-2023,FONDO,1,2,0,0,0,1,1
+azul,2024,nuevo-2023,TODAS,1,2,0,0,0,1,1
+rojo,2023,nuevo-2023,TODAS,1,0,2,0,0,1,0
+rojo,2023,viejo-2019,FONDO,3,6,0,0,0,2,2
+rojo,2023,viejo-2019,TODAS,4,7,0,0,1,2,2
+rojo,2024,nuevo-2023,FONDO,1,0,1,0,0,1,0
+rojo,2024,nuevo-2023,TODAS,2,0,1,0,1,1,0`,
   similitud_personas: `anio,persona_a,persona_b,comparables,coincidencias,indice
 2024,P1,P2,2,0,0.0
 2024,P1,P3,2,1,0.5
